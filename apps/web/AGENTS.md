@@ -1,0 +1,34 @@
+# Margret Design — web
+
+## Estado y verificación
+
+- `apps/web` es el único paquete existente: su `package.json` y `package-lock.json` son locales. Desde esta carpeta, usa `npm ci`, `npm run dev`, `npm run lint` y `npm run build`. No hay scripts de test ni de typecheck separado.
+- La entrada real es `src/app/layout.tsx` y la ruta `/` está en `src/app/page.tsx`; el `app/page.tsx` del README es una ruta abreviada del scaffold. `@/*` apunta a `src/*`. No editar `next-env.d.ts` ni los tipos generados en `.next/`.
+- Tailwind se carga desde `src/app/globals.css` con `@import "tailwindcss"` y se procesa con `@tailwindcss/turbopack` en `next.config.ts`; no añadir otra cadena de procesamiento CSS. Esa config ya activa `cacheComponents` y `partialPrefetching`: consultar la documentación instalada antes de introducir datos dinámicos.
+
+## Decisiones para las próximas specs
+
+- Aplicar SDD: acordar alcance y criterios verificables en `specs/` en la raíz antes de implementar cada módulo. Orden: pedidos manuales → confirmación de fecha y anticipos → cotizaciones y medidas → tienda, carrito y galería pública.
+- La confección es bajo pedido: no hay stock de prendas terminadas. Distinguir fecha solicitada de fecha confirmada y estados de confección de estados de pago. Pedidos manuales, carrito y cotizaciones aceptadas convergen en el mismo flujo de pedidos.
+- La galería no es el catálogo: distinguir piezas realizadas de conceptos o prototipos; una consulta desde la galería debe conservar la referencia a la pieza.
+- Frontend previsto: Atomic Design con shadcn/ui (aún no instalado), base visual compartida y componentes específicos junto a su módulo. Distinguir la tienda editorial del panel operativo.
+- Backend previsto, aún no creado: `apps/api` con NestJS y Oracle. Monolito modular hexagonal: dominio y casos de uso sin dependencias del framework ni de Oracle; solo la API accede a la base. Usar SQL explícito con `node-oracledb` y migraciones versionadas.
+- Organizar las pruebas por módulo sin duplicar cobertura: unitarias para reglas, integración con Oracle real para persistencia y concurrencia, E2E para recorridos críticos. Vercel Hobby queda reservado a demos no comerciales con datos ficticios.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
