@@ -9,6 +9,7 @@
 ## Decisiones para las próximas specs
 
 - Aplicar SDD: acordar alcance y criterios verificables en `specs/` en la raíz antes de implementar cada módulo. Orden: pedidos manuales → confirmación de fecha y anticipos → cotizaciones y medidas → tienda, carrito y galería pública.
+- La [guía visual de Margret Ayala](references/guia-visual.md) es referencia obligatoria para todas las interfaces del sistema, tanto del panel operativo como de la tienda y la galería pública. Enlazarla desde cada spec con interfaz y aplicar su lista de verificación visual.
 - La confección es bajo pedido: no hay stock de prendas terminadas. Distinguir fecha solicitada de fecha confirmada y estados de confección de estados de pago. Pedidos manuales, carrito y cotizaciones aceptadas convergen en el mismo flujo de pedidos.
 - La galería no es el catálogo: distinguir piezas realizadas de conceptos o prototipos; una consulta desde la galería debe conservar la referencia a la pieza.
 - Frontend previsto: Atomic Design con shadcn/ui (aún no instalado), base visual compartida y componentes específicos junto a su módulo. Distinguir la tienda editorial del panel operativo.

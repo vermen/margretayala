@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+/references/local/
 
 # debug
 npm-debug.log*
