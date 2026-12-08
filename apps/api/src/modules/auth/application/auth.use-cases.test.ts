@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { InvalidCredentialsError } from "../domain/authentication.errors.js";
 import { Clock } from "../domain/clock.js";
 import { type StaffAccount, StaffAccountRepository } from "../domain/staff-account.js";
 import {
@@ -17,6 +16,10 @@ import { VerifySessionUseCase } from "./verify-session.use-case.js";
 const TTL_MS = 60 * 60 * 1000;
 const PASSWORD = "clave-ficticia-2026";
 const KNOWN_EMAIL = "operaciones@example.com";
+const INVALID_CREDENTIALS = {
+  name: "InvalidCredentialsError",
+  message: "Credenciales inválidas",
+};
 
 class InMemoryStaffAccountRepository extends StaffAccountRepository {
   private readonly byEmail = new Map<string, StaffAccount>();
@@ -140,13 +143,13 @@ describe("sesiones de cuentas internas", () => {
   it("rechaza una contraseña incorrecta sin abrir sesión", async () => {
     await expect(
       fixture.login.execute({ email: KNOWN_EMAIL, password: "otra-clave" }),
-    ).rejects.toBeInstanceOf(InvalidCredentialsError);
+    ).rejects.toMatchObject(INVALID_CREDENTIALS);
   });
 
   it("rechaza una cuenta desconocida", async () => {
     await expect(
       fixture.login.execute({ email: "nadie@example.com", password: PASSWORD }),
-    ).rejects.toBeInstanceOf(InvalidCredentialsError);
+    ).rejects.toMatchObject(INVALID_CREDENTIALS);
   });
 
   it("rechaza una cuenta desactivada", async () => {
@@ -159,7 +162,7 @@ describe("sesiones de cuentas internas", () => {
 
     await expect(
       fixture.login.execute({ email: "inactiva@example.com", password: PASSWORD }),
-    ).rejects.toBeInstanceOf(InvalidCredentialsError);
+    ).rejects.toMatchObject(INVALID_CREDENTIALS);
   });
 
   it("revoca la sesión al cerrar sesión", async () => {

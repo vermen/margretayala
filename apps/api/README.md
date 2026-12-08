@@ -81,6 +81,7 @@ npm run migrate
 ```
 
 La migración `001_staff_accounts_and_sessions.sql` crea las cuentas internas y las sesiones del panel.
+La `002_orders_and_items.sql` crea los pedidos y sus líneas; la `003_order_text_constraints.sql` refuerza las reglas de texto obligatorio.
 
 ## Alta de cuentas internas
 
@@ -109,6 +110,15 @@ Las sesiones abiertas de una cuenta desactivada dejan de conceder acceso en la s
 | `DELETE /auth/session` | — | `204`; revoca la sesión en Oracle y borra la cookie. |
 
 El navegador nunca recibe el identificador de sesión en el cuerpo ni en JavaScript: solo viaja en la cookie `HttpOnly`, `SameSite=Lax`, con `Secure` en producción. La base guarda el hash SHA-256 del token. Una sesión vencida o de una cuenta desactivada no concede acceso.
+
+## Pedidos
+
+| Método y ruta | Respuesta |
+| --- | --- |
+| `POST /orders` | `201` con el pedido creado; `400` si el cuerpo no es válido. |
+| `GET /orders/:id` | `200` con el pedido y sus líneas en orden; `404` si no existe. |
+
+Ambas rutas requieren una cookie de sesión válida (`401` sin ella). Para crear un pedido, envía `customerName`, al menos uno de `customerPhone` o `customerEmail`, `source` y un arreglo `items` con `description` y `quantity` por línea. `requestedDate` es opcional; se valida como fecha de calendario y se guarda como texto `YYYY-MM-DD` para que no cambie según la zona horaria. La API asigna el identificador y guarda cabecera y líneas en una sola transacción.
 
 ## Pruebas
 

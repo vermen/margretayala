@@ -1,0 +1,26 @@
+import { Module } from "@nestjs/common";
+import { AuthModule } from "../auth/auth.module.js";
+import { CreateOrderUseCase } from "./application/create-order.use-case.js";
+import { GetOrderUseCase } from "./application/get-order.use-case.js";
+import { OrderRepository } from "./domain/order.js";
+import { OrdersController } from "./http/orders.controller.js";
+import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.js";
+
+@Module({
+  imports: [AuthModule],
+  controllers: [OrdersController],
+  providers: [
+    { provide: OrderRepository, useClass: OracleOrderRepository },
+    {
+      provide: CreateOrderUseCase,
+      inject: [OrderRepository],
+      useFactory: (orders: OrderRepository) => new CreateOrderUseCase(orders),
+    },
+    {
+      provide: GetOrderUseCase,
+      inject: [OrderRepository],
+      useFactory: (orders: OrderRepository) => new GetOrderUseCase(orders),
+    },
+  ],
+})
+export class OrdersModule {}

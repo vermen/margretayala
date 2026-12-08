@@ -7,15 +7,36 @@ export class OracleDatabase implements OnApplicationShutdown {
   private pool?: Promise<Pool>;
 
   async query<Row>(sql: string, binds: BindParameters = {}): Promise<Row[]> {
-    const connection = await this.connection();
-    try {
+    return this.withConnection(async (connection) => {
       const result = await connection.execute<Row>(sql, binds, {
         outFormat: oracledb.OUT_FORMAT_OBJECT,
       });
       return result.rows ?? [];
+    });
+  }
+
+  /** Reserva una conexión del pool para leer varias consultas de forma coherente. */
+  async withConnection<T>(work: (connection: Connection) => Promise<T>): Promise<T> {
+    const connection = await this.connection();
+    try {
+      return await work(connection);
     } finally {
       await connection.close();
     }
+  }
+
+  /** Ejecuta el trabajo en una sola conexión: commit si termina, rollback si falla. */
+  async withTransaction<T>(work: (connection: Connection) => Promise<T>): Promise<T> {
+    return this.withConnection(async (connection) => {
+      try {
+        const result = await work(connection);
+        await connection.commit();
+        return result;
+      } catch (error) {
+        await connection.rollback().catch(() => undefined);
+        throw error;
+      }
+    });
   }
 
   async execute(sql: string, binds: BindParameters = {}): Promise<number> {
