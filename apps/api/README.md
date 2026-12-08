@@ -5,7 +5,7 @@ API de Margret Design con NestJS. Solo la API accede a Oracle; el dominio y los 
 ## Requisitos
 
 - Node.js 20 o superior.
-- Docker con Compose para el Oracle local.
+- Un Oracle accesible: tu Oracle 21c XE o, como alternativa, Docker con Compose.
 
 ## Puesta en marcha
 
@@ -13,21 +13,56 @@ Desde `apps/api`:
 
 ```bash
 npm ci
+cp .env.example .env
+npm run migrate
 npm run dev
 ```
 
 La API escucha en `http://localhost:3001` y responde en `GET /health` con `{"status":"ok","service":"margret-api"}`. Los puertos `3001` y `3000` no deben coincidir con el `npm run dev` de `apps/web`.
 
-Variables de entorno opcionales:
+## Variables de entorno
 
-| Variable | Valor por defecto |
-| --- | --- |
-| `PORT` | `3001` |
-| `WEB_ORIGIN` | `http://localhost:3000` |
+El archivo `apps/api/.env` no se versiona. `apps/api/.env.example` documenta las claves.
 
-## Oracle local
+| Variable | Valor por defecto | Uso |
+| --- | --- | --- |
+| `PORT` | `3001` | Puerto HTTP de la API. |
+| `WEB_ORIGIN` | `http://localhost:3000` | Origen permitido por CORS; la cookie viaja con credenciales. |
+| `ORACLE_APP_USER` | — | Usuario de aplicación; debe coincidir con `ORACLE_APP_USER` del `.env` raíz. |
+| `ORACLE_APP_PASSWORD` | — | Contraseña del usuario; debe coincidir con `ORACLE_APP_PASSWORD`. |
+| `ORACLE_CONNECT_STRING` | `localhost:1521/FREEPDB1` | Cadena de conexión; ajústala a tu base (`localhost:1521/XEPDB1` en Oracle 21c XE). |
+| `SESSION_COOKIE_NAME` | `margret_session` | Nombre de la cookie HTTP-only de sesión. |
+| `SESSION_TTL_HOURS` | `12` | Vigencia de la sesión en horas. |
+| `NODE_ENV` | — | Con `production`, la cookie se marca `Secure`. |
 
-Desde la raíz del repositorio:
+## Oracle 21c existente
+
+Este proyecto usa tu Oracle 21c XE instalado **nativamente en Windows** (`C:\app\verme\product\21c\dbhomeXE`, servicios `OracleServiceXE` y `OracleOraDB21Home1TNSListener`). SQL Developer, la API y la base están en la misma máquina, así que todos apuntan al mismo listener `localhost:1521`; no hace falta VM, Docker ni reenvío de puertos.
+
+En `apps/api/.env`:
+
+```bash
+ORACLE_APP_USER=<usuario-de-aplicacion>
+ORACLE_APP_PASSWORD=<contraseña-del-usuario>
+ORACLE_CONNECT_STRING=localhost:1521/XEPDB1
+```
+
+Ajusta `ORACLE_CONNECT_STRING` al servicio o SID de tu base. En Oracle 21c XE el PDB habitual es `XEPDB1`; si conectas al contenedor raíz, usa `localhost:1521/XE`. `FREEPDB1` corresponde únicamente a la imagen Docker alternativa.
+
+Si aún no existe el usuario de aplicación, créalo una vez desde SQL Developer conectado como SYSDBA al SID `XE`:
+
+```sql
+ALTER SESSION SET CONTAINER = XEPDB1;
+CREATE USER margret IDENTIFIED BY "<contraseña-ficticia>";
+GRANT CONNECT, RESOURCE TO margret;
+ALTER USER margret QUOTA UNLIMITED ON USERS;
+```
+
+Las migraciones y las tablas se crean en el esquema de ese usuario. Las credenciales viven solo en `apps/api/.env` y en el `.env` de la raíz, ambos ignorados por Git. Nunca versionar esos archivos ni pegar secretos en la documentación.
+
+## Oracle local con Docker (alternativa)
+
+Si no se dispone de una base existente, desde la raíz del repositorio:
 
 ```bash
 cp .env.example .env
@@ -35,14 +70,69 @@ docker compose up -d oracle
 docker compose ps
 ```
 
-El contenedor crea el usuario de aplicación, el servicio `FREEPDB1` y el volumen `oracle-data`. La base queda disponible en `localhost:1521` cuando el estado de salud es `healthy`. Para detenerla sin borrar datos, `docker compose stop oracle`; para borrar también el volumen, `docker compose down -v`.
+El contenedor crea el usuario de aplicación, el servicio `FREEPDB1` y el volumen `oracle-data`. La base queda disponible en `localhost:1521` cuando el estado de salud es `healthy`. No levantes este contenedor si el Oracle 21c ya ocupa el puerto `1521`. Para detenerlo sin borrar datos, `docker compose stop oracle`; para borrar también el volumen, `docker compose down -v`.
 
-Las credenciales viven solo en el `.env` de la raíz y en `apps/api/.env`, ambos ignorados por Git. Nunca versionar esos archivos ni pegar secretos en la documentación.
+## Migraciones
 
-## Verificación
+`apps/api/migrations/` contiene SQL versionado; `npm run migrate` aplica en orden los archivos pendientes y registra cada uno en `schema_migrations`.
+
+```bash
+npm run migrate
+```
+
+La migración `001_staff_accounts_and_sessions.sql` crea las cuentas internas y las sesiones del panel.
+
+## Alta de cuentas internas
+
+Las cuentas se crean fuera del panel con un script que pide la contraseña por consola (sin mostrarla) y guarda solo su hash scrypt:
+
+```bash
+npm run create-staff -- --email=operaciones@example.com
+```
+
+La contraseña debe tener al menos 12 caracteres. Si ya existe una cuenta con el correo, el script falla sin sobrescribirla. Para automatizar el alta, `STAFF_PASSWORD` evita la pregunta interactiva; no guardes ese valor en archivos versionados.
+
+Una cuenta se crea activa. Para revocarla se desactiva desde SQL:
+
+```sql
+UPDATE staff_accounts SET is_active = 0 WHERE email = 'operaciones@example.com';
+```
+
+Las sesiones abiertas de una cuenta desactivada dejan de conceder acceso en la siguiente petición.
+
+## Sesiones
+
+| Método y ruta | Cuerpo | Respuesta |
+| --- | --- | --- |
+| `POST /auth/session` | `{"email":"...","password":"..."}` | `200` con `{"account":{"id","email"},"expiresAt"}` y cookie HTTP-only. |
+| `GET /auth/session` | — | `200` con `{"account":{"id","email"}}`; `401` sin sesión válida. |
+| `DELETE /auth/session` | — | `204`; revoca la sesión en Oracle y borra la cookie. |
+
+El navegador nunca recibe el identificador de sesión en el cuerpo ni en JavaScript: solo viaja en la cookie `HttpOnly`, `SameSite=Lax`, con `Secure` en producción. La base guarda el hash SHA-256 del token. Una sesión vencida o de una cuenta desactivada no concede acceso.
+
+## Pruebas
+
+```bash
+npm test
+```
+
+Las pruebas unitarias cubren las reglas de sesión y el hash de contraseñas con cuentas ficticias. La verificación contra Oracle (`npm run migrate` + `npm run create-staff` + inicio y cierre de sesión reales) usa tu Oracle 21c o el contenedor, siempre con datos ficticios.
+
+## Verificación manual
 
 ```bash
 npm run build
 npm start
 curl http://localhost:3001/health
+
+curl -i -c cookies.txt -H "Content-Type: application/json" \
+  -d '{"email":"operaciones@example.com","password":"<contraseña-ficticia>"}' \
+  http://localhost:3001/auth/session
+
+curl -i -b cookies.txt http://localhost:3001/auth/session
+
+curl -i -X DELETE -b cookies.txt http://localhost:3001/auth/session
+curl -i -b cookies.txt http://localhost:3001/auth/session   # 401 tras cerrar sesión
 ```
+
+No registrar contactos, contraseñas ni identificadores de sesión en logs.
