@@ -16,9 +16,9 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 
 | Paso | Qué construye | Estado |
 | --- | --- | --- |
-| 1 | Base ejecutable: API, salud, Compose y entorno | **Este documento** |
-| 2 | Cuentas y sesiones | Pendiente |
-| 3 | Acceso web y protección del panel | Pendiente |
+| 1 | Base ejecutable: API, salud, Compose y entorno | Implementado |
+| 2 | Cuentas y sesiones | Implementado |
+| 3 | Acceso web y protección del panel | **Este documento** |
 | 4 | Registro persistente en Oracle | Pendiente |
 | 5 | Alta y detalle en la web | Pendiente |
 | 6 | Lista de pedidos | Pendiente |
@@ -48,21 +48,28 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
    5:   "scripts": {
    6:     "dev": "nest start --watch",
    7:     "build": "nest build",
-   8:     "start": "node dist/main.js"
-   9:   },
-  10:   "dependencies": {
-  11:     "@nestjs/common": "12.6.3",
-  12:     "@nestjs/core": "12.6.3",
-  13:     "@nestjs/platform-express": "12.6.3",
-  14:     "reflect-metadata": "0.2.2",
-  15:     "rxjs": "7.8.2"
-  16:   },
-  17:   "devDependencies": {
-  18:     "@nestjs/cli": "12.0.15",
-  19:     "@types/node": "^26.6.11",
-  20:     "typescript": "~6.0.2"
-  21:   }
-  22: }
+   8:     "start": "node dist/main.js",
+   9:     "test": "vitest run",
+  10:     "migrate": "npm run build && node dist/tools/migrate.js",
+  11:     "create-staff": "npm run build && node dist/tools/create-staff-account.js"
+  12:   },
+  13:   "dependencies": {
+  14:     "@nestjs/common": "12.6.3",
+  15:     "@nestjs/core": "12.6.3",
+  16:     "@nestjs/platform-express": "12.6.3",
+  17:     "oracledb": "^6.10.0",
+  18:     "reflect-metadata": "0.2.2",
+  19:     "rxjs": "7.8.2"
+  20:   },
+  21:   "devDependencies": {
+  22:     "@nestjs/cli": "12.0.15",
+  23:     "@types/express": "^5.0.6",
+  24:     "@types/node": "^26.6.11",
+  25:     "@types/oracledb": "^26.0.1",
+  26:     "typescript": "~6.0.2",
+  27:     "vitest": "^3.2.7"
+  28:   }
+  29: }
 ```
 
 **Lectura línea por línea**
@@ -70,12 +77,12 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 | Líneas | Qué hace |
 | --- | --- |
 | 1–4 | Identidad del paquete: nombre `api`, versión inicial y `private` para que nunca se publique por accidente en un registro público. |
-| 5–9 | Scripts. `dev` arranca Nest con recarga en caliente; `build` compila con el CLI de Nest; `start` ejecuta el resultado compilado directamente con Node. |
-| 10–16 | Dependencias de ejecución: el núcleo de Nest (`core`), los decoradores y utilidades (`common`), el adaptador HTTP sobre Express (`platform-express`), `reflect-metadata` para que funcionen los decoradores y `rxjs` como dependencia de Nest. |
-| 17–21 | Dependencias de desarrollo: el CLI de Nest, los tipos de Node y TypeScript. La tilde en `~6.0.2` permite parches de esa misma menor, no saltar de versión. |
-| 22 | Cierre del JSON. |
+| 5–12 | Scripts. `dev` arranca Nest con recarga en caliente; `build` compila con el CLI de Nest; `start` ejecuta el resultado compilado; `test` corre las pruebas con Vitest; `migrate` compila y aplica las migraciones; `create-staff` compila y abre el alta de cuentas internas. |
+| 13–20 | Dependencias de ejecución: el núcleo de Nest (`core`), los decoradores y utilidades (`common`), el adaptador HTTP sobre Express (`platform-express`), el controlador oficial de Oracle (`oracledb`), `reflect-metadata` para que funcionen los decoradores y `rxjs` como dependencia de Nest. |
+| 21–28 | Dependencias de desarrollo: el CLI de Nest, los tipos de Express y Node, los tipos de `oracledb`, TypeScript y Vitest. La tilde en `~6.0.2` permite parches de esa misma menor, no saltar de versión. |
+| 29 | Cierre del JSON. |
 
-**Por qué las versiones son exactas.** En `dependencies` no hay `^`: la API guarda las versiones fijas y el archivo de bloqueo las reproduce igual en cualquier máquina. Así una instalación futura no cambia el comportamiento sin una decisión explícita.
+**Por qué `oracledb` y `vitest` aparecen aquí.** `oracledb` es dependencia de ejecución porque la API abre el pool en tiempo de petición; `vitest` es de desarrollo porque solo se usa al probar. En `dependencies` no se usa `^` para Nest, pero sí para `oracledb`: el archivo de bloqueo fija la versión exacta en cualquier caso.
 
 ## 1.2. `apps/api/package-lock.json`
 
@@ -137,7 +144,7 @@ No se explica línea por línea porque lo genera `npm install` y no se edita a m
 ```json
    1: {
    2:   "extends": "./tsconfig.json",
-   3:   "exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
+   3:   "exclude": ["node_modules", "dist", "test", "**/*.spec.ts", "**/*.test.ts", "**/__tests__/**"]
    4: }
 ```
 
@@ -146,7 +153,7 @@ No se explica línea por línea porque lo genera `npm install` y no se edita a m
 | Líneas | Qué hace |
 | --- | --- |
 | 2 | Hereda todas las reglas de `tsconfig.json`: no duplica configuración. |
-| 3 | Excluye dependencias, la salida anterior, la carpeta de pruebas y cualquier archivo `*.spec.ts`. El CLI de Nest usa este archivo al compilar. |
+| 3 | Excluye dependencias, la salida anterior, la carpeta de pruebas y cualquier archivo `*.spec.ts`, `*.test.ts` o carpeta `__tests__`. El CLI de Nest usa este archivo al compilar: las pruebas no deben viajar a `dist`. |
 | 4 | Cierre. |
 
 ## 1.5. `apps/api/nest-cli.json`
@@ -181,29 +188,33 @@ No se explica línea por línea porque lo genera `npm install` y no se edita a m
 ```ts
    1: import { NestFactory } from "@nestjs/core";
    2: import { AppModule } from "./app.module.js";
-   3: 
-   4: async function bootstrap() {
-   5:   const app = await NestFactory.create(AppModule);
-   6:   app.enableCors({
-   7:     origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
-   8:     credentials: true,
-   9:   });
-  10:   await app.listen(process.env.PORT ?? 3001);
-  11: }
-  12: 
-  13: void bootstrap();
+   3: import { loadEnvironment } from "./configuration/environment.js";
+   4: 
+   5: async function bootstrap() {
+   6:   loadEnvironment();
+   7: 
+   8:   const app = await NestFactory.create(AppModule);
+   9:   app.enableCors({
+  10:     origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
+  11:     credentials: true,
+  12:   });
+  13:   await app.listen(process.env.PORT ?? 3001);
+  14: }
+  15: 
+  16: void bootstrap();
 ```
 
 **Lectura línea por línea**
 
 | Líneas | Qué hace |
 | --- | --- |
-| 1–2 | Importa la fábrica de Nest y el módulo raíz. |
-| 4 | `bootstrap` es asíncrona porque crear y escuchar requieren esperar. |
-| 5 | Construye la aplicación a partir de `AppModule`, que a su vez registra los módulos hijos. |
-| 6–9 | Habilita CORS solo para el origen de la web, leído de `WEB_ORIGIN` con `http://localhost:3000` por defecto. `credentials: true` permite enviar cookies, necesario para las sesiones del paso 2. |
-| 10 | Escucha en `PORT` o, si no existe, en `3001`. La web usa `3000`: nunca deben coincidir. |
-| 13 | Ejecuta el arranque. `void` marca explícitamente que no se espera el resultado en el nivel superior. |
+| 1–3 | Importa la fábrica de Nest, el módulo raíz y la carga de `.env`. |
+| 5 | `bootstrap` es asíncrona porque crear y escuchar requieren esperar. |
+| 6 | Carga `apps/api/.env` si existe. Las variables reales del entorno tienen prioridad; el archivo solo cubre el desarrollo local. |
+| 8 | Construye la aplicación a partir de `AppModule`, que a su vez registra los módulos hijos. |
+| 9–12 | Habilita CORS solo para el origen de la web, leído de `WEB_ORIGIN` con `http://localhost:3000` por defecto. `credentials: true` permite enviar la cookie de sesión que ya usa el paso 2. |
+| 13 | Escucha en `PORT` o, si no existe, en `3001`. La web usa `3000`: nunca deben coincidir. |
+| 16 | Ejecuta el arranque. `void` marca explícitamente que no se espera el resultado en el nivel superior. |
 
 **Por qué importa el puerto.** Si la API usara `3000`, chocaría con `next dev`. El paso fija esa separación desde el inicio para no descubrirla cuando ya haya dos procesos peleando por el mismo puerto.
 
@@ -213,21 +224,23 @@ No se explica línea por línea porque lo genera `npm install` y no se edita a m
 
 ```ts
    1: import { Module } from "@nestjs/common";
-   2: import { HealthModule } from "./modules/health/health.module.js";
-   3: 
-   4: @Module({
-   5:   imports: [HealthModule],
-   6: })
-   7: export class AppModule {}
+   2: import { DatabaseModule } from "./infrastructure/database/database.module.js";
+   3: import { AuthModule } from "./modules/auth/auth.module.js";
+   4: import { HealthModule } from "./modules/health/health.module.js";
+   5: 
+   6: @Module({
+   7:   imports: [DatabaseModule, AuthModule, HealthModule],
+   8: })
+   9: export class AppModule {}
 ```
 
 **Lectura línea por línea**
 
 | Líneas | Qué hace |
 | --- | --- |
-| 1–2 | Importa el decorador `Module` y el módulo de salud. |
-| 4–6 | Declara que `AppModule` importa `HealthModule`. En los pasos siguientes se añaden aquí los módulos de autenticación y pedidos. |
-| 7 | Exporta la clase que `main.ts` construye. |
+| 1–4 | Importa el decorador `Module`, el módulo global de base de datos, el módulo de cuentas y sesiones y el de salud. |
+| 6–8 | Declara que `AppModule` importa los tres. `DatabaseModule` es global, así los repositorios de autenticación reciben el pool sin repetir el import. En el paso 4 se añadirá `OrdersModule`. |
+| 9 | Exporta la clase que `main.ts` construye. |
 
 ## 1.8. `apps/api/src/modules/health/health.module.ts`
 
@@ -367,71 +380,22 @@ No se explica línea por línea porque lo genera `npm install` y no se edita a m
 
 ## 1.13. `apps/api/README.md`
 
-**Propósito.** Dejar escrito cómo se levanta la API, qué responde y cómo se levanta Oracle, sin exponer credenciales.
+**Propósito.** Dejar escrito cómo se levanta la API, qué responde, cómo se conecta a Oracle y cómo se gestionan cuentas y sesiones, sin exponer credenciales.
 
-```markdown
-   1: # Margret Design — API
-   2: 
-   3: API de Margret Design con NestJS. Solo la API accede a Oracle; el dominio y los casos de uso no dependen del framework ni del motor de base de datos.
-   4: 
-   5: ## Requisitos
-   6: 
-   7: - Node.js 20 o superior.
-   8: - Docker con Compose para el Oracle local.
-   9: 
-  10: ## Puesta en marcha
-  11: 
-  12: Desde `apps/api`:
-  13: 
-  14: ```bash
-  15: npm ci
-  16: npm run dev
-  17: ```
-  18: 
-  19: La API escucha en `http://localhost:3001` y responde en `GET /health` con `{"status":"ok","service":"margret-api"}`. Los puertos `3001` y `3000` no deben coincidir con el `npm run dev` de `apps/web`.
-  20: 
-  21: Variables de entorno opcionales:
-  22: 
-  23: | Variable | Valor por defecto |
-  24: | --- | --- |
-  25: | `PORT` | `3001` |
-  26: | `WEB_ORIGIN` | `http://localhost:3000` |
-  27: 
-  28: ## Oracle local
-  29: 
-  30: Desde la raíz del repositorio:
-  31: 
-  32: ```bash
-  33: cp .env.example .env
-  34: docker compose up -d oracle
-  35: docker compose ps
-  36: ```
-  37: 
-  38: El contenedor crea el usuario de aplicación, el servicio `FREEPDB1` y el volumen `oracle-data`. La base queda disponible en `localhost:1521` cuando el estado de salud es `healthy`. Para detenerla sin borrar datos, `docker compose stop oracle`; para borrar también el volumen, `docker compose down -v`.
-  39: 
-  40: Las credenciales viven solo en el `.env` de la raíz y en `apps/api/.env`, ambos ignorados por Git. Nunca versionar esos archivos ni pegar secretos en la documentación.
-  41: 
-  42: ## Verificación
-  43: 
-  44: ```bash
-  45: npm run build
-  46: npm start
-  47: curl http://localhost:3001/health
-  48: ```
-```
+El README del paso 1 solo cubría arranque, salud y el Oracle de Compose. El paso 2 lo amplió y este documento no duplica sus más de cien líneas: la fuente vigente es el propio archivo. Sus secciones son:
 
-**Lectura por rangos**
-
-| Líneas | Qué hace |
+| Sección | Qué documenta |
 | --- | --- |
-| 1–3 | Presenta la API y fija la regla de arquitectura: solo la API habla con Oracle. |
-| 5–8 | Requisitos. Aquí «Docker con Compose» describe el Oracle local opcional, no una obligación si ya hay una base disponible. |
-| 10–19 | Arranque en desarrollo y contrato del endpoint: puerto `3001`, ruta `/health`, respuesta exacta y separación de puertos respecto a la web. |
-| 21–26 | Variables opcionales y sus valores por defecto, tomados de `main.ts`. |
-| 28–40 | Oracle local: copiar el ejemplo a `.env`, levantar el servicio, comprobar estado, distinguir parar de borrar y recordar que los secretos no se versionan. |
-| 42–48 | Verificación de producción: compilar, arrancar el resultado compilado y consultar la salud. |
+| Requisitos y puesta en marcha | Node, Oracle accesible, `npm ci`, `.env`, migraciones y arranque. |
+| Variables de entorno | `PORT`, `WEB_ORIGIN`, credenciales de Oracle, cookie y vigencia de sesión. |
+| Oracle 21c existente | Conexión a la VM por `localhost:1521`, servicio `XEPDB1` y alta del usuario de aplicación. |
+| Oracle local con Docker | Alternativa reproducible cuando no hay base disponible. |
+| Migraciones | `npm run migrate` y la tabla `schema_migrations`. |
+| Alta de cuentas internas | `npm run create-staff`, contraseña mínima y revocación por `is_active`. |
+| Sesiones | Contrato de `POST`, `GET` y `DELETE /auth/session`. |
+| Pruebas y verificación manual | `npm test` y peticiones con `curl` y cookie. |
 
----
+**Regla que no cambia.** El README no contiene secretos: los valores reales viven en `.env`, ignorado por Git.
 
 # Verificación del paso
 
@@ -489,3 +453,2377 @@ El servicio debe llegar a `healthy`. Si ya existe un Oracle accesible, este bloq
 - No hay conexión a Oracle, ni migraciones, ni tablas.
 - No hay validación de datos de pedidos: el modelo empieza en el paso 4.
 - No hay pruebas automatizadas; la verificación es manual y reproducible.
+
+---
+
+# Paso 2 — Cuentas y sesiones
+
+**Objetivo del paso.** Que una cuenta interna activa pueda iniciar y cerrar sesión, y que una sesión ausente, vencida o revocada no conceda acceso. La base guarda cuentas y sesiones; el navegador solo recibe una cookie HTTP-only.
+
+**Qué incluye este paso.** La migración `001_staff_accounts_and_sessions.sql`, el módulo `auth` completo, el pool de Oracle con conexión perezosa, el alta de cuentas por consola, las pruebas unitarias y la documentación de variables, migraciones y endpoints.
+
+**Qué no incluye.** No hay pantalla de acceso todavía (paso 3), ni rutas de pedidos protegidas (paso 4), ni recuperación de contraseña, ni administración de cuentas desde la web.
+
+**La idea de arquitectura.** El módulo se divide en cuatro capas y las dependencias apuntan hacia el centro:
+
+```text
+http/          controlador, cookie y guarda (Nest + Express)
+application/   casos de uso: qué hace el sistema
+domain/        reglas y puertos: qué necesita el sistema
+infrastructure/ adaptadores: cómo se cumple (scrypt, SHA-256, Oracle)
+```
+
+`domain` no importa Nest ni Oracle. `application` solo conoce interfaces abstractas. `infrastructure` implementa esas interfaces. Nest las conecta en `auth.module.ts`. Así los casos de uso se prueban sin base de datos.
+
+---
+
+## 2.1. `apps/api/migrations/001_staff_accounts_and_sessions.sql`
+
+**Propósito.** Crear las dos tablas del paso: una cuenta interna por persona y una sesión por inicio de sesión.
+
+```sql
+   1: -- Cuentas internas y sesiones del panel operativo.
+   2: 
+   3: CREATE TABLE staff_accounts (
+   4:   id VARCHAR2(36) NOT NULL,
+   5:   email VARCHAR2(320) NOT NULL,
+   6:   password_hash VARCHAR2(512) NOT NULL,
+   7:   is_active NUMBER(1) DEFAULT 1 NOT NULL,
+   8:   created_at TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+   9:   CONSTRAINT staff_accounts_pk PRIMARY KEY (id),
+  10:   CONSTRAINT staff_accounts_is_active_ck CHECK (is_active IN (0, 1))
+  11: );
+  12: 
+  13: -- El correo es único sin distinguir mayúsculas.
+  14: CREATE UNIQUE INDEX staff_accounts_email_uix ON staff_accounts (LOWER(email));
+  15: 
+  16: CREATE TABLE staff_sessions (
+  17:   token_hash CHAR(64) NOT NULL,
+  18:   staff_account_id VARCHAR2(36) NOT NULL,
+  19:   expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  20:   created_at TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+  21:   CONSTRAINT staff_sessions_pk PRIMARY KEY (token_hash),
+  22:   CONSTRAINT staff_sessions_account_fk FOREIGN KEY (staff_account_id)
+  23:     REFERENCES staff_accounts (id) ON DELETE CASCADE
+  24: );
+  25: 
+  26: CREATE INDEX staff_sessions_account_ix ON staff_sessions (staff_account_id);
+  27: CREATE INDEX staff_sessions_expires_ix ON staff_sessions (expires_at);
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 3–11 | `staff_accounts`: identificador UUID de 36 caracteres, correo, hash de contraseña, bandera activa y fecha de alta. El `CHECK` impide valores distintos de 0 y 1. |
+| 14 | Índice único sobre `LOWER(email)`: `Operaciones@...` y `operaciones@...` son la misma cuenta sin importar cómo se escriba al crear. |
+| 16–24 | `staff_sessions`: la clave primaria es el **hash** del token, nunca el token. La clave foránea borra las sesiones si se elimina la cuenta. |
+| 26–27 | Índices para revocar por cuenta y para limpiar sesiones vencidas sin recorrer la tabla completa. |
+
+**Por qué `CHAR(64)`.** SHA-256 en hexadecimal mide exactamente 64 caracteres. La longitud fija deja claro que no es un texto libre.
+
+---
+
+## 2.2. `apps/api/src/configuration/environment.ts`
+
+**Propósito.** Cargar el `.env` local y leer la configuración de Oracle en un único lugar, fallando con un mensaje claro si faltan credenciales.
+
+```ts
+   1: export interface DatabaseSettings {
+   2:   user: string;
+   3:   password: string;
+   4:   connectString: string;
+   5: }
+   6: 
+   7: export function loadEnvironment(): void {
+   8:   try {
+   9:     process.loadEnvFile();
+  10:   } catch {
+  11:     // Sin .env local: se usan las variables del entorno.
+  12:   }
+  13: }
+  14: 
+  15: export function readDatabaseSettings(): DatabaseSettings {
+  16:   const user = process.env.ORACLE_APP_USER;
+  17:   const password = process.env.ORACLE_APP_PASSWORD;
+  18: 
+  19:   if (!user || !password) {
+  20:     throw new Error(
+  21:       "Faltan ORACLE_APP_USER y ORACLE_APP_PASSWORD. Copia apps/api/.env.example a apps/api/.env.",
+  22:     );
+  23:   }
+  24: 
+  25:   return {
+  26:     user,
+  27:     password,
+  28:     connectString: process.env.ORACLE_CONNECT_STRING ?? "localhost:1521/FREEPDB1",
+  29:   };
+  30: }
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–5 | Forma de la configuración: usuario, contraseña y cadena de conexión. |
+| 7–13 | Carga `.env` con la API nativa de Node. Si no existe, no es un error: las variables pueden venir del sistema o del contenedor. |
+| 15–23 | Lee las credenciales y valida antes de intentar conectar. El mensaje le dice a quien despliega exactamente qué copiar. |
+| 25–29 | Devuelve la configuración. `ORACLE_CONNECT_STRING` es opcional y apunta a tu base local por defecto. |
+
+**Por qué no hay un módulo de configuración de Nest.** El proyecto evita dependencias extra: dos funciones puras resuelven el caso y también las usan los scripts de consola, que corren fuera de Nest.
+
+---
+
+## 2.3. Base de datos: módulo global y pool perezoso
+
+### `apps/api/src/infrastructure/database/database.module.ts`
+
+**Propósito.** Registrar `OracleDatabase` una sola vez y compartirlo con todos los módulos sin repetir imports.
+
+```ts
+   1: import { Global, Module } from "@nestjs/common";
+   2: import { OracleDatabase } from "./oracle-database.js";
+   3: 
+   4: @Global()
+   5: @Module({
+   6:   providers: [OracleDatabase],
+   7:   exports: [OracleDatabase],
+   8: })
+   9: export class DatabaseModule {}
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 4 | `@Global()` hace que el módulo esté disponible en toda la aplicación. |
+| 5–8 | Declara y exporta el proveedor. Los repositorios lo reciben por constructor sin importar este archivo. |
+
+### `apps/api/src/infrastructure/database/oracle-database.ts`
+
+**Propósito.** Encapsular `node-oracledb`: abrir un pool una sola vez, prestar una conexión por operación y cerrarla siempre.
+
+```ts
+   1: import { Injectable, OnApplicationShutdown } from "@nestjs/common";
+   2: import oracledb, { type BindParameters, type Connection, type Pool } from "oracledb";
+   3: import { readDatabaseSettings } from "../../configuration/environment.js";
+   4: 
+   5: @Injectable()
+   6: export class OracleDatabase implements OnApplicationShutdown {
+   7:   private pool?: Promise<Pool>;
+   8: 
+   9:   async query<Row>(sql: string, binds: BindParameters = {}): Promise<Row[]> {
+  10:     const connection = await this.connection();
+  11:     try {
+  12:       const result = await connection.execute<Row>(sql, binds, {
+  13:         outFormat: oracledb.OUT_FORMAT_OBJECT,
+  14:       });
+  15:       return result.rows ?? [];
+  16:     } finally {
+  17:       await connection.close();
+  18:     }
+  19:   }
+  20: 
+  21:   async execute(sql: string, binds: BindParameters = {}): Promise<number> {
+  22:     const connection = await this.connection();
+  23:     try {
+  24:       const result = await connection.execute(sql, binds, { autoCommit: true });
+  25:       return result.rowsAffected ?? 0;
+  26:     } finally {
+  27:       await connection.close();
+  28:     }
+  29:   }
+  30: 
+  31:   async onApplicationShutdown(): Promise<void> {
+  32:     if (!this.pool) {
+  33:       return;
+  34:     }
+  35: 
+  36:     const pool = await this.pool.catch(() => undefined);
+  37:     this.pool = undefined;
+  38: 
+  39:     if (pool) {
+  40:       await pool.close(10);
+  41:     }
+  42:   }
+  43: 
+  44:   private connection(): Promise<Connection> {
+  45:     this.pool ??= this.createPool();
+  46:     return this.pool.then((pool) => pool.getConnection());
+  47:   }
+  48: 
+  49:   private async createPool(): Promise<Pool> {
+  50:     const settings = readDatabaseSettings();
+  51:     return oracledb.createPool({
+  52:       user: settings.user,
+  53:       password: settings.password,
+  54:       connectString: settings.connectString,
+  55:       poolMin: 0,
+  56:       poolMax: 5,
+  57:     });
+  58:   }
+  59: }
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 6–7 | El pool se guarda como promesa para que dos peticiones simultáneas no creen dos pools. |
+| 9–19 | `query`: pide conexión, ejecuta con filas como objetos (`OUT_FORMAT_OBJECT`) y cierra en `finally` incluso si hay error. |
+| 21–29 | `execute`: igual, pero confirma automáticamente y devuelve cuántas filas cambiaron. |
+| 31–42 | Al apagar la aplicación cierra el pool con 10 segundos de margen. Si el pool nunca se creó, no hace nada. |
+| 44–47 | Creación perezosa: la primera petición a la base crea el pool. Por eso `/health` funciona aunque Oracle esté apagado. |
+| 49–57 | Configuración del pool: mínimo 0 conexiones y máximo 5, suficiente para el panel interno. |
+
+**Qué significa perezoso aquí.** La API arranca sin tocar Oracle. Si la base está caída, la API sigue viva y solo fallan las rutas que la consultan. Eso permite diagnosticar por separado «la API no arranca» de «la base no responde».
+
+---
+
+## 2.4. Dominio: reglas y puertos
+
+### `staff-account.ts`
+
+**Propósito.** Definir qué es una cuenta interna y cómo se busca, sin decir dónde vive.
+
+```ts
+   1: export interface StaffAccount {
+   2:   id: string;
+   3:   email: string;
+   4:   passwordHash: string;
+   5:   isActive: boolean;
+   6: }
+   7: 
+   8: export abstract class StaffAccountRepository {
+   9:   abstract findByEmail(email: string): Promise<StaffAccount | null>;
+  10: }
+  11: 
+  12: export function normalizeEmail(email: string): string {
+  13:   return email.trim().toLowerCase();
+  14: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–6 | Datos mínimos de la cuenta. El hash es un texto opaco; el dominio no sabe qué algoritmo lo produjo. |
+| 8–10 | Puerto del repositorio. Es una clase abstracta para que Nest pueda usarla como token de inyección. |
+| 12–14 | Normaliza el correo una sola vez: recorta espacios y pasa a minúsculas. |
+
+### `staff-session.ts`
+
+**Propósito.** Modelar la sesión: lo que se guarda al crearla y lo que se consulta al verificar.
+
+```ts
+   1: export interface NewStaffSession {
+   2:   tokenHash: string;
+   3:   accountId: string;
+   4:   expiresAt: Date;
+   5: }
+   6: 
+   7: export interface ActiveStaffSession {
+   8:   accountId: string;
+   9:   email: string;
+  10: }
+  11: 
+  12: export abstract class StaffSessionRepository {
+  13:   abstract create(session: NewStaffSession): Promise<void>;
+  14: 
+  15:   abstract findActive(tokenHash: string, now: Date): Promise<ActiveStaffSession | null>;
+  16: 
+  17:   abstract revoke(tokenHash: string): Promise<void>;
+  18: 
+  19:   abstract deleteExpired(now: Date): Promise<void>;
+  20: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–5 | Datos para insertar: hash, cuenta y vencimiento. Nunca el token en claro. |
+| 7–10 | Resultado de una verificación válida: la cuenta dueña y su correo. |
+| 12–20 | Cuatro operaciones: crear, buscar vigente, revocar una y limpiar vencidas. `now` se pasa desde fuera para poder probar el vencimiento. |
+
+### `password-hasher.ts`, `session-token-service.ts`, `clock.ts`
+
+**Propósito.** Los tres puertos que permiten probar sin criptografía real ni reloj real.
+
+```ts
+   1: export abstract class PasswordHasher {
+   2:   abstract hash(password: string): Promise<string>;
+   3: 
+   4:   abstract verify(password: string, storedHash: string): Promise<boolean>;
+   5: }
+```
+
+```ts
+   1: export abstract class SessionTokenService {
+   2:   abstract generate(): string;
+   3: 
+   4:   abstract hash(token: string): string;
+   5: }
+```
+
+```ts
+   1: export abstract class Clock {
+   2:   abstract now(): Date;
+   3: }
+```
+
+| Archivo | Qué aporta |
+| --- | --- |
+| `PasswordHasher` | Separar «cómo se guarda una contraseña» de «cómo se valida». Permite cambiar scrypt por argon2 sin tocar casos de uso. |
+| `SessionTokenService` | Generar un token aleatorio y calcular su hash. El caso de uso nunca decide el algoritmo. |
+| `Clock` | Obtener la hora. En pruebas se sustituye por un reloj fijo para simular el paso del tiempo. |
+
+### `authentication.errors.ts`
+
+**Propósito.** Un error de dominio claro para credenciales inválidas, sin códigos HTTP.
+
+```ts
+   1: export class InvalidCredentialsError extends Error {
+   2:   constructor() {
+   3:     super("Credenciales inválidas");
+   4:     this.name = "InvalidCredentialsError";
+   5:   }
+   6: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1 | Extiende `Error` para poder usar `instanceof` en el controlador. |
+| 2–5 | Mensaje genérico: no distingue entre correo inexistente y contraseña incorrecta. |
+
+---
+
+## 2.5. Casos de uso
+
+### `session-settings.ts`
+
+**Propósito.** Agrupar los valores de sesión que antes se leerían dispersos por el código.
+
+```ts
+   1: export class SessionSettings {
+   2:   constructor(
+   3:     readonly cookieName: string,
+   4:     readonly ttlMs: number,
+   5:     readonly secureCookies: boolean,
+   6:   ) {}
+   7: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–7 | Objeto inmutable con nombre de cookie, duración en milisegundos y si la cookie exige HTTPS. |
+
+### `login.use-case.ts`
+
+**Propósito.** Validar credenciales, crear el token, guardar solo su hash y devolver el token en claro únicamente al controlador para ponerlo en la cookie.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { InvalidCredentialsError } from "../domain/authentication.errors.js";
+   3: import { Clock } from "../domain/clock.js";
+   4: import { PasswordHasher } from "../domain/password-hasher.js";
+   5: import { SessionTokenService } from "../domain/session-token-service.js";
+   6: import { normalizeEmail, StaffAccountRepository } from "../domain/staff-account.js";
+   7: import { StaffSessionRepository } from "../domain/staff-session.js";
+   8: import { SessionSettings } from "./session-settings.js";
+   9: 
+  10: export interface LoginCommand {
+  11:   email: string;
+  12:   password: string;
+  13: }
+  14: 
+  15: export interface AuthenticatedStaff {
+  16:   id: string;
+  17:   email: string;
+  18: }
+  19: 
+  20: export interface LoginResult {
+  21:   token: string;
+  22:   expiresAt: Date;
+  23:   account: AuthenticatedStaff;
+  24: }
+  25: 
+  26: @Injectable()
+  27: export class LoginUseCase {
+  28:   constructor(
+  29:     private readonly accounts: StaffAccountRepository,
+  30:     private readonly sessions: StaffSessionRepository,
+  31:     private readonly passwordHasher: PasswordHasher,
+  32:     private readonly sessionTokens: SessionTokenService,
+  33:     private readonly clock: Clock,
+  34:     private readonly settings: SessionSettings,
+  35:   ) {}
+  36: 
+  37:   async execute(command: LoginCommand): Promise<LoginResult> {
+  38:     const account = await this.accounts.findByEmail(normalizeEmail(command.email));
+  39: 
+  40:     if (!account?.isActive) {
+  41:       throw new InvalidCredentialsError();
+  42:     }
+  43: 
+  44:     const passwordMatches = await this.passwordHasher.verify(
+  45:       command.password,
+  46:       account.passwordHash,
+  47:     );
+  48: 
+  49:     if (!passwordMatches) {
+  50:       throw new InvalidCredentialsError();
+  51:     }
+  52: 
+  53:     const now = this.clock.now();
+  54:     const token = this.sessionTokens.generate();
+  55:     const expiresAt = new Date(now.getTime() + this.settings.ttlMs);
+  56: 
+  57:     await this.sessions.deleteExpired(now);
+  58:     await this.sessions.create({
+  59:       tokenHash: this.sessionTokens.hash(token),
+  60:       accountId: account.id,
+  61:       expiresAt,
+  62:     });
+  63: 
+  64:     return {
+  65:       token,
+  66:       expiresAt,
+  67:       account: { id: account.id, email: account.email },
+  68:     };
+  69:   }
+  70: }
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 10–24 | Contratos de entrada y salida. `LoginResult` incluye el token porque el controlador debe ponerlo en la cookie; no se guarda en claro en la base. |
+| 28–35 | Seis dependencias, todas puertos: repositorios, hash, tokens, reloj y configuración. |
+| 38–42 | Busca la cuenta con el correo normalizado y rechaza si no existe o está inactiva. |
+| 44–51 | Compara la contraseña contra el hash. La comparación real ocurre en infraestructura. |
+| 53–55 | Calcula vencimiento a partir del reloj inyectado, no de `Date.now()` directo. |
+| 57–62 | Limpia sesiones vencidas y guarda el hash del token nuevo. |
+| 64–68 | Devuelve el token en claro solo en memoria; la base ya tiene el hash. |
+
+**Detalle de tipado que importa.** Los puertos se importan como valores (`import { Clock }`), no como `type`. Nest genera metadatos con el tipo del parámetro y necesita la clase en tiempo de ejecución para saber qué inyectar. Si se importaran solo como tipo, la inyección fallaría con «Nest can't resolve dependencies».
+
+### `logout.use-case.ts`
+
+**Propósito.** Revocar la sesión del lado servidor. No basta con borrar la cookie.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { SessionTokenService } from "../domain/session-token-service.js";
+   3: import { StaffSessionRepository } from "../domain/staff-session.js";
+   4: 
+   5: @Injectable()
+   6: export class LogoutUseCase {
+   7:   constructor(
+   8:     private readonly sessions: StaffSessionRepository,
+   9:     private readonly sessionTokens: SessionTokenService,
+  10:   ) {}
+  11: 
+  12:   async execute(token: string | null): Promise<void> {
+  13:     if (!token) {
+  14:       return;
+  15:     }
+  16: 
+  17:     await this.sessions.revoke(this.sessionTokens.hash(token));
+  18:   }
+  19: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 12–15 | Cerrar sesión sin cookie es válido: la operación es idempotente. |
+| 17 | Busca por hash y elimina la fila. A partir de ese momento el token ya no sirve aunque alguien lo tenga. |
+
+### `verify-session.use-case.ts`
+
+**Propósito.** Traducir una cookie a una cuenta, o a `null` si la sesión no sirve.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { Clock } from "../domain/clock.js";
+   3: import { SessionTokenService } from "../domain/session-token-service.js";
+   4: import { StaffSessionRepository } from "../domain/staff-session.js";
+   5: import { type AuthenticatedStaff } from "./login.use-case.js";
+   6: 
+   7: @Injectable()
+   8: export class VerifySessionUseCase {
+   9:   constructor(
+  10:     private readonly sessions: StaffSessionRepository,
+  11:     private readonly sessionTokens: SessionTokenService,
+  12:     private readonly clock: Clock,
+  13:   ) {}
+  14: 
+  15:   async execute(token: string | null): Promise<AuthenticatedStaff | null> {
+  16:     if (!token) {
+  17:       return null;
+  18:     }
+  19: 
+  20:     const session = await this.sessions.findActive(
+  21:       this.sessionTokens.hash(token),
+  22:       this.clock.now(),
+  23:     );
+  24: 
+  25:     return session ? { id: session.accountId, email: session.email } : null;
+  26:   }
+  27: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 15–18 | Sin token no hay sesión. No consulta la base. |
+| 20–23 | Pasa hash y hora actual al repositorio; la vigencia y el estado de la cuenta se filtran en la consulta. |
+| 25 | Devuelve la cuenta o `null`, sin lanzar errores: el guarda decide qué hacer. |
+
+---
+
+## 2.6. Adaptadores criptográficos y de reloj
+
+### `scrypt-password-hasher.ts`
+
+**Propósito.** Guardar contraseñas con sal aleatoria y scrypt, y compararlas en tiempo constante.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
+   3: import { PasswordHasher } from "../domain/password-hasher.js";
+   4: 
+   5: const HASH_PREFIX = "scrypt";
+   6: const HASH_PARTS = 6;
+   7: const KEY_LENGTH = 64;
+   8: const SALT_LENGTH = 16;
+   9: const COST = 16_384;
+  10: const BLOCK_SIZE = 8;
+  11: const PARALLELIZATION = 1;
+  12: 
+  13: @Injectable()
+  14: export class ScryptPasswordHasher extends PasswordHasher {
+  15:   async hash(password: string): Promise<string> {
+  16:     const salt = randomBytes(SALT_LENGTH);
+  17:     const derived = await deriveKey(password, salt, KEY_LENGTH, {
+  18:       N: COST,
+  19:       r: BLOCK_SIZE,
+  20:       p: PARALLELIZATION,
+  21:     });
+  22: 
+  23:     return [
+  24:       HASH_PREFIX,
+  25:       COST,
+  26:       BLOCK_SIZE,
+  27:       PARALLELIZATION,
+  28:       salt.toString("base64"),
+  29:       derived.toString("base64"),
+  30:     ].join("$");
+  31:   }
+  32: 
+  33:   async verify(password: string, storedHash: string): Promise<boolean> {
+  34:     const parts = storedHash.split("$");
+  35:     if (parts.length !== HASH_PARTS || parts[0] !== HASH_PREFIX) {
+  36:       return false;
+  37:     }
+  38: 
+  39:     try {
+  40:       const [, cost, blockSize, parallelization, salt, digest] = parts;
+  41:       const expected = Buffer.from(digest, "base64");
+  42:       if (expected.length === 0) {
+  43:         return false;
+  44:       }
+  45: 
+  46:       const derived = await deriveKey(password, Buffer.from(salt, "base64"), expected.length, {
+  47:         N: Number(cost),
+  48:         r: Number(blockSize),
+  49:         p: Number(parallelization),
+  50:       });
+  51: 
+  52:       return timingSafeEqual(expected, derived);
+  53:     } catch {
+  54:       return false;
+  55:     }
+  56:   }
+  57: }
+  58: 
+  59: function deriveKey(
+  60:   password: string,
+  61:   salt: Buffer,
+  62:   keyLength: number,
+  63:   options: ScryptOptions,
+  64: ): Promise<Buffer> {
+  65:   return new Promise((resolve, reject) => {
+  66:     scrypt(password, salt, keyLength, options, (error, derivedKey) =>
+  67:       error ? reject(error) : resolve(derivedKey),
+  68:     );
+  69:   });
+  70: }
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 5–11 | Parámetros en un solo lugar. `COST` 16384 es el costo de CPU/memoria de scrypt; la sal mide 16 bytes. |
+| 15–31 | Genera sal nueva por contraseña y devuelve `scrypt$costo$bloque$paralelo$sal$hash`, todo en un texto. Guardar los parámetros permite verificar hashes viejos si algún día se suben. |
+| 33–38 | Rechaza formatos que no son de este algoritmo antes de gastar CPU. |
+| 40–52 | Recalcula con la sal y los parámetros guardados y compara con `timingSafeEqual`, que no filtra información por tiempo. |
+| 53–55 | Un hash corrupto no rompe el login: simplemente no coincide. |
+| 59–70 | Envuelve la versión de callback de `scrypt` en una promesa para poder usar `await`. |
+
+### `crypto-session-token-service.ts`
+
+**Propósito.** Generar tokens impredecibles y hashearlos para almacenarlos.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { createHash, randomBytes } from "node:crypto";
+   3: import { SessionTokenService } from "../domain/session-token-service.js";
+   4: 
+   5: const TOKEN_BYTES = 32;
+   6: 
+   7: @Injectable()
+   8: export class CryptoSessionTokenService extends SessionTokenService {
+   9:   generate(): string {
+  10:     return randomBytes(TOKEN_BYTES).toString("base64url");
+  11:   }
+  12: 
+  13:   hash(token: string): string {
+  14:     return createHash("sha256").update(token).digest("hex");
+  15:   }
+  16: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 9–11 | 32 bytes aleatorios en base64url: suficiente para que adivinar un token sea inviable. |
+| 13–15 | SHA-256 en hexadecimal, el valor que se guarda y se busca en la tabla. |
+
+**Por qué no se guarda el token.** Si alguien lee la tabla `staff_sessions`, encuentra hashes, no credenciales utilizables. Es la misma idea que con las contraseñas.
+
+### `system-clock.ts`
+
+**Propósito.** Implementación real del reloj; en pruebas se cambia por uno fijo.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { Clock } from "../domain/clock.js";
+   3: 
+   4: @Injectable()
+   5: export class SystemClock extends Clock {
+   6:   now(): Date {
+   7:     return new Date();
+   8:   }
+   9: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 5–8 | Devuelve la hora del sistema. Es la única pieza que lee el tiempo real. |
+
+---
+
+## 2.7. Repositorios de Oracle
+
+### `oracle-staff-account.repository.ts`
+
+**Propósito.** Traducir entre la tabla `staff_accounts` y el objeto de dominio.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+   3: import { type StaffAccount, StaffAccountRepository } from "../domain/staff-account.js";
+   4: 
+   5: interface StaffAccountRow {
+   6:   id: string;
+   7:   email: string;
+   8:   passwordHash: string;
+   9:   isActive: number;
+  10: }
+  11: 
+  12: @Injectable()
+  13: export class OracleStaffAccountRepository extends StaffAccountRepository {
+  14:   constructor(private readonly database: OracleDatabase) {
+  15:     super();
+  16:   }
+  17: 
+  18:   async findByEmail(email: string): Promise<StaffAccount | null> {
+  19:     const rows = await this.database.query<StaffAccountRow>(
+  20:       `SELECT id AS "id",
+  21:               email AS "email",
+  22:               password_hash AS "passwordHash",
+  23:               is_active AS "isActive"
+  24:          FROM staff_accounts
+  25:         WHERE LOWER(email) = :email`,
+  26:       { email },
+  27:     );
+  28: 
+  29:     const row = rows[0];
+  30:     if (!row) {
+  31:       return null;
+  32:     }
+  33: 
+  34:     return {
+  35:       id: row.id,
+  36:       email: row.email,
+  37:       passwordHash: row.passwordHash,
+  38:       isActive: row.isActive === 1,
+  39:     };
+  40:   }
+  41: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 5–10 | Forma de la fila tal como llega de Oracle; `is_active` es número, no booleano. |
+| 19–27 | SQL explícito con alias entre comillas para conservar mayúsculas y minúsculas en las claves. La comparación usa `LOWER(email)`. |
+| 29–32 | Sin fila, devuelve `null`; el caso de uso decide el mensaje. |
+| 34–39 | Convierte `1` en `true` y traduce nombres de columna a propiedades del dominio. |
+
+### `oracle-staff-session.repository.ts`
+
+**Propósito.** Crear, verificar, revocar y limpiar sesiones en Oracle.
+
+```ts
+   1: import { Injectable } from "@nestjs/common";
+   2: import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+   3: import {
+   4:   type ActiveStaffSession,
+   5:   type NewStaffSession,
+   6:   StaffSessionRepository,
+   7: } from "../domain/staff-session.js";
+   8: 
+   9: interface ActiveSessionRow {
+  10:   accountId: string;
+  11:   email: string;
+  12: }
+  13: 
+  14: @Injectable()
+  15: export class OracleStaffSessionRepository extends StaffSessionRepository {
+  16:   constructor(private readonly database: OracleDatabase) {
+  17:     super();
+  18:   }
+  19: 
+  20:   async create(session: NewStaffSession): Promise<void> {
+  21:     await this.database.execute(
+  22:       `INSERT INTO staff_sessions (token_hash, staff_account_id, expires_at)
+  23:        VALUES (:tokenHash, :accountId, :expiresAt)`,
+  24:       {
+  25:         tokenHash: session.tokenHash,
+  26:         accountId: session.accountId,
+  27:         expiresAt: session.expiresAt,
+  28:       },
+  29:     );
+  30:   }
+  31: 
+  32:   async findActive(tokenHash: string, now: Date): Promise<ActiveStaffSession | null> {
+  33:     const rows = await this.database.query<ActiveSessionRow>(
+  34:       `SELECT account.id AS "accountId",
+  35:               account.email AS "email"
+  36:          FROM staff_sessions staff_session
+  37:          JOIN staff_accounts account ON account.id = staff_session.staff_account_id
+  38:         WHERE staff_session.token_hash = :tokenHash
+  39:           AND staff_session.expires_at > :now
+  40:           AND account.is_active = 1`,
+  41:       { tokenHash, now },
+  42:     );
+  43: 
+  44:     return rows[0] ?? null;
+  45:   }
+  46: 
+  47:   async revoke(tokenHash: string): Promise<void> {
+  48:     await this.database.execute(
+  49:       `DELETE FROM staff_sessions WHERE token_hash = :tokenHash`,
+  50:       { tokenHash },
+  51:     );
+  52:   }
+  53: 
+  54:   async deleteExpired(now: Date): Promise<void> {
+  55:     await this.database.execute(
+  56:       `DELETE FROM staff_sessions WHERE expires_at <= :now`,
+  57:       { now },
+  58:     );
+  59:   }
+  60: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 20–30 | Inserta solo el hash y la cuenta; la base no conoce el token en claro. |
+| 32–45 | Una sola consulta valida tres cosas: el hash existe, no está vencido y la cuenta sigue activa. |
+| 47–52 | Revoca una sesión concreta; es lo que hace `DELETE /auth/session`. |
+| 54–59 | Limpia sesiones vencidas. Se llama al iniciar sesión para que la tabla no crezca sin control. |
+
+**Por qué el filtro de cuenta activa está aquí.** Desactivar una cuenta debe cortar el acceso de inmediato. Si la comprobación viviera en el caso de uso, cualquier consulta nueva tendría que recordarla. Al estar en el repositorio, toda verificación la hereda.
+
+---
+
+## 2.8. Capa HTTP
+
+### `session-cookie.ts`
+
+**Propósito.** Leer, escribir y borrar la cookie de sesión con las mismas opciones en todos lados.
+
+```ts
+   1: import type { CookieOptions, Request, Response } from "express";
+   2: import type { SessionSettings } from "../application/session-settings.js";
+   3: 
+   4: export function readSessionToken(request: Request, cookieName: string): string | null {
+   5:   const header = request.headers.cookie;
+   6:   if (!header) {
+   7:     return null;
+   8:   }
+   9: 
+  10:   for (const part of header.split(";")) {
+  11:     const separator = part.indexOf("=");
+  12:     if (separator === -1) {
+  13:       continue;
+  14:     }
+  15: 
+  16:     const name = part.slice(0, separator).trim();
+  17:     if (name === cookieName) {
+  18:       return decodeURIComponent(part.slice(separator + 1).trim());
+  19:     }
+  20:   }
+  21: 
+  22:   return null;
+  23: }
+  24: 
+  25: export function setSessionCookie(
+  26:   response: Response,
+  27:   settings: SessionSettings,
+  28:   token: string,
+  29:   expiresAt: Date,
+  30: ): void {
+  31:   response.cookie(settings.cookieName, token, cookieOptions(settings, expiresAt));
+  32: }
+  33: 
+  34: export function clearSessionCookie(response: Response, settings: SessionSettings): void {
+  35:   response.clearCookie(settings.cookieName, cookieOptions(settings));
+  36: }
+  37: 
+  38: function cookieOptions(settings: SessionSettings, expires?: Date): CookieOptions {
+  39:   return {
+  40:     httpOnly: true,
+  41:     sameSite: "lax",
+  42:     secure: settings.secureCookies,
+  43:     path: "/",
+  44:     ...(expires ? { expires } : {}),
+  45:   };
+  46: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 4–23 | Parsea el encabezado `Cookie` a mano, sin dependencia extra, y devuelve el valor de la cookie buscada. |
+| 25–32 | Escribe la cookie con vencimiento. El token va en `HttpOnly`. |
+| 34–36 | Borra la cookie con las mismas opciones; si cambian, el navegador puede no eliminarla. |
+| 38–46 | Opciones comunes: no accesible desde JavaScript, `SameSite=Lax` contra CSRF básico, `Secure` en producción y válida en todo el sitio. |
+
+### `authenticated-request.ts` y `current-staff.decorator.ts`
+
+**Propósito.** Tipar la petición después de que el guarda añade la cuenta y exponerla en los controladores.
+
+```ts
+   1: import type { Request } from "express";
+   2: import type { AuthenticatedStaff } from "../application/login.use-case.js";
+   3: 
+   4: export interface AuthenticatedRequest extends Request {
+   5:   staffAccount?: AuthenticatedStaff;
+   6: }
+```
+
+```ts
+   1: import { createParamDecorator, type ExecutionContext } from "@nestjs/common";
+   2: import type { AuthenticatedRequest } from "./authenticated-request.js";
+   3: 
+   4: export const CurrentStaff = createParamDecorator(
+   5:   (_data: unknown, context: ExecutionContext) =>
+   6:     context.switchToHttp().getRequest<AuthenticatedRequest>().staffAccount,
+   7: );
+```
+
+| Archivo | Qué hace |
+| --- | --- |
+| `AuthenticatedRequest` | Extiende la petición de Express con un campo opcional. El signo `?` refleja que antes del guarda todavía no existe. |
+| `CurrentStaff` | Decorador de parámetro: en lugar de leer `request` en cada controlador, se pide `@CurrentStaff() account`. Se usará en pedidos. |
+
+### `session-auth.guard.ts`
+
+**Propósito.** Bloquear rutas sin sesión válida y adjuntar la cuenta a la petición.
+
+```ts
+   1: import {
+   2:   type CanActivate,
+   3:   type ExecutionContext,
+   4:   Injectable,
+   5:   UnauthorizedException,
+   6: } from "@nestjs/common";
+   7: import { VerifySessionUseCase } from "../application/verify-session.use-case.js";
+   8: import { SessionSettings } from "../application/session-settings.js";
+   9: import type { AuthenticatedRequest } from "./authenticated-request.js";
+  10: import { readSessionToken } from "./session-cookie.js";
+  11: 
+  12: @Injectable()
+  13: export class SessionAuthGuard implements CanActivate {
+  14:   constructor(
+  15:     private readonly verifySession: VerifySessionUseCase,
+  16:     private readonly settings: SessionSettings,
+  17:   ) {}
+  18: 
+  19:   async canActivate(context: ExecutionContext): Promise<boolean> {
+  20:     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+  21:     const account = await this.verifySession.execute(
+  22:       readSessionToken(request, this.settings.cookieName),
+  23:     );
+  24: 
+  25:     if (!account) {
+  26:       throw new UnauthorizedException("Sesión no válida");
+  27:     }
+  28: 
+  29:     request.staffAccount = account;
+  30:     return true;
+  31:   }
+  32: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 13–17 | Recibe el caso de uso de verificación y la configuración de cookie. |
+| 19–24 | Lee la cookie y verifica la sesión en cada petición. |
+| 25–27 | Sin sesión válida responde `401`; el mensaje no distingue vencida, revocada o inexistente. |
+| 29–30 | Guarda la cuenta en la petición para que el controlador la use y permite continuar. |
+
+**Cómo se usará.** En el paso 4: `@UseGuards(SessionAuthGuard)` sobre el controlador de pedidos. El guarda ya está exportado por `AuthModule`.
+
+### `auth.controller.ts`
+
+**Propósito.** Exponer inicio, consulta y cierre de sesión. Es la única pieza que conoce HTTP: códigos, cookie y cuerpos.
+
+```ts
+   1: import {
+   2:   BadRequestException,
+   3:   Body,
+   4:   Controller,
+   5:   Delete,
+   6:   Get,
+   7:   HttpCode,
+   8:   HttpStatus,
+   9:   Post,
+  10:   Req,
+  11:   Res,
+  12:   UnauthorizedException,
+  13: } from "@nestjs/common";
+  14: import type { Request, Response } from "express";
+  15: import {
+  16:   type AuthenticatedStaff,
+  17:   type LoginCommand,
+  18:   LoginUseCase,
+  19: } from "../application/login.use-case.js";
+  20: import { LogoutUseCase } from "../application/logout.use-case.js";
+  21: import { SessionSettings } from "../application/session-settings.js";
+  22: import { VerifySessionUseCase } from "../application/verify-session.use-case.js";
+  23: import { InvalidCredentialsError } from "../domain/authentication.errors.js";
+  24: import { clearSessionCookie, readSessionToken, setSessionCookie } from "./session-cookie.js";
+  25: 
+  26: interface SessionResponse {
+  27:   account: AuthenticatedStaff;
+  28:   expiresAt: string;
+  29: }
+  30: 
+  31: @Controller("auth/session")
+  32: export class AuthController {
+  33:   constructor(
+  34:     private readonly loginUseCase: LoginUseCase,
+  35:     private readonly logoutUseCase: LogoutUseCase,
+  36:     private readonly verifySessionUseCase: VerifySessionUseCase,
+  37:     private readonly settings: SessionSettings,
+  38:   ) {}
+  39: 
+  40:   @Post()
+  41:   @HttpCode(HttpStatus.OK)
+  42:   async login(
+  43:     @Body() body: unknown,
+  44:     @Res({ passthrough: true }) response: Response,
+  45:   ): Promise<SessionResponse> {
+  46:     const command = parseLoginCommand(body);
+  47: 
+  48:     try {
+  49:       const result = await this.loginUseCase.execute(command);
+  50:       setSessionCookie(response, this.settings, result.token, result.expiresAt);
+  51:       response.setHeader("Cache-Control", "no-store");
+  52: 
+  53:       return {
+  54:         account: result.account,
+  55:         expiresAt: result.expiresAt.toISOString(),
+  56:       };
+  57:     } catch (error) {
+  58:       if (error instanceof InvalidCredentialsError) {
+  59:         throw new UnauthorizedException("Credenciales inválidas");
+  60:       }
+  61:       throw error;
+  62:     }
+  63:   }
+  64: 
+  65:   @Get()
+  66:   async current(
+  67:     @Req() request: Request,
+  68:     @Res({ passthrough: true }) response: Response,
+  69:   ): Promise<{ account: AuthenticatedStaff }> {
+  70:     const account = await this.verify(request);
+  71:     response.setHeader("Cache-Control", "no-store");
+  72: 
+  73:     return { account };
+  74:   }
+  75: 
+  76:   @Delete()
+  77:   @HttpCode(HttpStatus.NO_CONTENT)
+  78:   async logout(
+  79:     @Req() request: Request,
+  80:     @Res({ passthrough: true }) response: Response,
+  81:   ): Promise<void> {
+  82:     await this.logoutUseCase.execute(
+  83:       readSessionToken(request, this.settings.cookieName),
+  84:     );
+  85:     clearSessionCookie(response, this.settings);
+  86:   }
+  87: 
+  88:   private async verify(request: Request): Promise<AuthenticatedStaff> {
+  89:     const account = await this.verifySessionUseCase.execute(
+  90:       readSessionToken(request, this.settings.cookieName),
+  91:     );
+  92: 
+  93:     if (!account) {
+  94:       throw new UnauthorizedException("Sesión no válida");
+  95:     }
+  96: 
+  97:     return account;
+  98:   }
+  99: }
+ 100: 
+ 101: function parseLoginCommand(body: unknown): LoginCommand {
+ 102:   if (typeof body !== "object" || body === null) {
+ 103:     throw new BadRequestException("Correo y contraseña son obligatorios");
+ 104:   }
+ 105: 
+ 106:   const { email, password } = body as Record<string, unknown>;
+ 107: 
+ 108:   if (
+ 109:     typeof email !== "string" ||
+ 110:     typeof password !== "string" ||
+ 111:     email.trim() === "" ||
+ 112:     password === ""
+ 113:   ) {
+ 114:     throw new BadRequestException("Correo y contraseña son obligatorios");
+ 115:   }
+ 116: 
+ 117:   return { email, password };
+ 118: }
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 31 | Prefijo de ruta: `POST`, `GET` y `DELETE` cuelgan de `/auth/session`. |
+| 40–46 | `POST` inicia sesión. `@HttpCode(200)` evita el `201` por defecto de Nest. El cuerpo llega como `unknown` y se valida antes de usarlo. |
+| 48–56 | Ejecuta el caso de uso, escribe la cookie y devuelve la cuenta más el vencimiento. `Cache-Control: no-store` impide guardar la respuesta en cachés. |
+| 57–62 | Traduce el error de dominio a `401` y deja pasar cualquier otro error, que Nest convertirá en `500`. |
+| 65–74 | `GET` verifica la cookie y devuelve la cuenta; sin sesión lanza `401`. |
+| 76–86 | `DELETE` revoca en el servidor y borra la cookie; responde `204` sin cuerpo. |
+| 88–98 | Verificación compartida por `GET`. |
+| 101–118 | Validación mínima del cuerpo: objeto, cadenas no vacías. La contraseña no se recorta porque los espacios pueden ser parte de ella. |
+
+**Por qué `@Res({ passthrough: true })`.** Permite escribir la cookie en la respuesta real sin tomar control completo de ella: Nest sigue serializando el valor que devuelve el método.
+
+---
+
+## 2.9. `auth.module.ts` y cableado
+
+**Propósito.** Unir puertos con adaptadores y exponer el guarda para los módulos siguientes.
+
+```ts
+   1: import { Module } from "@nestjs/common";
+   2: import { LoginUseCase } from "./application/login.use-case.js";
+   3: import { LogoutUseCase } from "./application/logout.use-case.js";
+   4: import { SessionSettings } from "./application/session-settings.js";
+   5: import { VerifySessionUseCase } from "./application/verify-session.use-case.js";
+   6: import { Clock } from "./domain/clock.js";
+   7: import { PasswordHasher } from "./domain/password-hasher.js";
+   8: import { SessionTokenService } from "./domain/session-token-service.js";
+   9: import { StaffAccountRepository } from "./domain/staff-account.js";
+  10: import { StaffSessionRepository } from "./domain/staff-session.js";
+  11: import { AuthController } from "./http/auth.controller.js";
+  12: import { SessionAuthGuard } from "./http/session-auth.guard.js";
+  13: import { CryptoSessionTokenService } from "./infrastructure/crypto-session-token-service.js";
+  14: import { OracleStaffAccountRepository } from "./infrastructure/oracle-staff-account.repository.js";
+  15: import { OracleStaffSessionRepository } from "./infrastructure/oracle-staff-session.repository.js";
+  16: import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher.js";
+  17: import { SystemClock } from "./infrastructure/system-clock.js";
+  18: 
+  19: @Module({
+  20:   controllers: [AuthController],
+  21:   providers: [
+  22:     LoginUseCase,
+  23:     LogoutUseCase,
+  24:     VerifySessionUseCase,
+  25:     SessionAuthGuard,
+  26:     { provide: StaffAccountRepository, useClass: OracleStaffAccountRepository },
+  27:     { provide: StaffSessionRepository, useClass: OracleStaffSessionRepository },
+  28:     { provide: PasswordHasher, useClass: ScryptPasswordHasher },
+  29:     { provide: SessionTokenService, useClass: CryptoSessionTokenService },
+  30:     { provide: Clock, useClass: SystemClock },
+  31:     { provide: SessionSettings, useFactory: readSessionSettings },
+  32:   ],
+  33:   exports: [SessionAuthGuard, VerifySessionUseCase, SessionSettings],
+  34: })
+  35: export class AuthModule {}
+  36: 
+  37: function readSessionSettings(): SessionSettings {
+  38:   const ttlHours = Number(process.env.SESSION_TTL_HOURS ?? 12);
+  39: 
+  40:   if (!Number.isFinite(ttlHours) || ttlHours <= 0) {
+  41:     throw new Error("SESSION_TTL_HOURS debe ser un número positivo.");
+  42:   }
+  43: 
+  44:   return new SessionSettings(
+  45:     process.env.SESSION_COOKIE_NAME ?? "margret_session",
+  46:     ttlHours * 60 * 60 * 1000,
+  47:     process.env.NODE_ENV === "production",
+  48:   );
+  49: }
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 19–20 | Registra el controlador del módulo. |
+| 21–31 | Declara casos de uso y guarda, y conecta cada puerto con su adaptador. `provide` es el token; `useClass` dice qué clase lo implementa. |
+| 33 | Exporta lo que otros módulos necesitan: el guarda, la verificación y la configuración. |
+| 37–43 | Lee la vigencia de sesión y falla al arrancar si el valor no es un número positivo. Es mejor fallar aquí que aceptar sesiones de duración absurda. |
+| 44–48 | Nombre de cookie por defecto, duración en milisegundos y `Secure` solo en producción. |
+
+**Este archivo es el mapa del módulo.** Si alguien pregunta «¿quién implementa `PasswordHasher`?», la respuesta está en una línea, no repartida por el código.
+
+---
+
+## 2.10. Herramientas de consola
+
+### `arguments.ts`
+
+**Propósito.** Leer un argumento `--nombre=valor` o `--nombre valor` sin dependencias.
+
+```ts
+   1: export function readArgument(name: string): string | undefined {
+   2:   const inlinePrefix = `--${name}=`;
+   3:   const inline = process.argv.find((argument) => argument.startsWith(inlinePrefix));
+   4: 
+   5:   if (inline) {
+   6:     return inline.slice(inlinePrefix.length);
+   7:   }
+   8: 
+   9:   const index = process.argv.indexOf(`--${name}`);
+  10:   return index === -1 ? undefined : process.argv[index + 1];
+  11: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 2–7 | Busca la forma `--email=algo` y devuelve lo que sigue al signo igual. |
+| 9–10 | Si no está, busca `--email algo` y toma el siguiente argumento. |
+
+### `hidden-prompt.ts`
+
+**Propósito.** Pedir una contraseña por consola sin mostrarla.
+
+```ts
+   1: import { createInterface } from "node:readline";
+   2: 
+   3: export function promptHidden(question: string): Promise<string> {
+   4:   return new Promise((resolve) => {
+   5:     const readline = createInterface({
+   6:       input: process.stdin,
+   7:       output: process.stdout,
+   8:       terminal: true,
+   9:     });
+  10: 
+  11:     // readline escribe cada tecla con _writeToOutput; se descarta para no mostrarla.
+  12:     const internal = readline as unknown as {
+  13:       _writeToOutput?: (text: string) => void;
+  14:     };
+  15:     const original = internal._writeToOutput?.bind(readline);
+  16: 
+  17:     if (original) {
+  18:       internal._writeToOutput = (text: string) => {
+  19:         if (text.includes(question)) {
+  20:           original(text);
+  21:         }
+  22:       };
+  23:     }
+  24: 
+  25:     readline.question(question, (answer) => {
+  26:       if (original) {
+  27:         internal._writeToOutput = original;
+  28:       }
+  29:       readline.close();
+  30:       process.stdout.write("\n");
+  31:       resolve(answer);
+  32:     });
+  33:   });
+  34: }
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 3–9 | Abre una interfaz de lectura en modo terminal. |
+| 11–23 | Sustituye el escritor interno de readline: deja pasar la pregunta y descarta las teclas. Si la versión de Node no expone ese método, se comporta como una pregunta normal en lugar de romperse. |
+| 25–32 | Al responder, restaura el escritor, cierra la interfaz, imprime un salto de línea y resuelve la promesa. |
+
+### `migrate.ts`
+
+**Propósito.** Aplicar los `.sql` pendientes en orden y registrarlos. Es un mini sistema de migraciones, sin dependencias.
+
+```ts
+   1: import { readdir, readFile } from "node:fs/promises";
+   2: import path from "node:path";
+   3: import oracledb, { type Connection } from "oracledb";
+   4: import { loadEnvironment, readDatabaseSettings } from "../configuration/environment.js";
+   5: 
+   6: const MIGRATIONS_DIRECTORY = path.resolve(__dirname, "../../migrations");
+   7: 
+   8: async function main(): Promise<void> {
+   9:   loadEnvironment();
+  10: 
+  11:   const connection = await oracledb.getConnection(readDatabaseSettings());
+  12: 
+  13:   try {
+  14:     await ensureMigrationsTable(connection);
+  15:     const applied = await readAppliedMigrations(connection);
+  16:     const files = (await readdir(MIGRATIONS_DIRECTORY))
+  17:       .filter((file) => file.endsWith(".sql"))
+  18:       .sort();
+  19: 
+  20:     for (const file of files) {
+  21:       if (applied.has(file)) {
+  22:         console.log(`= ${file}`);
+  23:         continue;
+  24:       }
+  25: 
+  26:       await applyMigration(connection, file);
+  27:       console.log(`+ ${file}`);
+  28:     }
+  29: 
+  30:     console.log("Migraciones al día.");
+  31:   } finally {
+  32:     await connection.close();
+  33:   }
+  34: }
+  35: 
+  36: async function ensureMigrationsTable(connection: Connection): Promise<void> {
+  37:   const existing = await connection.execute(
+  38:     `SELECT 1 FROM user_tables WHERE table_name = 'SCHEMA_MIGRATIONS'`,
+  39:   );
+  40: 
+  41:   if (existing.rows && existing.rows.length > 0) {
+  42:     return;
+  43:   }
+  44: 
+  45:   await connection.execute(
+  46:     `CREATE TABLE schema_migrations (
+  47:        filename VARCHAR2(255) NOT NULL,
+  48:        applied_at TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+  49:        CONSTRAINT schema_migrations_pk PRIMARY KEY (filename)
+  50:      )`,
+  51:   );
+  52: }
+  53: 
+  54: async function readAppliedMigrations(connection: Connection): Promise<Set<string>> {
+  55:   const result = await connection.execute<[string]>(
+  56:     `SELECT filename FROM schema_migrations`,
+  57:   );
+  58: 
+  59:   return new Set((result.rows ?? []).map(([filename]) => filename));
+  60: }
+  61: 
+  62: async function applyMigration(connection: Connection, file: string): Promise<void> {
+  63:   const sql = await readFile(path.join(MIGRATIONS_DIRECTORY, file), "utf8");
+  64: 
+  65:   for (const statement of splitStatements(sql)) {
+  66:     await connection.execute(statement);
+  67:   }
+  68: 
+  69:   await connection.execute(
+  70:     `INSERT INTO schema_migrations (filename) VALUES (:filename)`,
+  71:     { filename: file },
+  72:     { autoCommit: true },
+  73:   );
+  74: }
+  75: 
+  76: function splitStatements(sql: string): string[] {
+  77:   return sql
+  78:     .split(/\r?\n/)
+  79:     .map((line) => line.replace(/--.*$/, ""))
+  80:     .join("\n")
+  81:     .split(/;\s*(?:\r?\n|$)/)
+  82:     .map((statement) => statement.trim())
+  83:     .filter((statement) => statement.length > 0);
+  84: }
+  85: 
+  86: main().catch((error: unknown) => {
+  87:   console.error(error);
+  88:   process.exitCode = 1;
+  89: });
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 6 | Resuelve la carpeta `migrations` a partir de `dist/tools`: funciona igual desde cualquier directorio de trabajo. |
+| 8–12 | Carga entorno, toma una conexión directa (no pool: es un proceso corto) y prepara el `finally`. |
+| 14–18 | Crea la tabla de control si falta y lee qué archivos ya se aplicaron. Orden alfabético: por eso los nombres llevan prefijo numérico. |
+| 20–28 | Aplica solo los pendientes y distingue en consola `=` (ya estaba) de `+` (aplicado ahora). |
+| 36–52 | Busca `SCHEMA_MIGRATIONS` en `user_tables`; si no existe, la crea. Evita el bloque PL/SQL que complicaría el separador de sentencias. |
+| 54–60 | Convierte los nombres aplicados en un `Set` para consultarlos rápido. |
+| 62–74 | Ejecuta cada sentencia y registra el archivo **después** de terminar, con `autoCommit`. |
+| 76–84 | Separador simple: quita comentarios `--`, corta por `;` al final de línea y descarta vacíos. Suficiente para SQL de migración controlado. |
+| 86–89 | Si algo falla, imprime el error y termina con código 1 para que el comando se note. |
+
+### `create-staff-account.ts`
+
+**Propósito.** Dar de alta una cuenta interna fuera del panel, con contraseña oculta y hash scrypt.
+
+```ts
+   1: import { randomUUID } from "node:crypto";
+   2: import oracledb from "oracledb";
+   3: import { loadEnvironment, readDatabaseSettings } from "../configuration/environment.js";
+   4: import { normalizeEmail } from "../modules/auth/domain/staff-account.js";
+   5: import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
+   6: import { readArgument } from "./arguments.js";
+   7: import { promptHidden } from "./hidden-prompt.js";
+   8: 
+   9: const MIN_PASSWORD_LENGTH = 12;
+  10: 
+  11: async function main(): Promise<void> {
+  12:   loadEnvironment();
+  13: 
+  14:   const email = normalizeEmail(readArgument("email") ?? "");
+  15:   if (!email.includes("@")) {
+  16:     throw new Error("Indica el correo de la cuenta con --email=<correo>.");
+  17:   }
+  18: 
+  19:   const password = await resolvePassword();
+  20:   const passwordHash = await new ScryptPasswordHasher().hash(password);
+  21:   const connection = await oracledb.getConnection(readDatabaseSettings());
+  22: 
+  23:   try {
+  24:     await connection.execute(
+  25:       `INSERT INTO staff_accounts (id, email, password_hash)
+  26:        VALUES (:id, :email, :passwordHash)`,
+  27:       { id: randomUUID(), email, passwordHash },
+  28:       { autoCommit: true },
+  29:     );
+  30:     console.log(`Cuenta creada: ${email}`);
+  31:   } catch (error) {
+  32:     if (isUniqueViolation(error)) {
+  33:       throw new Error(`Ya existe una cuenta con el correo ${email}.`);
+  34:     }
+  35:     throw error;
+  36:   } finally {
+  37:     await connection.close();
+  38:   }
+  39: }
+  40: 
+  41: async function resolvePassword(): Promise<string> {
+  42:   const fromEnvironment = process.env.STAFF_PASSWORD;
+  43:   const password = fromEnvironment ?? (await promptHidden("Contraseña: "));
+  44: 
+  45:   if (!fromEnvironment) {
+  46:     const confirmation = await promptHidden("Repite la contraseña: ");
+  47:     if (password !== confirmation) {
+  48:       throw new Error("Las contraseñas no coinciden.");
+  49:     }
+  50:   }
+  51: 
+  52:   if (password.length < MIN_PASSWORD_LENGTH) {
+  53:     throw new Error(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+  54:   }
+  55: 
+  56:   return password;
+  57: }
+  58: 
+  59: function isUniqueViolation(error: unknown): boolean {
+  60:   return (
+  61:     typeof error === "object" &&
+  62:     error !== null &&
+  63:     "errorNum" in error &&
+  64:     error.errorNum === 1
+  65:   );
+  66: }
+  67: 
+  68: main().catch((error: unknown) => {
+  69:   console.error(error instanceof Error ? error.message : error);
+  70:   process.exitCode = 1;
+  71: });
+```
+
+**Lectura por rangos**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 9 | Política mínima de longitud. No reemplaza una política completa, pero evita claves triviales. |
+| 11–18 | Carga entorno y valida el correo antes de tocar la base. |
+| 19–20 | Obtiene la contraseña y la convierte en hash; el texto plano no sale de esta función. |
+| 23–30 | Inserta id UUID generado por Node, correo normalizado y hash, y confirma. |
+| 31–35 | Detecta la violación de unicidad de Oracle (`ORA-00001`) y explica que la cuenta ya existe. Nunca sobrescribe. |
+| 36–38 | Cierra la conexión pase lo que pase. |
+| 41–57 | Prioriza `STAFF_PASSWORD` para automatización; si no existe, pide dos veces por consola y exige coincidencia y longitud. |
+| 59–66 | Comprueba de forma segura que el error es de Oracle y tiene el código 1. |
+| 68–71 | Imprime solo el mensaje, no la traza, y marca el fallo. |
+
+**Detalle de seguridad.** El script no es una ruta HTTP: no hay formulario público de alta. La cuenta se crea desde la máquina del equipo con acceso a la base.
+
+---
+
+## 2.11. `apps/api/.env.example`
+
+**Propósito.** Documentar las claves que la API espera, sin secretos reales.
+
+```bash
+   1: # Copiar este archivo a .env para desarrollo local.
+   2: PORT=3001
+   3: WEB_ORIGIN=http://localhost:3000
+   4: 
+   5: # Deben coincidir con ORACLE_APP_USER y ORACLE_APP_PASSWORD del .env de la raíz.
+   6: ORACLE_APP_USER=margret
+   7: ORACLE_APP_PASSWORD=change-me-too
+   8: ORACLE_CONNECT_STRING=localhost:1521/FREEPDB1
+   9: 
+  10: SESSION_COOKIE_NAME=margret_session
+  11: SESSION_TTL_HOURS=12
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 2–3 | Puerto de la API y origen permitido por CORS. |
+| 6–8 | Credenciales y cadena de conexión. En tu entorno se ajusta a `localhost:1521/XEPDB1` si usas el PDB de Oracle 21c XE. |
+| 10–11 | Nombre de la cookie y vigencia en horas. |
+
+**Regla.** Este archivo sí se versiona porque solo tiene marcadores; el `.env` real está ignorado.
+
+---
+
+## 2.12. Pruebas
+
+**Propósito.** Comprobar las reglas de sesión sin Oracle ni esperas reales.
+
+Los archivos son `auth.use-cases.test.ts` y `auth-security.test.ts`. En lugar de copiar doscientas líneas de prueba, esta tabla resume qué cubre cada escenario y por qué existe:
+
+| Escenario | Qué demuestra |
+| --- | --- |
+| Inicio con credenciales correctas | El token se crea, la cuenta coincide y el vencimiento es «ahora + TTL». |
+| Correo con mayúsculas y espacios | La normalización evita cuentas duplicadas por formato. |
+| Contraseña incorrecta | Se lanza `InvalidCredentialsError` y no se crea sesión. |
+| Cuenta desconocida | Mismo error genérico; no se filtra si el correo existe. |
+| Cuenta desactivada | Aunque la contraseña sea correcta, no hay acceso. |
+| Cierre de sesión | Después de revocar, el mismo token deja de verificar. |
+| Sesión vencida | Al avanzar el reloj fijo más allá del TTL, la verificación devuelve `null`. |
+| Sin token | No consulta la base y devuelve `null`. |
+| Hash de contraseña | Verifica la correcta, rechaza la incorrecta, produce sales distintas y tolera un hash corrupto. |
+| Token de sesión | Dos tokens son distintos, el hash es determinista y mide 64 hex. |
+
+**Cómo se sustituye la infraestructura.** Las pruebas usan repositorios en memoria, el reloj fijo y los adaptadores reales de scrypt y SHA-256. Así se prueba la regla y también la criptografía, sin depender de una base ni de la hora del sistema.
+
+---
+
+# Verificación del paso 2
+
+**1. Compilar y probar.**
+
+```bash
+cd apps/api
+npm run build
+npm test
+```
+
+`build` debe pasar sin errores de tipos y `test` debe reportar 13 pruebas aprobadas.
+
+**2. Preparar la base.** Con tu Oracle 21c disponible y `apps/api/.env` configurado:
+
+```bash
+npm run migrate
+```
+
+Debe imprimir `+ 001_staff_accounts_and_sessions.sql` la primera vez y `=` en ejecuciones posteriores. En SQL Developer puedes comprobar que existen `schema_migrations`, `staff_accounts` y `staff_sessions`.
+
+**3. Crear una cuenta ficticia.**
+
+```bash
+npm run create-staff -- --email=operaciones@example.com
+```
+
+Escribe una contraseña de al menos 12 caracteres. En `staff_accounts` debe verse el hash, nunca el texto plano.
+
+**4. Abrir y cerrar sesión.**
+
+```bash
+npm start
+curl -i -c cookies.txt -H "Content-Type: application/json" \
+  -d '{"email":"operaciones@example.com","password":"<contraseña-ficticia>"}' \
+  http://localhost:3001/auth/session
+curl -i -b cookies.txt http://localhost:3001/auth/session
+curl -i -X DELETE -b cookies.txt http://localhost:3001/auth/session
+curl -i -b cookies.txt http://localhost:3001/auth/session   # debe responder 401
+```
+
+La primera respuesta debe traer `Set-Cookie` con `HttpOnly`. La segunda, la cuenta. La última, `401`.
+
+**5. Desactivar la cuenta.**
+
+```sql
+UPDATE staff_accounts SET is_active = 0 WHERE email = 'operaciones@example.com';
+```
+
+Una sesión abierta debe dejar de conceder acceso en la siguiente petición. Vuelve a activarla con `1` al terminar.
+
+---
+
+# Lo que este paso deja preparado
+
+| Pieza | Para qué sirve después |
+| --- | --- |
+| `SessionAuthGuard` | Proteger las rutas de pedidos en el paso 4 con una línea. |
+| `@CurrentStaff()` | Saber qué cuenta registra o edita un pedido. |
+| `OracleDatabase` | Reutilizar el pool en pedidos y líneas. |
+| Migraciones versionadas | Añadir `002_orders_and_items.sql` sin repetir trabajo. |
+| `npm test` | Base para pruebas de pedidos y concurrencia. |
+| Cookie HTTP-only | El paso 3 la usa desde la web sin guardar tokens en JavaScript. |
+
+# Lo que este paso no resuelve
+
+- No hay pantalla de acceso ni redirección del panel: eso es el paso 3.
+- No hay rutas de pedidos ni sus tablas: el paso 4 añade migración y módulo.
+- No hay recuperación de contraseña ni administración web de cuentas.
+- No hay límite de intentos de inicio de sesión; el panel es interno y de red controlada.
+
+---
+
+# Paso 3 — Acceso web y protección del panel
+
+**Objetivo del paso.** Que el equipo entre al panel operativo desde la web con la cuenta interna creada en el paso 2, y que ninguna pantalla del panel se sirva sin una sesión válida. La portada `/` sigue siendo pública.
+
+**Qué incluye este paso.** El cliente de API del servidor de Next, el manejo de la cookie de sesión, las Server Actions de inicio y cierre, el formulario de acceso, la ruta `/operacion/acceso`, el layout protegido de `/operacion`, las fuentes y tokens de marca y la guía de entorno. Al final, la verificación manual de los diez casos del paso.
+
+**Qué no incluye.** No hay pedidos, ni tablas nuevas, ni formularios de alta o edición: eso empieza en el paso 4. Tampoco hay recuperación de contraseña, administración de cuentas desde la web ni roles.
+
+**La idea de arquitectura.** El navegador no habla con la API. Todo lo que necesita sesión ocurre en el servidor de Next: componentes de servidor, Server Actions y lectura de cookies. La API queda detrás, en otro puerto, y solo Next la llama.
+
+```text
+Navegador ──► Next (3000) ──► API (3001) ──► Oracle (XEPDB1)
+    │             │
+    │             └─ guarda el token en una cookie HttpOnly
+    └─ recibe HTML y su propia cookie; nunca ve el token
+```
+
+Ese dibujo explica las decisiones de este paso: Next actúa como **BFF** (*backend for frontend*), la sesión se guarda en una **cookie doble** y cada pantalla protegida **valida de verdad** contra la API antes de renderizar.
+
+---
+
+## 3.1. `apps/web/src/lib/api.ts`
+
+**Propósito.** Centralizar la llamada a la API desde el servidor de Next y convertir un fallo de red en un error propio y reconocible.
+
+```ts
+   1: const API_BASE_URL = process.env.API_URL ?? "http://localhost:3001";
+   2: 
+   3: export class ApiUnavailableError extends Error {
+   4:   constructor() {
+   5:     super("No se pudo contactar la API.");
+   6:     this.name = "ApiUnavailableError";
+   7:   }
+   8: }
+   9: 
+  10: /**
+  11:  * Llamada a la API desde el servidor. El navegador nunca habla con la API directamente,
+  12:  * así que la sesión no depende de CORS ni de cookies compartidas entre orígenes.
+  13:  */
+  14: export async function callApi(path: string, init: RequestInit = {}): Promise<Response> {
+  15:   try {
+  16:     return await fetch(`${API_BASE_URL}${path}`, init);
+  17:   } catch {
+  18:     throw new ApiUnavailableError();
+  19:   }
+  20: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1 | Lee `API_URL` del entorno del servidor. Si no está definida, usa `http://localhost:3001`, el puerto de la API en desarrollo. |
+| 3–8 | Define `ApiUnavailableError`: un error con nombre propio para distinguir «la API no responde» de «la API respondió con un error». |
+| 10–13 | Documenta la regla del paso: el navegador nunca llama a la API; por eso la sesión no depende de CORS ni de cookies compartidas entre orígenes. |
+| 14–19 | `callApi` envuelve `fetch`. Solo el fallo de red lanza; un `404`, `401` o `500` sigue siendo una respuesta válida que el llamador decide cómo tratar. |
+
+**Detalle que confunde.** `fetch` no lanza cuando la API responde `500`: lanza cuando no hay respuesta (servidor caído, DNS, puerto cerrado). Por eso el `try` de este archivo no sustituye a comprobar `response.ok`; son dos capas distintas y ambas existen.
+
+**Por qué un BFF y no llamadas directas del navegador.** Hay cuatro razones y todas importan:
+
+- **CORS y cookies entre puertos.** `3000` y `3001` son orígenes distintos. Una cookie emitida por la API no se comparte automáticamente con la web, y permitir credenciales entre orígenes obliga a configurar CORS con precisión en cada entorno.
+- **Validación real, no aparente.** El frontend no se conforma con «hay una cookie». Pregunta a la API por la sesión en cada petición y solo entonces renderiza.
+- **El token no toca JavaScript.** La respuesta de la API llega al servidor de Next, no al navegador. El token se queda en una cookie `HttpOnly`.
+- **Un único punto de configuración.** Cambiar la URL de la API es cambiar `API_URL`, no decenas de `fetch` repartidos por componentes.
+
+### BFF: qué es, cuándo se usa y qué cuesta
+
+**No es una metodología ni una moda: es un patrón de arquitectura.** BFF significa *Backend For Frontend*: un backend dedicado a un tipo de cliente que habla con los servicios internos en su nombre. Lo popularizó SoundCloud hacia 2015 y hoy es habitual en arquitecturas con frontend separado. Aquí no se creó un servicio nuevo: el servidor de Next cumple ese papel.
+
+**Cuándo es la opción natural y cuándo no.**
+
+| Contexto | ¿BFF? | Motivo |
+| --- | --- | --- |
+| Next.js con una API separada | Sí | Los componentes de servidor y las Server Actions ya viven en el servidor; usarlo de fachada es el camino idiomático. |
+| Varios clientes (web, móvil, TV) | Sí, uno por cliente | Cada interfaz recibe la forma de datos que necesita sin contaminar a las demás. |
+| Tokens que no deben tocar el navegador | Sí | El token queda en el servidor y el cliente solo recibe una cookie `HttpOnly`. |
+| Varias APIs internas que hay que agregar | Sí | El cliente hace una petición; el BFF compone varias. |
+| Monolito full-stack sin API separada | No hace falta | No hay frontera que cruzar ni CORS que resolver. |
+| SPA con OAuth y refresh tokens rotados | A veces no | La llamada directa con CORS bien configurado es una alternativa válida. |
+| Un solo cliente y una API simple | Opcional | Se elige por seguridad y simplicidad operativa, no por obligación. |
+
+**No lo usa todo proyecto bueno.** Hay proyectos excelentes con BFF y proyectos excelentes sin él. La decisión depende de las restricciones, no de una regla universal. Lo que sí sería difícil de defender es exponer el token al navegador o montar CORS con credenciales entre puertos solo para evitar esta capa.
+
+**Qué es minimalista aquí y qué no.** `callApi` es un envoltorio pequeño, la doble cookie es un relevo simple del token y cada petición protegida valida contra la API. Eso es la versión mínima correcta del patrón, no un atajo. Lo que todavía no existe es endurecimiento que el producto pedirá más adelante: límite de intentos, CSRF explícito, caché corta de sesión, timeouts, reintentos y telemetría.
+
+**Los costes que hay que asumir.**
+
+- **Un salto más.** Cada validación de sesión es una llamada adicional a la API.
+- **Dos sesiones que mantener coherentes.** La cookie del navegador y la sesión de Oracle deben vencer a la vez y revocarse juntas.
+- **Más infraestructura.** Son dos procesos que desplegar, observar y depurar.
+- **Riesgo de segundo monolito.** Si el BFF acumula reglas de pedidos, deja de ser una fachada y se convierte en otra aplicación que mantener.
+- **Depuración más larga.** Un fallo puede estar en el navegador, en Next, en la API o en Oracle.
+
+**Cuándo conviene revisar la decisión.** Si el BFF empieza a contener reglas de negocio, si aparece un cliente móvil que necesita otra forma de datos, si la validación por petición se vuelve un cuello de botella o si se añaden formularios desde otros orígenes. Ninguno de esos casos existe en el paso 3.
+
+**Veredicto para este proyecto.** Es una decisión robusta y bien fundada, no una solución improvisada por estar empezando. Es el uso idiomático del servidor de Next y elimina dos problemas reales desde el primer día: el token fuera del alcance de JavaScript y CORS con credenciales entre puertos. La implementación es pequeña porque el paso 3 no necesita más; la base es la correcta para construir los pedidos encima.
+
+---
+
+## 3.2. `apps/web/src/features/auth/types.ts`
+
+**Propósito.** Definir los dos tipos que comparten la sesión y el formulario: la cuenta que la interfaz muestra y el estado que devuelve la acción de acceso.
+
+```ts
+   1: export interface StaffAccount {
+   2:   id: string;
+   3:   email: string;
+   4: }
+   5: 
+   6: export interface LoginState {
+   7:   email: string;
+   8:   message: string | null;
+   9: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–4 | `StaffAccount` contiene solo lo que la interfaz necesita: identificador y correo. El hash de contraseña y el token viven en la API y nunca viajan a la vista. |
+| 6–9 | `LoginState` es el estado que `useActionState` mantiene entre envíos: el correo para repoblarlo y un mensaje de error, o `null` cuando no hay error. |
+
+**Por qué el estado no guarda la contraseña.** La acción devuelve `LoginState` al navegador. Todo lo que esté ahí es visible en el cliente, así que la contraseña no forma parte del estado: se lee del formulario, se envía a la API y se descarta.
+
+---
+
+## 3.3. `apps/web/src/features/auth/session.ts`
+
+**Propósito.** Ser la frontera de seguridad de la web: iniciar sesión contra la API, guardar el token en una cookie `HttpOnly`, validar la sesión en cada petición y cerrarla en ambos lados.
+
+```ts
+   1: import { cookies } from "next/headers";
+   2: import { callApi } from "@/lib/api";
+   3: import type { StaffAccount } from "./types";
+   4: 
+   5: export const SESSION_COOKIE = "margret_session";
+   6: 
+   7: interface SessionPayload {
+   8:   account: StaffAccount;
+   9:   expiresAt: string;
+  10: }
+  11: 
+  12: export type SignInOutcome =
+  13:   | { ok: true }
+  14:   | { ok: false; reason: "invalid_credentials" | "unavailable" };
+  15: 
+  16: /**
+  17:  * Inicia sesión contra la API y guarda el token en una cookie HTTP-only del propio frontend.
+  18:  * El navegador nunca recibe el token en el cuerpo de la respuesta.
+  19:  */
+  20: export async function signIn(email: string, password: string): Promise<SignInOutcome> {
+  21:   let response: Response;
+  22: 
+  23:   try {
+  24:     response = await callApi("/auth/session", {
+  25:       method: "POST",
+  26:       headers: { "Content-Type": "application/json" },
+  27:       body: JSON.stringify({ email, password }),
+  28:     });
+  29:   } catch {
+  30:     return { ok: false, reason: "unavailable" };
+  31:   }
+  32: 
+  33:   if (response.status === 400 || response.status === 401) {
+  34:     return { ok: false, reason: "invalid_credentials" };
+  35:   }
+  36:   if (!response.ok) {
+  37:     return { ok: false, reason: "unavailable" };
+  38:   }
+  39: 
+  40:   const payload = (await response.json()) as SessionPayload;
+  41:   const token = readSessionToken(response);
+  42:   if (!token) {
+  43:     return { ok: false, reason: "unavailable" };
+  44:   }
+  45: 
+  46:   const store = await cookies();
+  47:   store.set(SESSION_COOKIE, token, {
+  48:     httpOnly: true,
+  49:     sameSite: "lax",
+  50:     secure: process.env.NODE_ENV === "production",
+  51:     path: "/",
+  52:     expires: new Date(payload.expiresAt),
+  53:   });
+  54: 
+  55:   return { ok: true };
+  56: }
+  57: 
+  58: /** Valida la sesión contra la API. Falla cerrado: cualquier error devuelve null. */
+  59: export async function getSessionAccount(): Promise<StaffAccount | null> {
+  60:   const store = await cookies();
+  61:   const token = store.get(SESSION_COOKIE)?.value;
+  62:   if (!token) {
+  63:     return null;
+  64:   }
+  65: 
+  66:   try {
+  67:     const response = await callApi("/auth/session", {
+  68:       headers: { Cookie: sessionCookieHeader(token) },
+  69:     });
+  70:     if (!response.ok) {
+  71:       return null;
+  72:     }
+  73: 
+  74:     const payload = (await response.json()) as { account?: StaffAccount };
+  75:     return payload.account ?? null;
+  76:   } catch {
+  77:     return null;
+  78:   }
+  79: }
+  80: 
+  81: /** Borra la cookie local y, si se puede, revoca la sesión en Oracle. */
+  82: export async function signOut(): Promise<void> {
+  83:   const store = await cookies();
+  84:   const token = store.get(SESSION_COOKIE)?.value;
+  85:   store.delete(SESSION_COOKIE);
+  86: 
+  87:   if (!token) {
+  88:     return;
+  89:   }
+  90: 
+  91:   try {
+  92:     await callApi("/auth/session", {
+  93:       method: "DELETE",
+  94:       headers: { Cookie: sessionCookieHeader(token) },
+  95:     });
+  96:   } catch {
+  97:     // La cookie ya no existe: la sesión remota caduca por su cuenta.
+  98:   }
+  99: }
+ 100: 
+ 101: function sessionCookieHeader(token: string): string {
+ 102:   return `${SESSION_COOKIE}=${token}`;
+ 103: }
+ 104: 
+ 105: function readSessionToken(response: Response): string | null {
+ 106:   const header = response.headers.get("set-cookie");
+ 107:   const pair = header?.split(";")[0];
+ 108:   if (!pair) {
+ 109:     return null;
+ 110:   }
+ 111: 
+ 112:   const separator = pair.indexOf("=");
+ 113:   const value = separator === -1 ? "" : pair.slice(separator + 1);
+ 114:   return value.length > 0 ? value : null;
+ 115: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–3 | Importa `cookies()` de Next, el cliente de API y el tipo de cuenta. |
+| 5 | El nombre de la cookie del frontend: `margret_session`. |
+| 7–10 | Forma de la respuesta de la API al iniciar sesión: cuenta y fecha de vencimiento. |
+| 12–14 | `SignInOutcome` es una unión discriminada con tres resultados posibles: éxito, credenciales inválidas o API no disponible. No hay un cuarto caso «acceso concedido por duda». |
+| 16–19 | Comentario que fija la intención: el token se guarda en una cookie del frontend y el navegador no lo recibe en el cuerpo. |
+| 20–21 | `signIn` declara la respuesta antes del `try` para poder usarla después. |
+| 23–28 | `POST /auth/session` con correo y contraseña en JSON. |
+| 29–31 | Si la API no responde, devuelve `unavailable`. No lanza hacia la acción. |
+| 33–35 | `400` y `401` significan credenciales inválidas. Es el único caso que puede mostrarse como error del usuario. |
+| 36–38 | Cualquier otro estado no exitoso (`5xx`, `403`, etc.) se trata como API no disponible: nunca como acceso válido. |
+| 40–44 | Lee el cuerpo con la cuenta y el vencimiento, y extrae el token de `Set-Cookie`. Si falta el token, falla cerrado con `unavailable`. |
+| 46–53 | Escribe la cookie del frontend: `HttpOnly`, `SameSite=Lax`, `Secure` en producción, disponible en todo el sitio y con el vencimiento que dictó la API. |
+| 55 | Solo aquí se declara el éxito. |
+| 59–64 | `getSessionAccount` lee la cookie local. Sin token no hay nada que validar: devuelve `null`. |
+| 66–72 | Llama a `GET /auth/session` enviando el token como cabecera `Cookie`. Si la API dice que no, devuelve `null`. |
+| 74–75 | Si la API confirma, devuelve la cuenta; si el cuerpo no la trae, `null`. |
+| 76–78 | Cualquier excepción (red, JSON inválido) también devuelve `null`. Ese es el fallo cerrado. |
+| 82–85 | `signOut` lee el token y **borra primero** la cookie local. |
+| 87–89 | Si no había token, el cierre local ya está hecho y no hay nada remoto que revocar. |
+| 91–95 | Si había token, pide a la API que revoque la sesión en Oracle. |
+| 96–98 | Si la API no responde, el cierre local se mantiene: la sesión remota caducará por su cuenta. |
+| 101–103 | Construye la cabecera `Cookie` para la llamada servidor a servidor. |
+| 105–114 | Extrae el valor de `Set-Cookie`: toma el primer par antes de `;`, busca `=` y devuelve lo que sigue. No necesita un analizador de cookies completo porque solo quiere el token. |
+
+**La doble cookie.** La API emite su propia cookie `margret_session` en el puerto `3001`. Esa respuesta no la ve el navegador: la recibe Next. Next toma el token y escribe **otra** cookie con el mismo nombre en el puerto `3000`, esta vez con `HttpOnly`. Son dos cookies de orígenes distintos, y el navegador solo guarda la de Next. Por eso `document.cookie` no muestra el token: JavaScript no puede leer una cookie `HttpOnly`, ni siquiera la que él mismo almacena.
+
+**Por qué `getSessionAccount` no se fía de la cookie.** Que exista una cookie no significa que la sesión siga viva: pudo ser revocada, la cuenta pudo desactivarse o el token pudo vencer. La única respuesta fiable es la de la API. La web pregunta en cada petición y trata cualquier duda como ausencia de sesión.
+
+**Fallo cerrado, en una frase.** Todo camino que no sea «la API confirmó la cuenta» termina en `null`, y `null` significa «no hay acceso». No hay excepciones ni valores por defecto permisivos.
+
+**Por qué el vencimiento se copia de la API.** La cookie del navegador y la sesión de Oracle deben caducar a la vez. Si la cookie durara más, la web haría peticiones con un token muerto; si durara menos, el usuario perdería la sesión antes de tiempo. La fecha viene de la respuesta, no se inventa en el frontend.
+
+---
+
+## 3.4. `apps/web/src/features/auth/actions.ts`
+
+**Propósito.** Exponer las dos Server Actions que conectan el formulario con la sesión y decidir a dónde navegar después de cada resultado.
+
+```ts
+   1: "use server";
+   2: 
+   3: import { redirect } from "next/navigation";
+   4: import { signIn, signOut } from "./session";
+   5: import type { LoginState } from "./types";
+   6: 
+   7: const MESSAGES = {
+   8:   missing: "Escribe tu correo y contraseña.",
+   9:   invalid: "Correo o contraseña incorrectos.",
+  10:   unavailable: "No se pudo iniciar sesión. Inténtalo de nuevo en un momento.",
+  11: } as const;
+  12: 
+  13: export async function loginAction(
+  14:   _previous: LoginState,
+  15:   formData: FormData,
+  16: ): Promise<LoginState> {
+  17:   const email = String(formData.get("email") ?? "").trim();
+  18:   const password = String(formData.get("password") ?? "");
+  19: 
+  20:   if (!email || !password) {
+  21:     return { email, message: MESSAGES.missing };
+  22:   }
+  23: 
+  24:   const outcome = await signIn(email, password);
+  25: 
+  26:   if (!outcome.ok) {
+  27:     return {
+  28:       email,
+  29:       message:
+  30:         outcome.reason === "invalid_credentials" ? MESSAGES.invalid : MESSAGES.unavailable,
+  31:     };
+  32:   }
+  33: 
+  34:   redirect("/operacion");
+  35: }
+  36: 
+  37: export async function logoutAction(): Promise<void> {
+  38:   await signOut();
+  39:   redirect("/operacion/acceso");
+  40: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1 | `"use server"` marca todo el módulo como Server Actions: estas funciones se ejecutan en el servidor y el cliente solo recibe una referencia. |
+| 3–5 | Importa `redirect`, los casos de uso de sesión y el tipo del estado. |
+| 7–11 | Mensajes visibles agrupados en un objeto inmutable con `as const`. Un solo lugar para cambiar los textos. |
+| 13–16 | Firma que exige `useActionState`: estado anterior (ignorado, por eso `_previous`) y `formData`. Devuelve el siguiente `LoginState`. |
+| 17–18 | Lee y normaliza los campos. El correo se recorta; la contraseña no, porque los espacios pueden ser parte válida. |
+| 20–22 | Si falta algún campo, devuelve el error conservando el correo. |
+| 24 | Ejecuta el inicio de sesión. `signIn` no lanza: devuelve un resultado. |
+| 26–32 | Traduce el resultado a un mensaje. Credenciales inválidas y fallo de API tienen textos distintos. |
+| 34 | Solo tras un éxito real redirige al panel. |
+| 37–39 | Cierre de sesión: revoca, borra la cookie local y vuelve a la pantalla de acceso. |
+
+**Por qué `redirect` va fuera del `try`.** `redirect()` no devuelve un valor: interrumpe el render lanzando una señal interna que Next reconoce. Si estuviera dentro de un `try/catch` genérico, el `catch` la atraparía y el usuario se quedaría en el formulario sin entender por qué no pasó nada. En este archivo no hay ningún `try`: `signIn` ya convirtió los fallos en un resultado, y la redirección vive en el camino normal, fuera de cualquier captura.
+
+**Por qué la lógica está partida.** `session.ts` sabe **cómo** hablar con la API y qué hacer con la cookie. `actions.ts` sabe **qué** mostrar y **cuándo** navegar. Separarlos permite probar la sesión sin React y cambiar los textos sin tocar la seguridad.
+
+**Detalle sobre `logoutAction`.** No recibe estado ni formulario: se usa como `action` de un `<form>`. El cierre local ocurre dentro de `signOut`, y la redirección posterior es la misma regla: fuera de un `try`.
+
+---
+
+## 3.5. `apps/web/src/features/auth/login-form.tsx`
+
+**Propósito.** El único componente cliente del acceso: mantiene el estado del formulario, muestra el error y bloquea el botón mientras se envía.
+
+```tsx
+   1: "use client";
+   2: 
+   3: import { useActionState } from "react";
+   4: import { useFormStatus } from "react-dom";
+   5: import { loginAction } from "./actions";
+   6: import type { LoginState } from "./types";
+   7: 
+   8: const INITIAL_STATE: LoginState = { email: "", message: null };
+   9: 
+  10: const FIELD_CLASS =
+  11:   "w-full rounded-sm border border-brand-wine/25 bg-white px-3 py-2 text-base text-brand-wine outline-none focus-visible:border-brand-wine focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-wine";
+  12: 
+  13: export function LoginForm() {
+  14:   const [state, formAction] = useActionState(loginAction, INITIAL_STATE);
+  15:   const hasError = state.message !== null;
+  16: 
+  17:   return (
+  18:     <form action={formAction} className="flex flex-col gap-5">
+  19:       {hasError ? (
+  20:         <p
+  21:           id="login-error"
+  22:           role="alert"
+  23:           className="rounded-sm border-l-4 border-brand-raspberry bg-brand-pink/40 px-3 py-2 text-sm text-brand-wine"
+  24:         >
+  25:           {state.message}
+  26:         </p>
+  27:       ) : null}
+  28: 
+  29:       <div className="flex flex-col gap-2">
+  30:         <label htmlFor="email" className="text-sm font-medium text-brand-wine">
+  31:           Correo
+  32:         </label>
+  33:         <input
+  34:           id="email"
+  35:           name="email"
+  36:           type="email"
+  37:           autoComplete="username"
+  38:           defaultValue={state.email}
+  39:           required
+  40:           aria-invalid={hasError || undefined}
+  41:           aria-describedby={hasError ? "login-error" : undefined}
+  42:           className={FIELD_CLASS}
+  43:         />
+  44:       </div>
+  45: 
+  46:       <div className="flex flex-col gap-2">
+  47:         <label htmlFor="password" className="text-sm font-medium text-brand-wine">
+  48:           Contraseña
+  49:         </label>
+  50:         <input
+  51:           id="password"
+  52:           name="password"
+  53:           type="password"
+  54:           autoComplete="current-password"
+  55:           required
+  56:           aria-invalid={hasError || undefined}
+  57:           aria-describedby={hasError ? "login-error" : undefined}
+  58:           className={FIELD_CLASS}
+  59:         />
+  60:       </div>
+  61: 
+  62:       <SubmitButton />
+  63:     </form>
+  64:   );
+  65: }
+  66: 
+  67: function SubmitButton() {
+  68:   const { pending } = useFormStatus();
+  69: 
+  70:   return (
+  71:     <button
+  72:       type="submit"
+  73:       disabled={pending}
+  74:       className="mt-1 w-full rounded-sm bg-brand-wine px-4 py-3 text-base font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine disabled:opacity-60"
+  75:     >
+  76:       {pending ? "Entrando…" : "Entrar"}
+  77:     </button>
+  78:   );
+  79: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1 | `"use client"`: este archivo necesita estado de React y eventos del navegador. La acción que invoca sigue siendo de servidor. |
+| 3–6 | `useActionState` conecta el formulario con la Server Action; `useFormStatus` aporta el estado de envío; se importan la acción y el tipo. |
+| 8 | Estado inicial: sin correo y sin mensaje. |
+| 10–11 | Clase compartida por ambos campos: borde de marca, foco visible y tamaño de texto legible. Una sola definición evita que los campos se desalineen. |
+| 13–15 | `useActionState` devuelve el estado y la acción que se pasa al `<form>`. `hasError` simplifica las condiciones. |
+| 17–18 | El formulario usa `action={formAction}`: no hay `onSubmit` manual; React conecta el envío con la Server Action. |
+| 19–27 | Bloque de error con `role="alert"` para que un lector de pantalla lo anuncie en cuanto aparece. El color no es el único indicador: hay texto. |
+| 29–44 | Campo de correo con etiqueta visible, `autoComplete="username"`, correo repoblado desde el estado y atributos ARIA solo cuando hay error. |
+| 46–60 | Campo de contraseña con etiqueta visible y `autoComplete="current-password"`. La contraseña nunca vuelve desde el servidor. |
+| 62 | El botón vive en un componente aparte. |
+| 67–79 | `SubmitButton` usa `useFormStatus`, que solo funciona dentro del `<form>`. Mientras `pending` está activo, el botón se deshabilita y el texto cambia a «Entrando…»; así se evita un doble envío. |
+
+**Accesibilidad, sin adornos.** Los cuatro detalles que suelen faltar están aquí: `label htmlFor` unido al `id` del campo, `aria-invalid` cuando el valor es rechazado, `aria-describedby` apuntando al párrafo de error y `role="alert"` para anunciarlo. El foco se marca con `focus-visible`, no con `:focus`, para no ensuciar la navegación con ratón.
+
+**Por qué el botón es otro componente.** `useFormStatus` lee el estado del formulario **padre**. Si se llamara en el mismo componente que renderiza el `<form>`, devolvería siempre `pending: false`. Separarlo es el patrón correcto.
+
+**Por qué el correo vuelve y la contraseña no.** `defaultValue={state.email}` repuebla el campo con lo que devolvió la acción. La contraseña no se guarda en el estado ni se devuelve: si el intento falla, el usuario la vuelve a escribir. Es una decisión de seguridad, no un olvido.
+
+---
+
+## 3.6. `apps/web/src/app/operacion/acceso/page.tsx`
+
+**Propósito.** Servir la pantalla de acceso y, si ya hay una sesión válida, no mostrarla: redirigir al panel.
+
+```tsx
+   1: import { redirect } from "next/navigation";
+   2: import { LoginForm } from "@/features/auth/login-form";
+   3: import { getSessionAccount } from "@/features/auth/session";
+   4: 
+   5: export const instant = false;
+   6: 
+   7: export default async function AccessPage() {
+   8:   const account = await getSessionAccount();
+   9:   if (account) {
+  10:     redirect("/operacion");
+  11:   }
+  12: 
+  13:   return (
+  14:     <main className="flex flex-1 items-center justify-center bg-brand-cream px-4 py-12">
+  15:       <section className="w-full max-w-sm">
+  16:         <header className="mb-8 text-center">
+  17:           <p className="font-display text-3xl leading-tight text-brand-wine">Margret Ayala</p>
+  18:           <h1 className="mt-3 text-sm font-medium uppercase tracking-[0.18em] text-brand-raspberry">
+  19:             Acceso al panel
+  20:           </h1>
+  21:         </header>
+  22: 
+  23:         <div className="rounded-sm border border-brand-wine/15 bg-white p-6 shadow-sm">
+  24:           <p className="mb-6 text-sm text-brand-wine/80">
+  25:             Entra con la cuenta interna asignada al equipo.
+  26:           </p>
+  27:           <LoginForm />
+  28:         </div>
+  29:       </section>
+  30:     </main>
+  31:   );
+  32: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–3 | Importa la redirección, el formulario y la validación de sesión. |
+| 5 | `instant = false` declara que este segmento puede bloquearse mientras lee datos de la petición. |
+| 7–11 | La página es un componente de servidor asíncrono. Si `getSessionAccount` confirma una cuenta, redirige al panel antes de renderizar el formulario. |
+| 13–14 | Fondo crema y contenido centrado; la tarjeta no crece más allá de `max-w-sm`. |
+| 16–21 | Cabecera de marca: nombre en tipografía display y subtítulo en versalitas con el color frambuesa. |
+| 23–28 | Tarjeta blanca con borde suave y el texto de ayuda. Dentro se monta `LoginForm`. |
+| 30–32 | Cierre de la estructura. |
+
+**Por qué `instant = false` y no un `<Suspense>`.** La página tiene una sola decisión: hay sesión o no la hay. Si se envolviera en `<Suspense>`, Next serviría primero un esqueleto y resolvería la sesión después, sin mejorar nada: el formulario no puede mostrarse antes de saber si hay que redirigir. `instant = false` es la salida documentada para un segmento que legítimamente depende de la petición; no fuerza caché ni cambia la sesión, solo permite que el segmento espere.
+
+**La protección inversa.** Con sesión, `/operacion/acceso` redirige a `/operacion`. Sin ella, muestra el formulario. Así no queda una pantalla de acceso inútil para alguien que ya entró, y el botón «atrás» del navegador no devuelve a un formulario engañoso.
+
+---
+
+## 3.7. `apps/web/src/app/operacion/(panel)/layout.tsx` y `page.tsx`
+
+**Propósito.** Proteger todas las pantallas del panel en un solo sitio y servir la portada interna de pedidos.
+
+### El layout
+
+```tsx
+   1: import Link from "next/link";
+   2: import { redirect } from "next/navigation";
+   3: import { logoutAction } from "@/features/auth/actions";
+   4: import { getSessionAccount } from "@/features/auth/session";
+   5: 
+   6: // La sesión se valida en cada petición: el panel nunca se sirve sin credenciales.
+   7: export const instant = false;
+   8: 
+   9: export default async function PanelLayout({ children }: LayoutProps<"/operacion">) {
+  10:   const account = await getSessionAccount();
+  11:   if (!account) {
+  12:     redirect("/operacion/acceso");
+  13:   }
+  14: 
+  15:   return (
+  16:     <div className="flex min-h-full flex-1 flex-col bg-brand-cream">
+  17:       <header className="border-b border-brand-wine/15 bg-white">
+  18:         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+  19:           <div className="flex items-center gap-6">
+  20:             <Link
+  21:               href="/operacion"
+  22:               className="font-display text-xl leading-none text-brand-wine focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-wine"
+  23:             >
+  24:               Margret Ayala
+  25:             </Link>
+  26:             <nav aria-label="Panel">
+  27:               <Link
+  28:                 href="/operacion"
+  29:                 aria-current="page"
+  30:                 className="border-b-2 border-brand-wine pb-0.5 text-sm font-semibold text-brand-wine"
+  31:               >
+  32:                 Pedidos
+  33:               </Link>
+  34:             </nav>
+  35:           </div>
+  36: 
+  37:           <div className="flex items-center gap-3">
+  38:             <span className="hidden text-sm text-brand-wine/70 sm:inline">{account.email}</span>
+  39:             <form action={logoutAction}>
+  40:               <button
+  41:                 type="submit"
+  42:                 className="rounded-sm border border-brand-wine px-3 py-1.5 text-sm font-medium text-brand-wine transition-colors hover:bg-brand-wine hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine"
+  43:               >
+  44:                 Cerrar sesión
+  45:               </button>
+  46:             </form>
+  47:           </div>
+  48:         </div>
+  49:       </header>
+  50: 
+  51:       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+  52:     </div>
+  53:   );
+  54: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–4 | `Link`, `redirect`, la acción de cierre y la validación de sesión. |
+| 6–7 | Comentario y `instant = false`: la sesión se valida en cada petición; el panel no se sirve desde una copia estática. |
+| 9 | `LayoutProps<"/operacion">` es el tipo generado por Next para las props de la ruta. Evita inventar tipos a mano. |
+| 10–13 | La guarda: sin cuenta, redirección al acceso. Todo hijo del layout queda protegido sin repetir la comprobación. |
+| 15–16 | Contenedor de altura completa con fondo crema. |
+| 17–49 | Cabecera blanca: marca, navegación y acciones de cuenta. |
+| 18–35 | Fila flexible que se envuelve en pantallas estrechas. El enlace de marca usa tipografía display; la navegación marca la sección activa con `aria-current="page"`. |
+| 37–47 | Correo de la cuenta (oculto en móvil muy estrecho) y formulario de cierre que invoca `logoutAction`. |
+| 51 | El contenido de cada página hija se renderiza aquí, con ancho máximo y relleno consistente. |
+| 54 | Cierre del componente. |
+
+**El grupo `(panel)`.** Los paréntesis significan **grupo de rutas**: organizan archivos y layouts sin añadir un segmento a la URL. `app/operacion/(panel)/page.tsx` responde en `/operacion`, y `app/operacion/acceso/page.tsx` queda fuera del grupo, por eso no hereda la guarda. Esa es la pieza que permite tener una pantalla pública de acceso y un panel protegido bajo el mismo prefijo.
+
+**Por qué la guarda va en el layout.** Un layout envuelve a todas sus páginas. Al añadir en el paso 5 `/operacion/pedidos/nuevo`, `/operacion/pedidos/[orderId]` y las demás, ninguna puede olvidarse de comprobar la sesión: ya lo hizo el layout antes de renderizarlas.
+
+**`instant = false` en el layout.** La lectura de `cookies()` ocurre aquí, no en cada página. Sin esta declaración, Cache Components señalaría el acceso a datos de petición al prerenderizar. Con ella, el segmento puede esperar a la validación; el resto de la aplicación sigue igual. No es una caché: es una excepción explícita y localizada.
+
+### La portada del panel
+
+```tsx
+   1: export default function PanelHome() {
+   2:   return (
+   3:     <section className="flex flex-col gap-4">
+   4:       <h1 className="font-display text-3xl text-brand-wine">Pedidos</h1>
+   5:       <div className="rounded-sm border border-brand-wine/15 bg-white p-6">
+   6:         <p className="text-sm text-brand-wine/80">
+   7:           El registro y la consulta de pedidos se habilitan en el siguiente paso de la spec.
+   8:         </p>
+   9:       </div>
+  10:     </section>
+  11:   );
+  12: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1 | Componente de servidor síncrono: no necesita datos propios. |
+| 2–10 | Sección con título y tarjeta que explica que el registro llega en el siguiente paso. |
+| 4 | Título en tipografía display y color vino. |
+| 5–9 | Tarjeta con borde suave y texto secundario. |
+| 11–12 | Cierre. |
+
+**Por qué existe esta página vacía.** Da un destino real al inicio de sesión y permite verificar el recorrido completo: entrar, ver la cabecera con el correo y cerrar sesión. En el paso 4 se sustituye el contenido, no la protección.
+
+---
+
+## 3.8. `apps/web/src/app/globals.css` y `apps/web/src/app/layout.tsx`
+
+**Propósito.** Cargar las fuentes de marca sin depender de Google y exponer los colores y tipografías como tokens de Tailwind.
+
+### Los tokens
+
+```css
+   1: @import "tailwindcss";
+   2: 
+   3: :root {
+   4:   --background: #f6ead1;
+   5:   --foreground: #2b1017;
+   6: }
+   7: 
+   8: @theme inline {
+   9:   --color-background: var(--background);
+  10:   --color-foreground: var(--foreground);
+  11: 
+  12:   --color-brand-wine: #631028;
+  13:   --color-brand-pink: #f5b6be;
+  14:   --color-brand-raspberry: #9d3352;
+  15:   --color-brand-cream: #f6ead1;
+  16: 
+  17:   --font-sans: var(--font-montserrat);
+  18:   --font-display: var(--font-bodoni);
+  19: }
+  20: 
+  21: body {
+  22:   background: var(--background);
+  23:   color: var(--foreground);
+  24:   font-family: var(--font-montserrat), system-ui, sans-serif;
+  25: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1 | Carga Tailwind CSS 4. No hay otra cadena de procesamiento: el proyecto la configura en `next.config.ts`. |
+| 3–6 | Variables base del documento: fondo crema y texto vino oscuro. |
+| 8–19 | `@theme inline` conecta variables CSS con utilidades de Tailwind. |
+| 9–10 | Expone `background` y `foreground` como colores utilitarios. |
+| 12–15 | Los cuatro colores de marca: vino `#631028`, rosa `#f5b6be`, frambuesa `#9d3352` y crema `#f6ead1`. |
+| 17–18 | `--font-sans` apunta a Montserrat y `--font-display` a Bodoni Moda. |
+| 21–25 | Aplica fondo, color y Montserrat al `body`, con `system-ui` como respaldo si la fuente no carga. |
+
+**Qué es un token.** El valor hexadecimal aparece una sola vez. Los componentes escriben `bg-brand-cream`, `text-brand-wine` o `font-display`, no `#f6ead1`. Cambiar la marca es cambiar cuatro líneas, no buscar colores por todo el proyecto.
+
+### Las fuentes
+
+```tsx
+   1: import type { Metadata } from "next";
+   2: import localFont from "next/font/local";
+   3: import "./globals.css";
+   4: 
+   5: // Fuentes variables de marca, versionadas en references/marca/03_TIPOGRAFIAS.
+   6: const bodoni = localFont({
+   7:   src: "../../references/marca/03_TIPOGRAFIAS/Bodoni_Moda/BodoniModa-VariableFont_opsz,wght.ttf",
+   8:   variable: "--font-bodoni",
+   9:   display: "swap",
+  10: });
+  11: 
+  12: const montserrat = localFont({
+  13:   src: "../../references/marca/03_TIPOGRAFIAS/Montserrat/Montserrat-VariableFont_wght.ttf",
+  14:   variable: "--font-montserrat",
+  15:   display: "swap",
+  16: });
+  17: 
+  18: export const metadata: Metadata = {
+  19:   title: "Margret Ayala",
+  20:   description: "Panel operativo de Margret Ayala.",
+  21: };
+  22: 
+  23: export default function RootLayout({ children }: LayoutProps<"/">) {
+  24:   return (
+  25:     <html
+  26:       lang="es"
+  27:       className={`${bodoni.variable} ${montserrat.variable} h-full antialiased`}
+  28:     >
+  29:       <body className="min-h-full flex flex-col">{children}</body>
+  30:     </html>
+  31:   );
+  32: }
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1–3 | Metadatos de Next, `next/font/local` y la hoja global. |
+| 5 | Comentario: las fuentes son variables y están versionadas en `references/marca/03_TIPOGRAFIAS`. |
+| 6–10 | Carga Bodoni Moda desde el archivo local, con la variable `--font-bodoni` y `display: "swap"`. |
+| 12–16 | Lo mismo con Montserrat y `--font-montserrat`. |
+| 18–21 | Título y descripción del documento. |
+| 23–31 | Layout raíz: `lang="es"`, las dos variables de fuente en el `<html>` y un `body` en columna que ocupa toda la altura. |
+| 32 | Cierre. |
+
+**Por qué `next/font/local`.** Las fuentes viven en el repositorio y las sirve el propio Next: no hay petición a Google, no hay parpadeo por bloqueo de terceros y la tipografía funciona en local sin red. `display: "swap"` muestra el texto con la fuente de respaldo mientras la de marca termina de cargar, en lugar de dejar el texto invisible.
+
+**Fuentes variables.** Un solo archivo `.ttf` cubre todos los pesos. Por eso no hay que declarar `weight` en cada uso ni cargar varias variantes.
+
+---
+
+## 3.9. `apps/web/.env.example` y `.gitignore`
+
+**Propósito.** Documentar la única variable que necesita la web y asegurar que el ejemplo se versiona mientras los entornos reales quedan fuera de Git.
+
+```text
+   1: # Copiar este archivo a .env para desarrollo local.
+   2: # URL base de la API. El frontend llama a la API solo desde el servidor de Next.
+   3: API_URL=http://localhost:3001
+```
+
+**Lectura línea por línea**
+
+| Líneas | Qué hace |
+| --- | --- |
+| 1 | Indica cómo usarlo: copiar a `.env`. |
+| 2 | Aclara la regla del BFF: el frontend llama a la API solo desde el servidor de Next. |
+| 3 | `API_URL=http://localhost:3001`. No lleva prefijo `NEXT_PUBLIC_`, así que no se expone al navegador. |
+
+**La regla del prefijo.** En Next, solo las variables con `NEXT_PUBLIC_` llegan al código del cliente. `API_URL` se lee en `lib/api.ts`, que se ejecuta en el servidor. Si se renombrara a `NEXT_PUBLIC_API_URL`, la URL de la API pasaría a formar parte del JavaScript público: no es un secreto, pero rompe la separación que sostiene este paso.
+
+**El fragmento relevante de `apps/web/.gitignore`** (líneas 34–36 del archivo real):
+
+```text
+  34: # env files (can opt-in for committing if needed)
+  35: .env*
+  36: !.env.example
+```
+
+| Líneas | Qué hace |
+| --- | --- |
+| 34 | Comentario: los archivos de entorno se ignoran salvo que se decida lo contrario. |
+| 35 | Ignora `.env`, `.env.local` y cualquier variante. |
+| 36 | La negación devuelve `.env.example` al control de versiones: es documentación, no un secreto. |
+
+**Por qué el ejemplo se versiona.** Sin él, una persona nueva no sabe qué variables existen. El archivo de ejemplo no contiene credenciales: solo nombres y valores locales seguros. El `.env` real, con la contraseña de Oracle o cualquier secreto, nunca se sube.
+
+---
+
+## 3.10. Verificación manual
+
+El paso se comprobó con la web en `http://localhost:3000` (`npm run dev`), la API en `http://localhost:3001` (`node dist/main.js`) y Oracle nativo en Windows, base `XEPDB1`, con una cuenta ficticia activa.
+
+| Caso | Resultado |
+| --- | --- |
+| `/operacion` sin sesión | `307` a `/operacion/acceso` |
+| Contraseña incorrecta | Error visible, correo conservado, `aria-invalid` en los campos |
+| Login correcto | Redirige a `/operacion`; el correo aparece en la cabecera |
+| Recarga (F5) | La sesión se conserva |
+| `/operacion/acceso` con sesión | Redirige al panel |
+| Cerrar sesión | Vuelve al acceso; `/operacion` redirige otra vez |
+| `STAFF_SESSIONS` tras cerrar sesión | `0` filas para la cuenta |
+| `document.cookie` | No expone `margret_session` |
+| Ancho de 360 px | `scrollWidth` = 360, sin desplazamiento horizontal |
+| `/` | Sigue siendo pública |
+
+**Qué demuestra cada bloque.** Las dos primeras filas prueban la guarda y el fallo cerrado del formulario. La tercera y la cuarta, el camino feliz y la persistencia de la sesión entre peticiones. La quinta evita el acceso redundante. La sexta y la séptima confirman que cerrar sesión revoca en Oracle, no solo borra la cookie del navegador. La octava demuestra que el token es inaccesible desde JavaScript. La novena cubre el requisito visual de 360 px, y la décima que el paso no cerró la portada pública.
+
+**Sobre el build.** La compilación de `apps/web` se verificó con Node 24, como indica `.nvmrc`. Con Node 26, `next build` falla al prerenderizar con `Cannot read properties of null (reading 'useContext')`; es un problema conocido del entorno, no de este código.
+
+---
+
+# Lo que este paso deja preparado
+
+| Pieza | Para qué sirve después |
+| --- | --- |
+| `getSessionAccount()` | Cada página o acción de pedidos comprueba la cuenta sin repetir la llamada a la API. |
+| `callApi()` | Punto único para `POST /orders`, `GET /orders` y las demás rutas del paso 4. |
+| Layout de `(panel)` | Las rutas `/operacion/pedidos/...` heredan la guarda sin escribirla de nuevo. |
+| Grupo de rutas `(panel)` | Separa acceso público y panel protegido bajo el mismo prefijo. |
+| `LoginState` y el patrón de acciones | Los formularios de pedidos pueden devolver errores y conservar lo ingresado. |
+| Tokens de marca y fuentes locales | Base visual de lista, detalle y formularios. |
+| `.env.example` con `API_URL` | Documentar variables nuevas sin filtrar secretos. |
+
+# Lo que este paso no resuelve
+
+- No hay migración `002_orders_and_items.sql` ni módulo `orders`: eso abre el paso 4.
+- No hay pantallas de alta, detalle, lista ni edición de pedidos: llegan en los pasos 5 a 8.
+- No hay recuperación de contraseña, administración de cuentas desde la web ni roles.
+- No hay pruebas automatizadas de la web: la verificación de este paso es manual; el recorrido E2E completo llega en el paso 8.
+- No hay token CSRF explícito ni límite de intentos: la cookie es `SameSite=Lax`, las Server Actions validan el origen y el panel es interno.
+- No hay refresco silencioso de la sesión: cuando vence, la siguiente validación devuelve `null` y redirige al acceso.
