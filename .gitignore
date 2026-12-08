@@ -1,0 +1,4 @@
+# Secretos del entorno local.
+.env
+.env.local
+.env.*.local

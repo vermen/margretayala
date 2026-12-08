@@ -2,7 +2,8 @@
 
 ## Estado y verificación
 
-- `apps/web` es el único paquete existente: su `package.json` y `package-lock.json` son locales. Desde esta carpeta, usa `npm ci`, `npm run dev`, `npm run lint` y `npm run build`. No hay scripts de test ni de typecheck separado.
+- `apps/web` es el único paquete de interfaz: su `package.json` y `package-lock.json` son locales. Desde esta carpeta, usa `npm ci`, `npm run dev`, `npm run lint` y `npm run build`. No hay scripts de test ni de typecheck separado.
+- Usa Node 24 (ver `.nvmrc` en la raíz). Con Node 26, `next build` falla al prerenderizar con `Cannot read properties of null (reading 'useContext')`; no es un error del proyecto.
 - La entrada real es `src/app/layout.tsx` y la ruta `/` está en `src/app/page.tsx`; el `app/page.tsx` del README es una ruta abreviada del scaffold. `@/*` apunta a `src/*`. No editar `next-env.d.ts` ni los tipos generados en `.next/`.
 - Tailwind se carga desde `src/app/globals.css` con `@import "tailwindcss"` y se procesa con `@tailwindcss/turbopack` en `next.config.ts`; no añadir otra cadena de procesamiento CSS. Esa config ya activa `cacheComponents` y `partialPrefetching`: consultar la documentación instalada antes de introducir datos dinámicos.
 
