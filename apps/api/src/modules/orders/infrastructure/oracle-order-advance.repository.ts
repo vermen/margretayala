@@ -1,10 +1,12 @@
 import { Injectable } from "@nestjs/common";
-import oracledb from "oracledb";
+import oracledb, { type Connection } from "oracledb";
 import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
 import {
   type NewOrderAdvance,
   type OrderAdvance,
   OrderAdvanceRepository,
+  type VoidOrderAdvance,
+  type VoidOrderAdvanceResult,
 } from "../domain/order-advance.js";
 
 const ADVANCE_COLUMNS = `a.id AS "id",
@@ -48,15 +50,40 @@ export class OracleOrderAdvanceRepository extends OrderAdvanceRepository {
       );
       if (result.rowsAffected !== 1) return null;
 
-      const saved = await connection.execute<OrderAdvance>(
-        `SELECT ${ADVANCE_COLUMNS} FROM order_advances a WHERE a.id = :id`,
-        { id: advance.id },
-        { outFormat: oracledb.OUT_FORMAT_OBJECT },
-      );
-      const record = saved.rows?.[0];
+      const record = await this.findAdvance(connection, advance.orderId, advance.id);
       if (!record) throw new Error("El anticipo guardado no se pudo leer.");
 
       return record;
     });
+  }
+
+  voidAdvance(command: VoidOrderAdvance): Promise<VoidOrderAdvanceResult> {
+    return this.database.withTransaction(async (connection) => {
+      const result = await connection.execute(
+        `UPDATE order_advances
+            SET voided_at = SYSTIMESTAMP,
+                voided_by_staff_id = :staffId,
+                void_reason = :voidReason
+          WHERE order_id = :orderId AND id = :advanceId AND voided_at IS NULL`,
+        { ...command },
+      );
+
+      const advance = await this.findAdvance(connection, command.orderId, command.advanceId);
+      if (!advance) return { status: "not-found" };
+      if (result.rowsAffected !== 1) return { status: "already-voided" };
+
+      return { status: "voided", advance };
+    });
+  }
+
+  private async findAdvance(connection: Connection, orderId: string, advanceId: string): Promise<OrderAdvance | null> {
+    const result = await connection.execute<OrderAdvance>(
+      `SELECT ${ADVANCE_COLUMNS}
+         FROM order_advances a
+        WHERE a.order_id = :orderId AND a.id = :advanceId`,
+      { orderId, advanceId },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT },
+    );
+    return result.rows?.[0] ?? null;
   }
 }

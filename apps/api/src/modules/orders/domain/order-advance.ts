@@ -22,8 +22,22 @@ export interface OrderAdvanceHistory {
   totalReceivedCop: number;
 }
 
+export interface VoidOrderAdvance {
+  orderId: string;
+  advanceId: string;
+  staffId: string;
+  voidReason: string;
+}
+
+export type VoidOrderAdvanceResult =
+  | { status: "voided"; advance: OrderAdvance }
+  | { status: "not-found" }
+  | { status: "already-voided" };
+
 export abstract class OrderAdvanceRepository {
   abstract listByOrderId(orderId: string): Promise<OrderAdvance[] | null>;
 
   abstract create(advance: NewOrderAdvance): Promise<OrderAdvance | null>;
+
+  abstract voidAdvance(command: VoidOrderAdvance): Promise<VoidOrderAdvanceResult>;
 }

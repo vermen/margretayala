@@ -3030,3 +3030,9 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 - [`oracle-order-advance.repository.ts`](../apps/api/src/modules/orders/infrastructure/oracle-order-advance.repository.ts) registra el pago en una transacción sin actualizar el pedido. La consulta distingue un pedido inexistente de un historial vacío y ordena por fecha efectiva, fecha de registro e identificador descendentes.
 - [`list-order-advances.use-case.ts`](../apps/api/src/modules/orders/application/list-order-advances.use-case.ts) suma los pagos activos sin eliminar del historial los anulados. Las rutas de anticipos requieren sesión y no incorporan importes al listado de pedidos.
 - **Verificación.** Build y 58 pruebas aprobadas. Una prueba HTTP con Oracle y datos ficticios comprobó permisos, los cuatro medios, entradas inválidas, orden por fecha efectiva, suma de `150 000 COP` y que el pedido mantuvo su versión e información.
+
+# Spec 03, paso 4 — Anulación de anticipos en la API
+
+- [`void-order-advance.use-case.ts`](../apps/api/src/modules/orders/application/void-order-advance.use-case.ts) recorta el motivo, rechaza uno vacío y valida el límite de la columna de Oracle. El controlador toma la cuenta de la sesión, no del cuerpo enviado.
+- El repositorio escribe `voided_at`, `voided_by_staff_id` y `void_reason` en un solo `UPDATE` condicionado al pedido y al estado activo. No cambia los datos originales del pago. Un anticipo inexistente o de otro pedido devuelve `404`; uno ya anulado devuelve `409`.
+- **Verificación.** El build y las 65 pruebas pasan. Con Oracle y datos ficticios, dos anulaciones simultáneas produjeron un único cambio: el total bajó de `150 000 COP` a `100 000 COP`. El anticipo mantuvo sus datos y posición, la cuenta registrada fue la de la sesión y la auditoría se conservó tras reiniciar la API.

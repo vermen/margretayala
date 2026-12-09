@@ -7,6 +7,7 @@ import { ListRecentOrdersUseCase } from "./application/list-recent-orders.use-ca
 import { RecordOrderAdvanceUseCase } from "./application/record-order-advance.use-case.js";
 import { SetConfirmedDateUseCase } from "./application/set-confirmed-date.use-case.js";
 import { UpdateOrderUseCase } from "./application/update-order.use-case.js";
+import { VoidOrderAdvanceUseCase } from "./application/void-order-advance.use-case.js";
 import { OrderAdvanceRepository } from "./domain/order-advance.js";
 import { OrderRepository } from "./domain/order.js";
 import { OrderAdvancesController } from "./http/order-advances.controller.js";
@@ -54,6 +55,11 @@ import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.
       provide: RecordOrderAdvanceUseCase,
       inject: [OrderAdvanceRepository],
       useFactory: (advances: OrderAdvanceRepository) => new RecordOrderAdvanceUseCase(advances),
+    },
+    {
+      provide: VoidOrderAdvanceUseCase,
+      inject: [OrderAdvanceRepository],
+      useFactory: (advances: OrderAdvanceRepository) => new VoidOrderAdvanceUseCase(advances),
     },
   ],
 })

@@ -134,8 +134,11 @@ Para confirmar o cambiar la entrega, envía `confirmedDate` como `YYYY-MM-DD` y 
 | --- | --- |
 | `GET /orders/:id/advances` | `200` con `{ advances, totalReceivedCop }`; `404` si el pedido no existe. |
 | `POST /orders/:id/advances` | `201` con el anticipo registrado; `400` si el cuerpo no es válido y `404` si el pedido no existe. |
+| `POST /orders/:id/advances/:advanceId/void` | `200` con el anticipo anulado; `400` por motivo inválido, `404` si no existe en ese pedido y `409` si ya estaba anulado. |
 
 Para registrar, envía `amountCop` entero positivo (hasta `999999999999`), `paidDate` en formato `YYYY-MM-DD` no posterior a hoy en Bogotá y `method`: `cash`, `bank_transfer`, `digital_wallet` u `other`. No hace falta confirmar la entrega y el registro no cambia la versión del pedido. El historial va de la fecha efectiva más reciente a la más antigua, con desempate por fecha de registro e ID descendentes. El total suma solo anticipos activos y es `0` cuando no hay ninguno.
+
+Para anular, envía `voidReason` con un motivo no vacío (hasta 500 bytes UTF-8). La API obtiene `voidedByStaffId` de la sesión y registra `voidedAt` en el servidor. La anulación no es un reembolso: conserva el pago en el mismo lugar del historial, pero lo excluye del total.
 
 ## Pruebas
 

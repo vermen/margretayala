@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import type { NewOrderAdvance, OrderAdvance } from "../domain/order-advance.js";
+import type {
+  NewOrderAdvance,
+  OrderAdvance,
+  VoidOrderAdvance,
+  VoidOrderAdvanceResult,
+} from "../domain/order-advance.js";
 import { ListOrderAdvancesUseCase } from "./list-order-advances.use-case.js";
 import { type OrderAdvanceDraft, RecordOrderAdvanceUseCase } from "./record-order-advance.use-case.js";
+import { VoidOrderAdvanceUseCase } from "./void-order-advance.use-case.js";
 
 const TODAY = "2026-12-08";
 const ORDER_ID = "order-id";
@@ -12,6 +18,7 @@ function createRepository() {
   return {
     create: vi.fn<(advance: NewOrderAdvance) => Promise<OrderAdvance | null>>(),
     listByOrderId: vi.fn<(orderId: string) => Promise<OrderAdvance[] | null>>(),
+    voidAdvance: vi.fn<(command: VoidOrderAdvance) => Promise<VoidOrderAdvanceResult>>(),
   };
 }
 
@@ -70,6 +77,39 @@ describe("registro de anticipos", () => {
 
     await expect(useCase.execute("missing-id", { ...DRAFT, paidDate: "2026-12-07" })).resolves.toBeNull();
     expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ paidDate: "2026-12-07" }));
+  });
+});
+
+describe("anulación de anticipos", () => {
+  const command = { orderId: ORDER_ID, advanceId: "advance-id", staffId: "staff-id" };
+
+  it.each([undefined, null, 7, "", " \n\t ", "á".repeat(251)])(
+    "rechaza un motivo inválido sin escribir",
+    async (voidReason) => {
+      const repository = createRepository();
+      const useCase = new VoidOrderAdvanceUseCase(repository);
+
+      await expect(useCase.execute({ ...command, voidReason })).rejects.toThrow(/motivo/);
+      expect(repository.voidAdvance).not.toHaveBeenCalled();
+    },
+  );
+
+  it("recorta el motivo y envía juntos el pedido, el anticipo y la cuenta que anula", async () => {
+    const repository = createRepository();
+    const useCase = new VoidOrderAdvanceUseCase(repository);
+    const advance = {
+      ...buildRecord({ ...DRAFT, id: command.advanceId, orderId: ORDER_ID, method: "cash" }),
+      voidedAt: NOW,
+      voidedByStaffId: command.staffId,
+      voidReason: "Registro duplicado",
+    };
+    repository.voidAdvance.mockResolvedValue({ status: "voided", advance });
+
+    await expect(useCase.execute({ ...command, voidReason: "  Registro duplicado  " })).resolves.toEqual({
+      status: "voided",
+      advance,
+    });
+    expect(repository.voidAdvance).toHaveBeenCalledWith({ ...command, voidReason: "Registro duplicado" });
   });
 });
 
