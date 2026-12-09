@@ -17,7 +17,7 @@ cp .env.example .env
 npm run dev
 ```
 
-La aplicación escucha en `http://localhost:3000`.
+La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puerto `3000`: si está ocupado, cierra la otra instancia web en vez de arrancar en un puerto distinto. La API usa `3001`.
 
 ## Variables de entorno
 
