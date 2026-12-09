@@ -2,7 +2,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  aspect-ratio: 5 / 4;
+  min-height: max(25rem, 68svh);
   touch-action: pan-y pinch-zoom;
 }
 
@@ -20,40 +20,36 @@
   transform: scale(1);
 }
 
-.chapterArt {
+.photo::after {
+  content: "";
   position: absolute;
-  inset: 7%;
+  inset: 0;
+  background: linear-gradient(to top, rgb(24 9 15 / 94%), rgb(24 9 15 / 60%) 25%, transparent 62%);
+}
+
+.overlay {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 0.9rem;
+  padding: clamp(1rem, 4vw, 3rem);
+  pointer-events: none;
+}
+
+.controls {
+  display: flex;
+  grid-row: 2;
   align-items: center;
-  overflow: hidden;
-  border: 1px solid currentColor;
-  padding-inline: 10%;
-}
-
-.chapterNumber {
-  font-size: clamp(5rem, 21vw, 16rem);
-  line-height: 1;
-}
-
-.flower {
-  position: absolute;
-  inset-inline-end: -2%;
-  bottom: -37%;
-  width: 54%;
-  opacity: 0.55;
-  transform: rotate(24deg);
-}
-
-[data-tone="pink"] .flower {
-  inset-inline-end: 6%;
-  bottom: -53%;
-  transform: rotate(-22deg);
-}
-
-[data-tone="raspberry"] .flower {
-  inset-inline-end: -9%;
-  bottom: -23%;
-  transform: rotate(46deg);
+  justify-self: end;
+  gap: 0.65rem;
+  border-radius: 2rem;
+  background: rgb(24 9 15 / 85%);
+  padding: 0.25rem;
+  pointer-events: auto;
 }
 
 .caption {
@@ -75,7 +71,21 @@
 
 @media (min-width: 40rem) {
   .stage {
-    aspect-ratio: 16 / 7;
+    min-height: max(30rem, 72svh);
+  }
+
+  .overlay {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .controls {
+    grid-area: 1 / 2;
+  }
+}
+
+@media (min-width: 48rem) {
+  .stage {
+    min-height: max(36rem, 72svh);
   }
 }
 

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { ContactBlock } from "@/features/brand/contact-block";
-import { LandingHero } from "@/features/brand/landing-hero";
+import { LandingCarousel } from "@/features/brand/landing-carousel";
 import { LandingIntro } from "@/features/brand/landing-intro";
-import { ProcessCarousel } from "@/features/brand/process-carousel";
 import { SiteFooter } from "@/features/brand/site-footer";
 import { SiteHeader } from "@/features/brand/site-header";
 
@@ -16,9 +15,8 @@ export default function Home() {
     <>
       <SiteHeader current="inicio" />
       <main className="flex flex-1 flex-col">
-        <LandingHero />
+        <LandingCarousel />
         <LandingIntro />
-        <ProcessCarousel />
         <ContactBlock />
       </main>
       <SiteFooter />
