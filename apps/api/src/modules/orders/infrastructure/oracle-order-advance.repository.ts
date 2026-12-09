@@ -40,21 +40,33 @@ export class OracleOrderAdvanceRepository extends OrderAdvanceRepository {
   }
 
   create(advance: NewOrderAdvance): Promise<OrderAdvance | null> {
-    return this.database.withTransaction(async (connection) => {
-      const result = await connection.execute(
-        `INSERT INTO order_advances (id, order_id, amount_cop, paid_date, method)
-         SELECT :id, o.id, :amountCop, :paidDate, :method
-           FROM orders o
-          WHERE o.id = :orderId`,
-        { ...advance },
-      );
-      if (result.rowsAffected !== 1) return null;
+    return this.database.withTransaction((connection) => this.createInTransaction(connection, advance));
+  }
 
-      const record = await this.findAdvance(connection, advance.orderId, advance.id);
-      if (!record) throw new Error("El anticipo guardado no se pudo leer.");
+  async createInTransaction(connection: Connection, advance: NewOrderAdvance): Promise<OrderAdvance | null> {
+    const result = await connection.execute(
+      `INSERT INTO order_advances (id, order_id, amount_cop, paid_date, method)
+       SELECT :id, o.id, :amountCop, :paidDate, :method
+         FROM orders o
+        WHERE o.id = :orderId`,
+      { ...advance },
+    );
+    if (result.rowsAffected !== 1) return null;
 
-      return record;
-    });
+    const record = await this.findAdvance(connection, advance.orderId, advance.id);
+    if (!record) throw new Error("El anticipo guardado no se pudo leer.");
+    return record;
+  }
+
+  async lockActiveAdvance(connection: Connection, orderId: string, advanceId: string): Promise<boolean> {
+    const locked = await connection.execute(
+      "SELECT id FROM order_advances WHERE order_id = :orderId AND id = :advanceId FOR UPDATE",
+      { orderId, advanceId },
+    );
+    if (!locked.rows?.length) return false;
+
+    const advance = await this.findAdvance(connection, orderId, advanceId);
+    return advance !== null && advance.voidedAt === null;
   }
 
   voidAdvance(command: VoidOrderAdvance): Promise<VoidOrderAdvanceResult> {

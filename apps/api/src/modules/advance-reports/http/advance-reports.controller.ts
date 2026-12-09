@@ -6,8 +6,10 @@ import type { AuthenticatedStaff } from "../../auth/application/login.use-case.j
 import { CurrentStaff } from "../../auth/http/current-staff.decorator.js";
 import { SessionAuthGuard } from "../../auth/http/session-auth.guard.js";
 import { ReceiveAdvanceReportUseCase } from "../application/receive-advance-report.use-case.js";
+import { ResolveAdvanceReportUseCase } from "../application/resolve-advance-report.use-case.js";
 import type { EvidenceMediaType } from "../domain/advance-report.js";
 import { OracleAdvanceReportRepository } from "../infrastructure/oracle-advance-report.repository.js";
+import { readResolutionDraft, resolutionResponse, rethrowResolutionError } from "./advance-report-resolution-http.js";
 import { EvidenceUpload, readReportDraft, requirePublicReception, rethrowUploadError } from "./advance-report-upload.js";
 import { PublicAdvanceReportGuard, type PublicAdvanceReportRequest } from "./public-advance-report.guard.js";
 
@@ -45,7 +47,11 @@ export class PublicAdvanceReportsController {
 @Controller("orders/:orderId/advance-reports")
 @UseGuards(SessionAuthGuard)
 export class StaffAdvanceReportsController {
-  constructor(private readonly reports: OracleAdvanceReportRepository, private readonly receive: ReceiveAdvanceReportUseCase) {}
+  constructor(
+    private readonly reports: OracleAdvanceReportRepository,
+    private readonly receive: ReceiveAdvanceReportUseCase,
+    private readonly resolveReport: ResolveAdvanceReportUseCase,
+  ) {}
 
   @Get()
   @Header("Cache-Control", "no-store")
@@ -80,6 +86,23 @@ export class StaffAdvanceReportsController {
     if (typeof open !== "boolean") throw new BadRequestException("Indica si la recepción debe quedar abierta o cerrada.");
     if (!(await this.reports.setReception(orderId, open))) throw new NotFoundException("Pedido no encontrado.");
     return { advanceReportingOpen: open };
+  }
+
+  @Post(":reportId/resolve")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async resolve(
+    @Param("orderId") orderId: string,
+    @Param("reportId") reportId: string,
+    @CurrentStaff() staff: AuthenticatedStaff,
+    @Body() body: unknown,
+  ) {
+    try {
+      const result = await this.resolveReport.execute({ orderId, reportId, staffId: staff.id }, readResolutionDraft(body));
+      return resolutionResponse(result);
+    } catch (error) {
+      rethrowResolutionError(error);
+    }
   }
 
   @Get(":reportId/evidence")

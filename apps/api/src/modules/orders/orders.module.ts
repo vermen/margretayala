@@ -22,7 +22,8 @@ import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.
   providers: [
     OracleOrderRepository,
     { provide: OrderRepository, useExisting: OracleOrderRepository },
-    { provide: OrderAdvanceRepository, useClass: OracleOrderAdvanceRepository },
+    OracleOrderAdvanceRepository,
+    { provide: OrderAdvanceRepository, useExisting: OracleOrderAdvanceRepository },
     {
       provide: CreateOrderUseCase,
       inject: [OrderRepository],
@@ -64,6 +65,6 @@ import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.
       useFactory: (advances: OrderAdvanceRepository) => new VoidOrderAdvanceUseCase(advances),
     },
   ],
-  exports: [OracleOrderRepository],
+  exports: [OracleOrderRepository, OracleOrderAdvanceRepository],
 })
 export class OrdersModule {}
