@@ -11,7 +11,7 @@ export type BrandMarkVariant = keyof typeof MARKS;
 interface BrandMarkProps {
   variant?: BrandMarkVariant;
   className?: string;
-  priority?: boolean;
+  preload?: boolean;
   alt?: string;
 }
 
@@ -19,7 +19,7 @@ interface BrandMarkProps {
 export function BrandMark({
   variant = "imagotipo",
   className,
-  priority = false,
+  preload = false,
   alt = "Margret Ayala",
 }: BrandMarkProps) {
   const mark = MARKS[variant];
@@ -30,7 +30,7 @@ export function BrandMark({
       alt={alt}
       width={mark.width}
       height={mark.height}
-      priority={priority}
+      preload={preload}
       unoptimized
       className={className}
     />

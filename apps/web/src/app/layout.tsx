@@ -17,7 +17,7 @@ const montserrat = localFont({
 
 export const metadata: Metadata = {
   title: "Margret Ayala",
-  description: "Panel operativo de Margret Ayala.",
+  description: "Diseño y confección femenina a medida. Viste la mujer que eres.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

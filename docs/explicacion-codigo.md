@@ -2943,3 +2943,22 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 **Tamaños.** El recorte deja el imagotipo en 744 × 612 y la marca visible ocupa el 83,8 % del ancho: a 560 px de render la marca mide unos 469 px, por encima del mínimo de 413 × 316. El monograma recortado mide 624 × 527 y su marca el 80,8 %: a 312 px de ancho (360 px menos márgenes) la marca queda en unos 252 px, sobre el mínimo de 236 × 190. Por eso la portada usa el imagotipo en escritorio y el monograma en móvil; en cabeceras estrechas se usa el nombre como texto.
 
 **Verificación.** `npm run lint` y `npm run build` pasan con Node 24. El build debe ejecutarse desde la ruta canónica en mayúsculas (`.../OpenCode/.../PROJECTS/...`): desde la variante en minúsculas, Turbopack carga dos copias de React y falla el prerender con `Cannot read properties of null (reading 'useContext')`.
+
+---
+
+# Spec 02, paso 2 — Portada editorial
+
+**Objetivo.** Sustituir la portada inicial por la presentación pública de la marca: apertura de la página 1, composición editorial de la página 14, adornos de la página 12 y contacto de la página 4.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [`page.tsx`](../apps/web/src/app/page.tsx) | Compone cabecera, apertura, bloque editorial, contacto y pie. Define el título y la descripción públicos; la página es estática y no consulta la API. |
+| [`site-header.tsx`](../apps/web/src/features/brand/site-header.tsx) | Cabecera rosa con el nombre como texto, porque el logotipo no cabe con su área de seguridad. Reutiliza enlaces por ancla (`#inicio`, `#contacto`) para que sirva también en Nosotros. |
+| [`landing-hero.tsx`](../apps/web/src/features/brand/landing-hero.tsx) | Imagotipo rosa sobre vino centrado en escritorio y monograma en móvil. Son dos imágenes con visibilidad por quiebre: cada una cumple su mínimo y solo se precarga la de escritorio. |
+| [`landing-intro.tsx`](../apps/web/src/features/brand/landing-intro.tsx) | Titular «Viste la mujer que eres» en Bodoni a siete columnas y el texto de confección a cinco, desplazado y con filete. Las flores de trazo quedan detrás y recortadas por el contenedor. |
+| [`contact-block.tsx`](../apps/web/src/features/brand/contact-block.tsx) y [`social-icons.tsx`](../apps/web/src/features/brand/social-icons.tsx) | Bloque vino con iconos circulares rosa y etiquetas visibles. WhatsApp abre `wa.me/573133287473` e Instagram `@Margretayala`; no hay Facebook ni controles sin destino. |
+| [`site-footer.tsx`](../apps/web/src/features/brand/site-footer.tsx) | Cierra con el nombre y un enlace real al acceso del equipo. |
+
+**Por qué se cambió la variante de los SVG.** El paso 1 copió las variantes `-02`, que traen el monograma vino sobre lienzo rosa. La apertura exige el original rosa sobre vino (`-01`): se intercambiaron solo los rellenos de los tres archivos, sin redibujar el arte, y se mantuvo el `viewBox` recortado. `BrandMark` pasó de `priority` —desaprobado en Next 16— a `preload`, que conserva la precarga del imagotipo.
+
+**Verificación.** Con el build de producción a 1440 px, el imagotipo se renderiza a 544 px de ancho y el documento no tiene desplazamiento horizontal (`scrollWidth` igual a `clientWidth`). A 360 px se usa el monograma a 297 px —unos 240 px de marca visible, por encima del mínimo— y la cabecera cabe en una línea. Se comprobó que los dos destinos de contacto son los acordados y que las secciones conservan el orden del DOM para teclado. Lint y build pasan con Node 24.
