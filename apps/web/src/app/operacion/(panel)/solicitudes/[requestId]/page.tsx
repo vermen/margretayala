@@ -30,5 +30,10 @@ async function RequestContent({ params }: Pick<RequestPageProps, "params">) {
   if (result.status !== "ok") {
     return <OrderFeedback error title="No se pudo consultar la solicitud" description="Recarga la página para intentarlo de nuevo." />;
   }
-  return <RequestDetails request={result.data} />;
+  return (
+    <>
+      <Link href={`/operacion/solicitudes/${encodeURIComponent(requestId)}/cotizar`} className={`${secondaryButton} justify-self-start`}>Preparar cotización</Link>
+      <RequestDetails request={result.data} />
+    </>
+  );
 }

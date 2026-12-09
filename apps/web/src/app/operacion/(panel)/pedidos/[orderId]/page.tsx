@@ -46,6 +46,10 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
         Editar pedido
       </Link>
       <OrderDetail order={result.data} />
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/operacion/pedidos/${encodeURIComponent(result.data.id)}/cotizar`} className={secondaryButton}>Preparar cotización</Link>
+        {result.data.customerId && <Link href={`/operacion/clientas/${encodeURIComponent(result.data.customerId)}`} className={secondaryButton}>Ver ficha de la clienta</Link>}
+      </div>
       <OrderConfirmation
         key={result.data.id}
         orderId={result.data.id}

@@ -14,6 +14,7 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 import { SessionAuthGuard } from "../../auth/http/session-auth.guard.js";
+import { rethrowCustomerError } from "../../customers/http/customer-errors.js";
 import { CreateOrderUseCase } from "../application/create-order.use-case.js";
 import { GetOrderUseCase } from "../application/get-order.use-case.js";
 import { ListRecentOrdersUseCase } from "../application/list-recent-orders.use-case.js";
@@ -25,7 +26,7 @@ import {
   type OrderResponse,
   type OrderSummaryResponse,
   parseOrderConfirmation,
-  parseOrderDraft,
+  parseOrderCreation,
   parseOrderUpdate,
   toOrderResponse,
   toOrderSummaryResponse,
@@ -47,7 +48,8 @@ export class OrdersController {
     @Body() body: unknown,
     @Res({ passthrough: true }) response: Response,
   ): Promise<OrderResponse> {
-    return this.saveOrder(response, () => this.createOrder.execute(parseOrderDraft(body)));
+    const { draft, customerChoice } = parseOrderCreation(body);
+    return this.saveOrder(response, () => this.createOrder.execute(draft, customerChoice));
   }
 
   @Get()
@@ -116,7 +118,7 @@ export class OrdersController {
       if (error instanceof OrderValidationError) {
         throw new BadRequestException(error.message);
       }
-      throw error;
+      rethrowCustomerError(error);
     }
   }
 }

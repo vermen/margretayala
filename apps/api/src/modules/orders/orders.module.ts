@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
+import { CustomersModule } from "../customers/customers.module.js";
 import { CreateOrderUseCase } from "./application/create-order.use-case.js";
 import { GetOrderUseCase } from "./application/get-order.use-case.js";
 import { ListOrderAdvancesUseCase } from "./application/list-order-advances.use-case.js";
@@ -16,7 +17,7 @@ import { OracleOrderAdvanceRepository } from "./infrastructure/oracle-order-adva
 import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.js";
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, CustomersModule],
   controllers: [OrdersController, OrderAdvancesController],
   providers: [
     { provide: OrderRepository, useClass: OracleOrderRepository },

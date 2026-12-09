@@ -17,6 +17,8 @@
 - La clienta deja su número de WhatsApp, describe la prenda y elige entre compartir sus medidas o pedir ayuda. Las medidas son opcionales y su ausencia no impide enviar la solicitud.
 - Para compartir medidas se muestran campos separados de busto, cintura y cadera en centímetros. Cada campo es opcional; las medidas declaradas no se consideran verificadas automáticamente.
 - El equipo revisa las solicitudes y puede iniciar cotizaciones desde el panel, con o sin un pedido previo. Se conserva el flujo de pedidos manuales.
+- El equipo mantiene fichas internas con nombre y WhatsApp, y puede actualizar sus datos y registrar medidas verificadas. No son cuentas de clientas.
+- Al preparar una cotización o registrar un pedido, el equipo puede buscar por WhatsApp y confirmar si vincula una ficha existente o crea una nueva. La solicitud pública no crea fichas. Los pedidos manuales pueden seguir registrándose sin ficha.
 - El equipo fija manualmente el precio a medida en COP y define la vigencia antes de publicar.
 - El equipo puede reutilizar medidas verificadas de la misma clienta. Cada cotización guarda su propia copia de las medidas que utiliza; los cambios posteriores a las medidas de referencia no alteran esa copia.
 
@@ -31,7 +33,7 @@
 ## Plan de implementación
 
 1. Incorporar la solicitud pública y su revisión en el panel, sin exigir cuenta ni medidas.
-2. Incorporar la preparación de cotizaciones desde una solicitud o desde el panel, con precio en COP, vigencia, asociación opcional a un pedido y copia de las medidas utilizadas.
+2. Incorporar fichas internas y la preparación de cotizaciones desde una solicitud o desde el panel, con precio en COP, vigencia, asociación opcional a un pedido y copia de las medidas utilizadas.
 3. Incorporar la publicación por versión y el envío automático del enlace privado por WhatsApp, con estado de envío y reintento en el panel.
 4. Incorporar la aceptación sin cuenta, comprobando en el servidor que la versión sigue vigente y que no ha sido reemplazada. Guardar la aceptación y la creación o vinculación del pedido como una sola operación para evitar duplicados.
 
@@ -40,6 +42,7 @@
 - [ ] Una clienta sin cuenta puede enviar una solicitud con su WhatsApp y la descripción de la prenda, tanto si comparte medidas como si pide ayuda. No se bloquea el envío por falta de medidas.
 - [ ] El equipo puede revisar la solicitud, fijar el precio en COP y definir la vigencia. También puede iniciar una cotización sin solicitud pública, con o sin un pedido previo, y seguir creando pedidos manuales.
 - [ ] Al reutilizar medidas verificadas, solo se pueden usar las de la misma clienta. Actualizar las medidas de referencia no modifica la copia guardada en la cotización.
+- [ ] El equipo puede buscar y actualizar fichas internas y confirmar el alta o la vinculación desde una cotización o un pedido manual. Enviar una solicitud pública por sí sola no crea ficha y un pedido manual se puede guardar sin vincularla.
 - [ ] **Publicar y enviar** envía automáticamente por WhatsApp un enlace privado. Si el envío falla, el panel lo indica y permite reintentar sin generar otra versión.
 - [ ] El enlace permite aceptar una versión vigente sin cuenta. Abrirlo no registra una aceptación. Un intento de aceptar una versión vencida o reemplazada no modifica ningún pedido.
 - [ ] Aceptar sin un pedido previo crea exactamente uno, incluso ante reintentos o aceptaciones simultáneas. Aceptar con un pedido previo vincula la cotización a ese pedido sin crear otro.

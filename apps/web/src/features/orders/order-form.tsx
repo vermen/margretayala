@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState, type ComponentProps } from "react";
+import { CustomerPicker, type ProfileChoice } from "@/features/customers/customer-picker";
 import { OrderConflict } from "./order-conflict";
 import { orderCard, orderField, orderHeading, orderNotice, primaryButton, secondaryButton } from "./styles";
 import { ORDER_CHANNELS, type Order, type OrderFormState } from "./types";
@@ -27,6 +28,7 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
   const [lines, setLines] = useState(() => readLines(order));
   const [nextLineId, setNextLineId] = useState(lines.length);
   const [version, setVersion] = useState(order?.version);
+  const [profile, setProfile] = useState<ProfileChoice>(null);
   const hasConflict = version !== undefined && state.conflictedVersion === version;
 
   function replaceDraft(current: Order) {
@@ -38,6 +40,7 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
   }
 
   function updateField(field: keyof typeof draft, value: string) {
+    if (field === "customerPhone") setProfile(null);
     setDraft((current) => ({ ...current, [field]: value }));
   }
 
@@ -103,6 +106,14 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
             value={draft.requestedDate} onChange={(event) => updateField("requestedDate", event.target.value)} />
         </div>
       </fieldset>
+
+      {!order && (
+        <fieldset disabled={pending} className={`${orderCard} grid min-w-0 gap-3`}>
+          <h2 className={orderHeading}>Ficha interna (opcional)</h2>
+          <p className="text-sm">Si el teléfono del pedido es el WhatsApp de la clienta, puedes buscar o crear su ficha sin pedirle una cuenta.</p>
+          <CustomerPicker whatsapp={draft.customerPhone} choice={profile} onChoice={setProfile} />
+        </fieldset>
+      )}
 
       <fieldset disabled={pending} aria-labelledby="order-items" className={`${orderCard} grid min-w-0 gap-4`}>
         <h2 id="order-items" className={orderHeading}>Prendas</h2>

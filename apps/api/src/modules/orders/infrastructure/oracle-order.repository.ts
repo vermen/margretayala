@@ -2,6 +2,8 @@ import { Injectable } from "@nestjs/common";
 import type { Connection } from "oracledb";
 import oracledb from "oracledb";
 import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import type { CustomerSelection } from "../../customers/domain/customer.js";
+import { OracleCustomerRepository } from "../../customers/infrastructure/oracle-customer.repository.js";
 import {
   type NewOrder,
   type Order,
@@ -17,17 +19,18 @@ type OrderRow = Omit<Order, "items"> & OrderItem;
 
 @Injectable()
 export class OracleOrderRepository extends OrderRepository {
-  constructor(private readonly database: OracleDatabase) {
+  constructor(private readonly database: OracleDatabase, private readonly customers: OracleCustomerRepository) {
     super();
   }
 
-  async create(order: NewOrder): Promise<Order> {
+  async create(order: NewOrder, selection?: CustomerSelection): Promise<Order> {
     return this.database.withTransaction(async (connection) => {
+      const customer = selection ? await this.customers.selectForTransaction(connection, selection) : null;
       await connection.execute(
         `INSERT INTO orders (
-           id, customer_name, customer_phone, customer_email, source, requested_date
+           id, customer_name, customer_phone, customer_email, source, requested_date, customer_id
          ) VALUES (
-           :id, :customerName, :customerPhone, :customerEmail, :source, :requestedDate
+           :id, :customerName, :customerPhone, :customerEmail, :source, :requestedDate, :customerId
          )`,
         {
           id: order.id,
@@ -36,6 +39,7 @@ export class OracleOrderRepository extends OrderRepository {
           customerEmail: order.customerEmail,
           source: order.source,
           requestedDate: order.requestedDate,
+          customerId: customer?.id ?? null,
         },
       );
 
@@ -131,7 +135,8 @@ export class OracleOrderRepository extends OrderRepository {
 
   private async readOrder(connection: Connection, id: string): Promise<Order | null> {
     const result = await connection.execute<OrderRow>(
-      `SELECT o.id AS "id",
+       `SELECT o.id AS "id",
+              o.customer_id AS "customerId",
               o.customer_name AS "customerName",
               o.customer_phone AS "customerPhone",
               o.customer_email AS "customerEmail",

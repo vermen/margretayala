@@ -70,6 +70,7 @@ function readDraft(formData: FormData): OrderDraft {
   const quantities = formData.getAll("quantity");
 
   return {
+    customerChoice: String(formData.get("customerChoice") ?? ""),
     customerName: String(formData.get("customerName") ?? "").trim(),
     customerPhone: String(formData.get("customerPhone") ?? "").trim(),
     customerEmail: String(formData.get("customerEmail") ?? "").trim(),

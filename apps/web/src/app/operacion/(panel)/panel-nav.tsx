@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 const links = [
   { href: "/operacion/pedidos", label: "Pedidos" },
   { href: "/operacion/solicitudes", label: "Solicitudes" },
+  { href: "/operacion/cotizaciones", label: "Cotizaciones" },
+  { href: "/operacion/clientas", label: "Clientas" },
 ];
 
 export function PanelNav() {

@@ -10,6 +10,7 @@ export interface OrderItemResponse {
 
 export interface OrderResponse {
   id: string;
+  customerId?: string | null;
   customerName: string;
   customerPhone: string | null;
   customerEmail: string | null;
@@ -36,6 +37,11 @@ export function toOrderSummaryResponse(order: OrderSummary): OrderSummaryRespons
 
 export function parseOrderDraft(body: unknown): OrderDraft {
   return toOrderDraft(readOrderBody(body));
+}
+
+export function parseOrderCreation(body: unknown) {
+  const record = readOrderBody(body);
+  return { draft: parseOrderDraft(record), customerChoice: record.customerChoice };
 }
 
 export function parseOrderUpdate(body: unknown): { draft: OrderDraft; version: unknown } {
@@ -70,6 +76,7 @@ function toOrderDraft(record: Record<string, unknown>): OrderDraft {
 export function toOrderResponse(order: Order): OrderResponse {
   return {
     ...toOrderSummaryResponse(order),
+    customerId: order.customerId ?? null,
     customerPhone: order.customerPhone,
     customerEmail: order.customerEmail,
     requestedDate: order.requestedDate,

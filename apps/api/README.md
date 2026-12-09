@@ -84,6 +84,7 @@ La migración `001_staff_accounts_and_sessions.sql` crea las cuentas internas y 
 La `002_orders_and_items.sql` crea los pedidos y sus líneas; la `003_order_text_constraints.sql` refuerza las reglas de texto obligatorio.
 La `004_order_confirmation_and_advances.sql` agrega la fecha confirmada y la tabla de anticipos sin copiar ni modificar la fecha solicitada de los pedidos existentes.
 La `005_quote_requests.sql` crea la tabla de solicitudes de cotización, sin modificar pedidos ni anticipos.
+La `006_customers_and_quote_drafts.sql` agrega las fichas internas y los borradores de cotización. Los pedidos anteriores conservan sus datos y quedan sin ficha hasta que el equipo los vincule.
 
 ## Alta de cuentas internas
 
@@ -150,6 +151,19 @@ Para anular, envía `voidReason` con un motivo no vacío (hasta 500 bytes UTF-8)
 | `GET /quote-requests/:id` | Sesión interna | `200` con el detalle; `404` si no existe. |
 
 Para enviar, indica `whatsapp`, `description` y `measurementPreference` (`share` o `help`). Con `share`, `bustCm`, `waistCm` y `hipCm` son independientes y opcionales. Las medidas recibidas no están verificadas y enviar la solicitud no crea un pedido.
+
+## Fichas internas y borradores
+
+Todas estas rutas exigen sesión interna.
+
+| Método y ruta | Uso |
+| --- | --- |
+| `GET /customers/by-whatsapp/:whatsapp` | Buscar por WhatsApp normalizado. |
+| `GET /customers/:id` / `PUT /customers/:id` | Consultar o actualizar nombre, WhatsApp y medidas verificadas. Para actualizar, envía la `version` que consultaste. |
+| `POST /quotes` | Guardar un borrador con `customerChoice` (`new` o ID de ficha), `customerName`, `whatsapp`, `description`, `priceCop` entero, `validUntil` y `measurementSource` (`none`, `entered` o `verified`). `requestId` y `orderId` son opcionales. |
+| `GET /quotes` / `GET /quotes/:id` | Consultar borradores y su detalle. |
+
+Para crear o vincular ficha desde un pedido nuevo, incluye `customerChoice` en `POST /orders`; el teléfono del pedido debe ser el WhatsApp de la ficha. Omitirlo conserva el flujo anterior. Las cotizaciones no modifican las fechas ni los anticipos del pedido, y copiar medidas de la ficha no las vincula dinámicamente al borrador.
 
 ## Pruebas
 

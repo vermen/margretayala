@@ -1,3 +1,5 @@
+import type { CustomerSelection } from "../../customers/domain/customer.js";
+
 export const ORDER_SOURCES = [
   "whatsapp",
   "in_person",
@@ -25,6 +27,7 @@ export interface NewOrder {
 }
 
 export interface Order extends NewOrder {
+  customerId?: string | null;
   confirmedDate: string | null;
   version: number;
   createdAt: Date;
@@ -43,7 +46,7 @@ export type OrderUpdateResult =
 
 export abstract class OrderRepository {
   /** Persiste cabecera y líneas en una sola transacción. */
-  abstract create(order: NewOrder): Promise<Order>;
+  abstract create(order: NewOrder, customer?: CustomerSelection): Promise<Order>;
 
   abstract findById(id: string): Promise<Order | null>;
 

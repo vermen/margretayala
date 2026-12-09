@@ -17,21 +17,29 @@ export function parseQuoteRequestDraft(input: unknown): QuoteRequestDraft {
     throw new QuoteRequestValidationError("Elige si quieres compartir medidas o pedir ayuda.");
   }
   const measurements: Measurements = measurementPreference === "share"
-    ? {
-        bustCm: readMeasurement(values.bustCm, "Busto"),
-        waistCm: readMeasurement(values.waistCm, "Cintura"),
-        hipCm: readMeasurement(values.hipCm, "Cadera"),
-      }
-    : { bustCm: null, waistCm: null, hipCm: null };
+    ? readMeasurements(values)
+    : emptyMeasurements();
 
   return { whatsapp, description, measurementPreference, ...measurements };
 }
 
-function readWhatsApp(value: unknown): string {
+export function readWhatsApp(value: unknown): string {
   const compact = typeof value === "string" ? value.trim().replace(/[ ().-]/g, "") : "";
   if (/^3\d{9}$/.test(compact)) return `+57${compact}`;
   if (/^\+[1-9]\d{7,14}$/.test(compact)) return compact;
   throw new QuoteRequestValidationError("Indica un WhatsApp válido. Para números de fuera de Colombia, incluye el prefijo del país.");
+}
+
+export function emptyMeasurements(): Measurements {
+  return { bustCm: null, waistCm: null, hipCm: null };
+}
+
+export function readMeasurements(values: Record<string, unknown>): Measurements {
+  return {
+    bustCm: readMeasurement(values.bustCm, "Busto"),
+    waistCm: readMeasurement(values.waistCm, "Cintura"),
+    hipCm: readMeasurement(values.hipCm, "Cadera"),
+  };
 }
 
 function readMeasurement(value: unknown, label: string): number | null {

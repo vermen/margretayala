@@ -12,6 +12,7 @@
 - La [spec 01](../../specs/01-pedidos-manuales.md) está implementada hasta el paso 8. Consultar `STATUS.md` si existe en el entorno local.
 - `/operacion` redirige al listado. El grupo `src/app/operacion/(panel)/` protege el listado, alta, detalle y edición de pedidos; las piezas reutilizables están en `src/features/orders/`.
 - `/cotizar` recibe solicitudes sin sesión; `/operacion/solicitudes` y su detalle requieren acceso interno. Mantener WhatsApp y medidas solo en el detalle protegido.
+- Las fichas de `/operacion/clientas` son internas, no cuentas públicas. Las altas o vinculaciones se confirman en el formulario de pedido o cotización. Las medidas verificadas solo se copian desde la ficha confirmada.
 - Alta y edición comparten `OrderForm`. Al editar, enviar la `version` del detalle mediante el servidor web. Ante `409`, conservar el borrador y mostrar la versión actual por separado; solo una confirmación explícita puede reemplazar lo ingresado.
 - El servidor web actúa como BFF: valida la sesión y llama a `apps/api`. El navegador no llama directamente a la API ni a Oracle. No almacenar en caché los pedidos ni incluir teléfono o correo en el listado; esos datos pertenecen al detalle protegido.
 - Verificar con datos ficticios acceso, alta, detalle, orden descendente, estados de carga/vacío/error y reintento. Para edición, abrir dos sesiones con la misma versión y comprobar que el segundo guardado no sobrescribe al primero. Revisar foco visible y navegación a 360 px sin desplazamiento horizontal.

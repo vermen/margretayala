@@ -15,6 +15,7 @@ export interface OrderSummary {
 }
 
 export interface Order extends OrderSummary {
+  customerId?: string | null;
   customerPhone: string | null;
   customerEmail: string | null;
   requestedDate: string | null;
@@ -23,6 +24,7 @@ export interface Order extends OrderSummary {
 }
 
 export interface OrderDraft {
+  customerChoice?: string;
   customerName: string;
   customerPhone: string;
   customerEmail: string;

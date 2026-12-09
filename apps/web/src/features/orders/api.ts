@@ -73,8 +73,8 @@ async function requestOrdersApi<Data>(
     if (response.ok) return { status: "ok", data: (await response.json()) as Data };
     if (response.status === 401) return { status: "unauthorized" };
     if (response.status === 404) return { status: "not-found" };
-    if (response.status === 409) return { status: "conflict" };
-    if (response.status === 400) {
+    if (response.status === 409 && !(path === "/orders" && init.method === "POST")) return { status: "conflict" };
+    if (response.status === 400 || response.status === 409) {
       const { message } = (await response.json()) as { message?: unknown };
       return {
         status: "invalid",
