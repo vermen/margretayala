@@ -10,6 +10,7 @@ export interface OrderSummary {
   id: string;
   customerName: string;
   source: keyof typeof ORDER_CHANNELS;
+  confirmedDate: string | null;
   createdAt: string;
 }
 
@@ -28,6 +29,16 @@ export interface OrderDraft {
   source: string;
   requestedDate: string;
   items: { description: string; quantity: number }[];
+}
+
+export type OrderDelivery = Pick<Order, "requestedDate" | "confirmedDate" | "version">;
+
+export interface OrderConfirmationState {
+  current: OrderDelivery;
+  lastSavedVersion: number;
+  status: "idle" | "saved" | "conflict" | "reviewed" | "error";
+  message: string | null;
+  sessionExpired?: boolean;
 }
 
 export interface OrderFormState {

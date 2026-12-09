@@ -33,9 +33,9 @@ La aplicación escucha en `http://localhost:3000`.
 | `/nosotros` | Pública | Misión, visión y valores de la marca. |
 | `/operacion/acceso` | Pública | Inicio de sesión. Si ya hay sesión, redirige a `/operacion`. |
 | `/operacion` | Protegida | Entrada al panel; redirige a `/operacion/pedidos`. |
-| `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, del más nuevo al más antiguo, sin teléfono ni correo. |
+| `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, con fecha de entrega confirmada o **Sin confirmar**, sin teléfono ni correo. |
 | `/operacion/pedidos/nuevo` | Protegida | Alta con una o más prendas; si falla el guardado, conserva lo ingresado. |
-| `/operacion/pedidos/:orderId` | Protegida | Detalle con contacto y prendas. La fecha solicitada no confirma la entrega. |
+| `/operacion/pedidos/:orderId` | Protegida | Detalle con contacto, prendas y confirmación de entrega independiente de la fecha solicitada. |
 | `/operacion/pedidos/:orderId/editar` | Protegida | Edición de cabecera y prendas. Si otra sesión guardó primero, conserva el borrador y permite consultar la versión actual. |
 
 Sin sesión válida, las rutas protegidas redirigen a `/operacion/acceso`.
@@ -71,6 +71,7 @@ npm run build
 4. Abre **Editar pedido** en dos pestañas. Guarda un cambio en la primera y luego intenta guardar otro en la segunda. La segunda debe avisar del conflicto y conservar lo ingresado.
 5. Pulsa **Cargar versión actual**. La vista previa no modifica el borrador: solo se reemplaza al pulsar **Reemplazar mi borrador con esta versión**. Aplica la corrección que necesites y guarda otra vez.
 6. Repite el recorrido a 360 px sin desplazamiento horizontal. Cierra sesión y verifica que no puedes volver al listado, al detalle ni a la edición sin iniciar sesión.
+7. Con sesión, abre el detalle en dos pestañas. Confirma una fecha en la primera y guarda otra fecha en la segunda. Pulsa **Consultar versión actual** y comprueba que se muestran ambas fechas vigentes, se conserva tu selección y solo escribe al pulsar **Guardar fecha de entrega**. Repite el conflicto preparando un retiro y verifica que se conserva hasta pulsar **Retirar confirmación**.
 
 Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Consulta la [guía de código](../../docs/explicacion-codigo.md) para ver cómo funciona cada paso.
 

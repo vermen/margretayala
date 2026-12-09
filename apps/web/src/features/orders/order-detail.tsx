@@ -12,13 +12,6 @@ export function OrderDetail({ order }: { order: Order }) {
           <DetailField label="Canal de origen">{ORDER_CHANNELS[order.source]}</DetailField>
           {order.customerPhone && <DetailField label="Teléfono">{order.customerPhone}</DetailField>}
           {order.customerEmail && <DetailField label="Correo">{order.customerEmail}</DetailField>}
-          {order.requestedDate ? (
-            <DetailField label="Fecha solicitada (no confirmada)">
-              <time dateTime={order.requestedDate}>{formatCalendarDate(order.requestedDate)}</time>
-            </DetailField>
-          ) : (
-            <DetailField label="Fecha solicitada">Sin fecha solicitada</DetailField>
-          )}
         </dl>
       </section>
       <section className={`${orderCard} grid gap-4`}>
@@ -47,9 +40,4 @@ function DetailField({ label, children }: { label: string; children: ReactNode }
       <dd className="mt-1 leading-relaxed wrap-anywhere">{children}</dd>
     </div>
   );
-}
-
-function formatCalendarDate(date: string): string {
-  const [year, month, day] = date.split("-");
-  return `${day}/${month}/${year}`;
 }

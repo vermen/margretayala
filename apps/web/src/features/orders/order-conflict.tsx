@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { loadCurrentOrderAction } from "./actions";
 import { OrderDetail } from "./order-detail";
+import { OrderDeliveryDates } from "./order-delivery-dates";
 import { orderHeading, orderNotice, secondaryButton } from "./styles";
 import type { Order } from "./types";
 
@@ -41,6 +42,7 @@ export function OrderConflict({ orderId, message, onReplace }: OrderConflictProp
         <div role="region" aria-label="Versión actual del pedido" className="grid gap-3">
           <p className="justify-self-start rounded-sm bg-white px-3 py-2 font-semibold tabular-nums">Versión actual: {current.version}</p>
           <p className="text-sm">Puedes revisar estos datos antes de decidir si reemplazas tu borrador.</p>
+          <OrderDeliveryDates dates={current} />
           <OrderDetail order={current} />
           <button type="button" className={`${secondaryButton} justify-self-start`} onClick={() => onReplace(current)}>
             Reemplazar mi borrador con esta versión

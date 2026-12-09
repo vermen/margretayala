@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useActionState, useState, type ComponentProps } from "react";
 import { OrderConflict } from "./order-conflict";
-import { orderCard, orderHeading, orderNotice, primaryButton, secondaryButton } from "./styles";
+import { orderCard, orderField, orderHeading, orderNotice, primaryButton, secondaryButton } from "./styles";
 import { ORDER_CHANNELS, type Order, type OrderFormState } from "./types";
 
-const FIELD =
-  "min-h-11 w-full min-w-0 rounded-sm border border-brand-wine/55 bg-white px-3 py-2 text-base text-brand-wine focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-wine aria-invalid:border-brand-raspberry disabled:bg-brand-cream/50";
 const INITIAL_STATE: OrderFormState = { message: null };
 
 interface Line {
@@ -93,7 +91,7 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
             value={draft.customerEmail} onChange={(event) => updateField("customerEmail", event.target.value)} />
           <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
             Canal de origen
-            <select name="source" className={FIELD} required value={draft.source}
+            <select name="source" className={orderField} required value={draft.source}
               onChange={(event) => updateField("source", event.target.value)}>
               <option value="" disabled>Selecciona un canal</option>
               {Object.entries(ORDER_CHANNELS).map(([value, label]) => (
@@ -101,7 +99,7 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
               ))}
             </select>
           </label>
-          <Field label="Fecha solicitada (no confirmada)" name="requestedDate" type="date"
+          <Field label="Fecha solicitada" name="requestedDate" type="date"
             value={draft.requestedDate} onChange={(event) => updateField("requestedDate", event.target.value)} />
         </div>
       </fieldset>
@@ -160,7 +158,7 @@ function Field({ label, error, ...props }: ComponentProps<"input"> & { label: st
     <div className="grid min-w-0 gap-1.5 text-sm">
       <label className="grid min-w-0 gap-1.5 font-semibold">
         {label}
-        <input {...props} className={`${FIELD} font-normal`} aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
+        <input {...props} className={`${orderField} font-normal`} aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
       </label>
       {error && <span id={errorId} role="alert" className="text-brand-raspberry">{error}</span>}
     </div>

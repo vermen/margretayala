@@ -22,6 +22,13 @@ export function updateOrder(id: string, draft: OrderDraft, version: number): Pro
   });
 }
 
+export function setOrderConfirmedDate(id: string, confirmedDate: string | null, version: number) {
+  return requestOrdersApi<Order>(`/orders/${encodeURIComponent(id)}/confirmed-date`, {
+    method: "PATCH",
+    body: JSON.stringify({ confirmedDate, version }),
+  });
+}
+
 export function getRecentOrders(): Promise<OrderResult<OrderSummary[]>> {
   return requestOrdersApi("/orders");
 }

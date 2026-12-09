@@ -3036,3 +3036,10 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 - [`void-order-advance.use-case.ts`](../apps/api/src/modules/orders/application/void-order-advance.use-case.ts) recorta el motivo, rechaza uno vacío y valida el límite de la columna de Oracle. El controlador toma la cuenta de la sesión, no del cuerpo enviado.
 - El repositorio escribe `voided_at`, `voided_by_staff_id` y `void_reason` en un solo `UPDATE` condicionado al pedido y al estado activo. No cambia los datos originales del pago. Un anticipo inexistente o de otro pedido devuelve `404`; uno ya anulado devuelve `409`.
 - **Verificación.** El build y las 65 pruebas pasan. Con Oracle y datos ficticios, dos anulaciones simultáneas produjeron un único cambio: el total bajó de `150 000 COP` a `100 000 COP`. El anticipo mantuvo sus datos y posición, la cuenta registrada fue la de la sesión y la auditoría se conservó tras reiniciar la API.
+
+# Spec 03, paso 5 — Confirmación de entrega en la web
+
+- [`order-confirmation.tsx`](../apps/web/src/features/orders/order-confirmation.tsx) separa las fechas publicadas del borrador. El campo empieza vacío si no existe confirmación y el retiro requiere una acción explícita.
+- [`order-confirmation-actions.ts`](../apps/web/src/features/orders/order-confirmation-actions.ts) usa el servidor web para llamar a la API con la versión consultada. Tras un `409`, **Consultar versión actual** solo lee y muestra las dos fechas actuales. El editor conserva su estado hasta que un guardado explícito tiene éxito.
+- [`recent-orders.tsx`](../apps/web/src/features/orders/recent-orders.tsx) muestra la fecha de entrega confirmada o **Sin confirmar**, sin cambiar el orden del listado ni añadir contactos o importes.
+- **Verificación.** Lint y build con Node 24. En navegador a 360 px y con API simulada se verificaron acceso, foco de teclado, etiquetas visibles, validación, confirmación y retiro. Dos pestañas demostraron que consultar tras un conflicto conserva el borrador y no escribe en la API.

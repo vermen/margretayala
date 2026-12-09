@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getOrder } from "@/features/orders/api";
+import { OrderConfirmation } from "@/features/orders/order-confirmation";
 import { OrderDetail } from "@/features/orders/order-detail";
 import { OrderFeedback, OrderLoading } from "@/features/orders/order-feedback";
 import { OrderPageHeading } from "@/features/orders/order-page-heading";
@@ -12,7 +13,7 @@ type OrderPageProps = PageProps<"/operacion/pedidos/[orderId]">;
 export default function OrderPage({ params }: OrderPageProps) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Detalle del pedido" description="Consulta los datos de la clienta y las prendas solicitadas.">
+      <OrderPageHeading title="Detalle del pedido" description="Consulta el pedido y confirma la fecha de entrega.">
         <div className="flex flex-wrap gap-2">
           <Link href="/operacion/pedidos" className={secondaryButton}>Volver a pedidos</Link>
           <Link href="/operacion/pedidos/nuevo" className={secondaryButton}>Nuevo pedido</Link>
@@ -44,6 +45,15 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
         Editar pedido
       </Link>
       <OrderDetail order={result.data} />
+      <OrderConfirmation
+        key={result.data.id}
+        orderId={result.data.id}
+        delivery={{
+          requestedDate: result.data.requestedDate,
+          confirmedDate: result.data.confirmedDate,
+          version: result.data.version,
+        }}
+      />
     </>
   );
 }
