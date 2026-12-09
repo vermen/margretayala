@@ -24,6 +24,7 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 | Variable | Valor por defecto | Uso |
 | --- | --- | --- |
 | `API_URL` | `http://localhost:3001` | URL base de la API; solo la usa el servidor de Next. |
+| `PUBLIC_WEB_URL` | — | Origen público HTTPS para crear enlaces privados. Se admite un origen local para probar la consulta sin habilitar el botón de WhatsApp. |
 
 ## Rutas
 
@@ -32,6 +33,7 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 | `/` | Pública | Portada de Margret Ayala y enlaces de contacto. |
 | `/nosotros` | Pública | Misión, visión y valores de la marca. |
 | `/cotizar` | Pública | Solicitud de cotización sin cuenta, con WhatsApp de contacto y medidas opcionales. |
+| `/c/:token` | Enlace privado, sin cuenta | Consulta de la versión publicada, sin acceso al panel. |
 | `/operacion/acceso` | Pública | Inicio de sesión. Si ya hay sesión, redirige a `/operacion`. |
 | `/operacion` | Protegida | Entrada al panel; redirige a `/operacion/pedidos`. |
 | `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, con fecha de entrega confirmada o **Sin confirmar**, sin teléfono ni correo. |
@@ -45,6 +47,8 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 | `/operacion/cotizaciones/nueva` | Protegida | Preparar un borrador, creando o vinculando una ficha con confirmación. También se puede empezar desde el detalle de una solicitud o un pedido. |
 
 Sin sesión válida, las rutas protegidas redirigen a `/operacion/acceso`.
+
+La clienta usa **Cotizar** en el menú de la portada sin iniciar sesión. **Cotizaciones** en el panel pertenece al equipo. Al publicar, el equipo puede copiar el enlace o abrir WhatsApp con el mensaje preparado y pulsar **Enviar** allí. En la vista local, usa **Ver enlace como clienta** en lugar de enviarlo a otro equipo o teléfono.
 
 ## Sesión
 

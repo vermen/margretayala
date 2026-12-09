@@ -38,7 +38,8 @@ export class OracleQuoteRepository {
 
   list() {
     return this.database.query(
-      `SELECT ${columns}
+      `SELECT ${columns},
+              (SELECT MAX(p.version) FROM quote_publications p WHERE p.quote_id = q.id) AS "publishedVersion"
          FROM quotes q JOIN customers c ON c.id = q.customer_id
         ORDER BY q.created_at DESC, q.id DESC`,
     );
@@ -48,7 +49,7 @@ export class OracleQuoteRepository {
     const [quote] = await this.database.query(
       `SELECT ${columns}, c.whatsapp AS "whatsapp", q.request_id AS "requestId", q.order_id AS "orderId",
               q.bust_cm AS "bustCm", q.waist_cm AS "waistCm", q.hip_cm AS "hipCm",
-              q.measurement_source AS "measurementSource"
+              q.measurement_source AS "measurementSource", q.version AS "revision"
          FROM quotes q JOIN customers c ON c.id = q.customer_id
         WHERE q.id = :id`,
       { id },

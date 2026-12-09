@@ -3,6 +3,7 @@ import Link from "next/link";
 const NAV_ITEMS = [
   { key: "inicio", href: "/#inicio", label: "Inicio" },
   { key: "nosotros", href: "/nosotros", label: "Nosotros" },
+  { key: "cotizar", href: "/cotizar", label: "Cotizar" },
   { key: "contacto", href: "/#contacto", label: "Contacto" },
 ] as const;
 

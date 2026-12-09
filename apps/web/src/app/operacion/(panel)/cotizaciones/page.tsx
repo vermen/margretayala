@@ -11,7 +11,7 @@ import { callStaffApi } from "@/lib/staff-api";
 export default function QuotesPage() {
   return (
     <section className={orderPage}>
-      <OrderPageHeading title="Cotizaciones" description="Consulta los borradores guardados antes de publicarlos.">
+      <OrderPageHeading title="Cotizaciones" description="Consulta los borradores y las cotizaciones publicadas.">
         <Link href="/operacion/cotizaciones/nueva" className={primaryButton}>Nueva cotización</Link>
       </OrderPageHeading>
       <Suspense fallback={<OrderLoading>Cargando cotizaciones…</OrderLoading>}><QuotesContent /></Suspense>
@@ -28,7 +28,7 @@ async function QuotesContent() {
     <ul className="grid gap-3">
       {result.data.map((quote) => (
         <li key={quote.id} className={`${orderCard} grid gap-1`}>
-          <p className="text-sm">Borrador · {quote.customerName}</p>
+          <p className="text-sm">{quote.publishedVersion ? `Publicada · v${quote.publishedVersion}` : "Borrador"} · {quote.customerName}</p>
           <Link className="line-clamp-2 wrap-anywhere font-semibold underline" href={`/operacion/cotizaciones/${quote.id}`}>{quote.description}</Link>
           <p>{quotePrice.format(quote.priceCop)} COP · Vigencia: {formatCalendarDate(quote.validUntil)}</p>
         </li>

@@ -33,6 +33,7 @@ El archivo `apps/api/.env` no se versiona. `apps/api/.env.example` documenta las
 | `ORACLE_CONNECT_STRING` | `localhost:1521/XEPDB1` | Cadena de conexión; usa `localhost:1521/FREEPDB1` si trabajas con el Compose alternativo. |
 | `SESSION_COOKIE_NAME` | `margret_session` | Nombre de la cookie HTTP-only de sesión. |
 | `SESSION_TTL_HOURS` | `12` | Vigencia de la sesión en horas. |
+| `QUOTE_LINK_SECRET` | — | Clave aleatoria persistente de al menos 32 caracteres, necesaria para habilitar los enlaces privados. No se debe compartir ni versionar; cambiarla invalida los enlaces emitidos. |
 | `NODE_ENV` | — | Con `production`, la cookie se marca `Secure`. |
 
 ## Oracle 21c existente
@@ -85,6 +86,7 @@ La `002_orders_and_items.sql` crea los pedidos y sus líneas; la `003_order_text
 La `004_order_confirmation_and_advances.sql` agrega la fecha confirmada y la tabla de anticipos sin copiar ni modificar la fecha solicitada de los pedidos existentes.
 La `005_quote_requests.sql` crea la tabla de solicitudes de cotización, sin modificar pedidos ni anticipos.
 La `006_customers_and_quote_drafts.sql` agrega las fichas internas y los borradores de cotización. Los pedidos anteriores conservan sus datos y quedan sin ficha hasta que el equipo los vincule.
+La `007_quote_publications.sql` agrega las versiones publicadas, su contenido inmutable y la marca manual de envío.
 
 ## Alta de cuentas internas
 
@@ -164,6 +166,12 @@ Todas estas rutas exigen sesión interna.
 | `GET /quotes` / `GET /quotes/:id` | Consultar borradores y su detalle. |
 
 Para crear o vincular ficha desde un pedido nuevo, incluye `customerChoice` en `POST /orders`; el teléfono del pedido debe ser el WhatsApp de la ficha. Omitirlo conserva el flujo anterior. Las cotizaciones no modifican las fechas ni los anticipos del pedido, y copiar medidas de la ficha no las vincula dinámicamente al borrador.
+
+### Publicación y consulta privada
+
+- Con sesión interna: `PUT /quotes/:id/draft` actualiza descripción, precio y vigencia usando la `revision` actual. `POST /quotes/:id/publication` recibe la `revision` para publicar; repetirlo con la misma revisión no crea otra versión. `GET /quotes/:id/publication` devuelve la última versión publicada y su estado.
+- `POST /quotes/:id/publication/:version/sent` registra únicamente que el equipo marcó el envío en WhatsApp. La API no envía mensajes ni verifica entregas.
+- Sin sesión: `GET /public/quotes/:token` solo muestra descripción, precio, vigencia y versión si el enlace firmado es válido y vigente. No incluye datos internos ni guarda respuestas en caché. No guardar tokens ni URLs privadas en logs.
 
 ## Pruebas
 

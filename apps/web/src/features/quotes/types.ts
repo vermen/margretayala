@@ -5,9 +5,11 @@ export interface QuoteSummary {
   description: string;
   priceCop: number;
   validUntil: string;
+  publishedVersion?: number | null;
 }
 
 export interface Quote extends QuoteSummary {
+  revision: number;
   whatsapp: string;
   requestId: string | null;
   orderId: string | null;
@@ -16,5 +18,19 @@ export interface Quote extends QuoteSummary {
   waistCm: number | null;
   hipCm: number | null;
 }
+
+export interface QuotePublication {
+  version: number;
+  draftVersion: number;
+  whatsapp: string;
+  validUntil: string;
+  reportedSentAt: string | null;
+  expired: boolean;
+  token: string | null;
+}
+
+export type PublicQuote =
+  | { status: "available"; version: number; description: string; priceCop: number; validUntil: string }
+  | { status: "expired" | "replaced" };
 
 export const quotePrice = new Intl.NumberFormat("es-CO");
