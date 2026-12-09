@@ -25,6 +25,10 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 | --- | --- | --- |
 | `API_URL` | `http://localhost:3001` | URL base de la API; solo la usa el servidor de Next. |
 | `PUBLIC_WEB_URL` | — | Origen público HTTPS para crear enlaces privados. Se admite un origen local para probar la consulta sin habilitar el botón de WhatsApp. |
+| `NEQUI_ACCOUNT_HOLDER`, `NEQUI_PAYMENT_KEY` | — | Titular y número o llave del Nequi del negocio. Para mostrar instrucciones hacen falta ambos. |
+| `NEQUI_QR_PATH` | — | Ruta del archivo oficial de Nequi (JPEG o PNG, hasta 4 MiB), fuera de `public/` y sin versionar. |
+
+Antes de activar Nequi, el negocio debe comprobar que titular, número o llave y QR correspondan al mismo destino. No se requieren credenciales de Nequi. Sin esta configuración se pueden seguir reportando abonos.
 
 ## Rutas
 
@@ -33,7 +37,8 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 | `/` | Pública | Portada de Margret Ayala y enlaces de contacto. |
 | `/nosotros` | Pública | Misión, visión y valores de la marca. |
 | `/cotizar` | Pública | Solicitud de cotización sin cuenta, con WhatsApp de contacto y medidas opcionales. |
-| `/c/:token` | Enlace privado, sin cuenta | Consulta de la versión publicada, sin acceso al panel. |
+| `/c/:token` | Enlace privado, sin cuenta | Consulta de la versión publicada y reporte de abono tras aceptar, si la recepción está abierta. |
+| `/c/:token/advance-reports`, `/c/:token/nequi-qr` | Enlace aceptado con recepción abierta | Carga privada al servidor web y consulta opcional del QR configurado. No sirven comprobantes enviados. |
 | `/operacion/acceso` | Pública | Inicio de sesión. Si ya hay sesión, redirige a `/operacion`. |
 | `/operacion` | Protegida | Entrada al panel; redirige a `/operacion/pedidos`. |
 | `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, con fecha de entrega confirmada o **Sin confirmar**, sin teléfono ni correo. |
@@ -86,6 +91,7 @@ npm run build
 9. Envía solicitudes ficticias desde `/cotizar` sin sesión: una pidiendo ayuda, otra sin completar medidas y otra con una sola medida. Entra al panel y comprueba que las tres aparecen en **Solicitudes**, que el WhatsApp y las medidas no se muestran en el listado y que el detalle etiqueta la medida como no verificada. Repite a 360 px.
 10. En **Cotizaciones**, guarda un borrador con un WhatsApp ficticio y confirma el alta de la ficha. Desde **Clientes**, busca ese número y guarda una medida verificada. Crea otro borrador, confirma la ficha y copia sus medidas verificadas. Edita después la medida en la ficha y comprueba que el segundo borrador conserva la copia.
 11. Publica una cotización de prueba, copia su enlace y ábrelo sin sesión. Comprueba que solo al pulsar **Aceptar cotización** aparece la confirmación. Recarga y verifica que se conserva. En el panel, abre la cotización aceptada y revisa el pedido asociado y sus fechas y anticipos.
+12. En el enlace aceptado, reporta un abono de prueba con foto o PDF. Revisa el archivo y vuelve a elegirlo para sustituirlo. Simula un fallo de red y comprueba que el reintento conserva los datos y no duplica el reporte. Repite en portátil y en Safari de iPhone y Chrome de Android en dispositivos reales; usa HTTPS para probar la copia automática de Nequi.
 
 Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Consulta la [guía de código](../../docs/explicacion-codigo.md) para ver cómo funciona cada paso.
 

@@ -12,6 +12,12 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 - Los fragmentos numerados son una fotografía del paso explicado. Para ver la versión vigente, abre el archivo del repositorio.
 - Cuando un archivo lo genera una herramienta (`package-lock.json`), se explica qué es y por qué no se edita a mano.
 
+## Spec 05 — Enlace del cliente
+
+- [`c/[token]/page.tsx`](../apps/web/src/app/c/%5Btoken%5D/page.tsx) consulta la cotización sin caché. Solo muestra **Reportar abono** tras la aceptación, mientras el pedido admite reportes. La ruta de carga del servidor web transmite el multipart a la API con un límite de tamaño; el pedido se identifica en la API a partir del enlace, no de campos del navegador.
+- [`report-advance-form.tsx`](../apps/web/src/features/advance-reports/report-advance-form.tsx) conserva el monto, la fecha, el medio y la clave de envío en la pestaña para reintentar. La evidencia se mantiene en memoria y la vista previa es local. Si se recarga la pestaña, el formulario pide seleccionar el archivo de nuevo.
+- [`nequi-settings.ts`](../apps/web/src/features/advance-reports/nequi-settings.ts) lee el titular, destino y archivo oficial opcional desde la configuración del servidor web. El QR se sirve sin caché solo tras comprobar que el enlace está aceptado y la recepción abierta. No se usa el teléfono de otros flujos como destino.
+
 ## Estado de la spec 01
 
 | Paso | Qué construye | Estado |

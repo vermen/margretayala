@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useRouter } from "next/navigation";
 import { orderNotice, primaryButton } from "@/features/orders/styles";
 import { acceptQuote } from "./acceptance-action";
 import { quoteAcceptedMessage } from "./types";
@@ -13,7 +14,12 @@ const messages = {
 };
 
 export function AcceptanceForm({ token }: { token: string }) {
-  const [state, action, pending] = useActionState(acceptQuote.bind(null, token), "idle");
+  const router = useRouter();
+  const [state, action, pending] = useActionState(async () => {
+    const result = await acceptQuote(token);
+    if (result === "accepted") router.refresh();
+    return result;
+  }, "idle");
   if (state !== "idle" && state !== "unavailable") {
     return <p className={orderNotice} role="status">{messages[state]}</p>;
   }

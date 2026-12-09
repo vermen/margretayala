@@ -1,6 +1,7 @@
 "use server";
 
 import { callApi } from "@/lib/api";
+import { publicQuoteApiPath } from "./public-quote-api";
 
 type AcceptanceState = "idle" | "accepted" | "replaced" | "expired" | "missing" | "unavailable";
 
@@ -8,7 +9,7 @@ export async function acceptQuote(token: string): Promise<AcceptanceState> {
   if (token.length !== 80) return "missing";
 
   try {
-    const response = await callApi(`/public/quotes/${encodeURIComponent(token)}/accept`, {
+    const response = await callApi(`${publicQuoteApiPath(token)}/accept`, {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },

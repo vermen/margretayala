@@ -32,8 +32,11 @@ export interface QuotePublication {
   token: string | null;
 }
 
+type PublishedQuoteTerms = { version: number; description: string; priceCop: number; validUntil: string };
+
 export type PublicQuote =
-  | { status: "available" | "accepted"; version: number; description: string; priceCop: number; validUntil: string }
+  | ({ status: "available" } & PublishedQuoteTerms)
+  | ({ status: "accepted"; advanceReportingOpen: boolean } & PublishedQuoteTerms)
   | { status: "expired" | "replaced" };
 
 export const quotePrice = new Intl.NumberFormat("es-CO");

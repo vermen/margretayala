@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { NequiInstructions } from "@/features/advance-reports/nequi-instructions";
+import { hasNequiQr, readNequiSettings } from "@/features/advance-reports/nequi-settings";
+import { ReportAdvanceForm } from "@/features/advance-reports/report-advance-form";
 import { formatCalendarDate } from "@/features/orders/calendar-date";
 import { orderCard, orderHeading, orderNotice } from "@/features/orders/styles";
 import { AcceptanceForm } from "@/features/quotes/acceptance-form";
-import { quoteAcceptedMessage, quotePrice, type PublicQuote } from "@/features/quotes/types";
-import { callApi } from "@/lib/api";
+import { readPublicQuote } from "@/features/quotes/public-quote-api";
+import { quoteAcceptedMessage, quotePrice } from "@/features/quotes/types";
 
 export const metadata: Metadata = {
   title: "Cotización privada — Margret Ayala",
@@ -38,26 +41,35 @@ async function PrivateQuote({ params }: Pick<Props, "params">) {
     return <p className={orderCard}>{quote.status === "expired" ? "Esta cotización está vencida." : "Esta versión fue reemplazada. Usa el enlace más reciente que te enviaron."}</p>;
   }
   return (
-    <article className={`${orderCard} grid min-w-0 gap-3`}>
-      <h2 className={orderHeading}>Versión {quote.version}</h2>
-      <p className="whitespace-pre-wrap wrap-anywhere">{quote.description}</p>
-      <p><strong>Precio final:</strong> {quotePrice.format(quote.priceCop)} COP</p>
-      <p><strong>Válida hasta:</strong> {formatCalendarDate(quote.validUntil)}</p>
-      {quote.status === "accepted"
-        ? <p className={orderNotice} role="status">{quoteAcceptedMessage}</p>
-        : <AcceptanceForm token={token} />}
-    </article>
+    <>
+      <article className={`${orderCard} grid min-w-0 gap-3`}>
+        <h2 className={orderHeading}>Versión {quote.version}</h2>
+        <p className="whitespace-pre-wrap wrap-anywhere">{quote.description}</p>
+        <p><strong>Precio final:</strong> {quotePrice.format(quote.priceCop)} COP</p>
+        <p><strong>Válida hasta:</strong> {formatCalendarDate(quote.validUntil)}</p>
+        {quote.status === "accepted"
+          ? <p className={orderNotice} role="status">{quoteAcceptedMessage}</p>
+          : <AcceptanceForm token={token} />}
+      </article>
+      {quote.status === "accepted" && (quote.advanceReportingOpen
+        ? <AcceptedQuotePayment token={token} />
+        : <p className={orderCard}>La recepción de comprobantes está cerrada para este pedido.</p>)}
+    </>
   );
 }
 
-async function readPublicQuote(token: string): Promise<PublicQuote | { status: "missing" | "unavailable" }> {
-  if (token.length !== 80) return { status: "missing" };
-  try {
-    const response = await callApi(`/public/quotes/${encodeURIComponent(token)}`, { cache: "no-store" });
-    if (response.status === 404) return { status: "missing" };
-    if (!response.ok) return { status: "unavailable" };
-    return (await response.json()) as PublicQuote;
-  } catch {
-    return { status: "unavailable" };
-  }
+async function AcceptedQuotePayment({ token }: { token: string }) {
+  const path = `/c/${encodeURIComponent(token)}`;
+  const settings = readNequiSettings();
+  const qrUrl = settings && await hasNequiQr(settings.qrPath) ? `${path}/nequi-qr` : null;
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+
+  return (
+    <>
+      {settings && <NequiInstructions holder={settings.holder} paymentKey={settings.paymentKey} qrUrl={qrUrl} />}
+      <ReportAdvanceForm key={path} uploadUrl={`${path}/advance-reports`} draftKey={`advance-report:${token.slice(0, 36)}`} today={today} />
+    </>
+  );
 }
