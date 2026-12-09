@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type NewOrder, type Order, type OrderSummary, OrderRepository } from "../domain/order.js";
+import {
+  type NewOrder,
+  type Order,
+  type OrderSummary,
+  type OrderUpdate,
+  type OrderUpdateResult,
+  OrderRepository,
+} from "../domain/order.js";
 import type { OrderDraft } from "../domain/order-draft.js";
 import { CreateOrderUseCase } from "./create-order.use-case.js";
 import { GetOrderUseCase } from "./get-order.use-case.js";
 import { ListRecentOrdersUseCase } from "./list-recent-orders.use-case.js";
+import { UpdateOrderUseCase } from "./update-order.use-case.js";
 
 class InMemoryOrderRepository extends OrderRepository {
   private readonly orders = new Map<string, Order>();
@@ -21,6 +29,16 @@ class InMemoryOrderRepository extends OrderRepository {
 
   async listRecent(limit: number): Promise<OrderSummary[]> {
     return [...this.orders.values()].reverse().slice(0, limit);
+  }
+
+  async update(order: OrderUpdate): Promise<OrderUpdateResult> {
+    const stored = this.orders.get(order.id);
+    if (!stored) return { status: "not-found" };
+    if (stored.version !== order.version) return { status: "conflict" };
+
+    const updated = { ...stored, ...order, version: stored.version + 1 };
+    this.orders.set(updated.id, updated);
+    return { status: "updated", order: updated };
   }
 
   count(): number {
@@ -47,11 +65,13 @@ describe("casos de uso de pedidos", () => {
   let repository: InMemoryOrderRepository;
   let createOrder: CreateOrderUseCase;
   let getOrder: GetOrderUseCase;
+  let updateOrder: UpdateOrderUseCase;
 
   beforeEach(() => {
     repository = new InMemoryOrderRepository();
     createOrder = new CreateOrderUseCase(repository);
     getOrder = new GetOrderUseCase(repository);
+    updateOrder = new UpdateOrderUseCase(repository);
   });
 
   it("crea el pedido con identificador propio y versión 1", async () => {
@@ -86,5 +106,43 @@ describe("casos de uso de pedidos", () => {
       message: "El nombre de la clienta es obligatorio.",
     });
     expect(repository.count()).toBe(0);
+  });
+
+  it("normaliza la edición y conserva el identificador y la fecha de creación", async () => {
+    const original = await createOrder.execute(buildDraft());
+    const draft = buildDraft({ customerName: "  Ana López  ", items: [{ description: " Falda ", quantity: 3 }] });
+
+    await expect(updateOrder.execute(original.id, original.version, draft)).resolves.toMatchObject({
+      status: "updated",
+      order: {
+        id: original.id,
+        createdAt: original.createdAt,
+        customerName: "Ana López",
+        version: 2,
+        items: [{ position: 1, description: "Falda", quantity: 3 }],
+      },
+    });
+  });
+
+  it("rechaza versiones inválidas y pedidos inválidos antes de escribir", async () => {
+    const update = vi.spyOn(repository, "update");
+    for (const version of [undefined, "1", 0, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      await expect(updateOrder.execute("order-id", version, buildDraft())).rejects.toMatchObject({
+        name: "OrderValidationError",
+        message: "La versión del pedido debe ser un número entero positivo.",
+      });
+    }
+    await expect(updateOrder.execute("order-id", 1, buildDraft({ items: [] }))).rejects.toMatchObject({
+      name: "OrderValidationError",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("distingue un pedido inexistente de una versión desactualizada", async () => {
+    const original = await createOrder.execute(buildDraft());
+
+    await expect(updateOrder.execute("missing-id", 1, buildDraft())).resolves.toEqual({ status: "not-found" });
+    await expect(updateOrder.execute(original.id, 2, buildDraft())).resolves.toEqual({ status: "conflict" });
+    await expect(getOrder.execute(original.id)).resolves.toEqual(original);
   });
 });

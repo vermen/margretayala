@@ -9,7 +9,7 @@
 
 ## Panel y pedidos
 
-- La [spec 01](../../specs/01-pedidos-manuales.md) está implementada hasta el paso 6. Consultar `STATUS.md` si existe en el entorno local; el paso 7 es edición con control de versión en la API y el paso 8 es su interfaz.
+- La [spec 01](../../specs/01-pedidos-manuales.md) está implementada hasta el paso 7. Consultar `STATUS.md` si existe en el entorno local. En el paso 8, el formulario enviará la `version` del detalle mediante el servidor web; ante `409`, debe conservar el borrador y permitir cargar la versión actual de forma explícita.
 - `/operacion` redirige al listado. El grupo `src/app/operacion/(panel)/` protege `/operacion/pedidos`, `/nuevo` y `/[orderId]`; las piezas reutilizables están en `src/features/orders/`.
 - El servidor web actúa como BFF: valida la sesión y llama a `apps/api`. El navegador no llama directamente a la API ni a Oracle. No almacenar en caché los pedidos ni incluir teléfono o correo en el listado; esos datos pertenecen al detalle protegido.
 - Verificar con datos ficticios acceso, alta, detalle, orden descendente, estados de carga/vacío/error y reintento. Revisar foco visible y navegación a 360 px sin desplazamiento horizontal.

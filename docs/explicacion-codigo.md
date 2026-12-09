@@ -7,7 +7,7 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 ## Cómo leer este documento
 
 - El orden de las secciones **no** es el orden de las carpetas. Es el orden de construcción: configuración, entrada, módulos, infraestructura local y verificación.
-- Los pasos 1 a 3 conservan sus fragmentos numerados. Los pasos 4 a 6 enlazan al código fuente y explican las funciones y bloques que intervienen en cada recorrido.
+- Los pasos 1 a 3 conservan sus fragmentos numerados. Los pasos 4 a 7 enlazan al código fuente y explican las funciones y bloques que intervienen en cada recorrido.
 - Los identificadores están en inglés; los textos de interfaz y los mensajes, en español.
 - Los fragmentos numerados son una fotografía del paso explicado. Para ver la versión vigente, abre el archivo del repositorio.
 - Cuando un archivo lo genera una herramienta (`package-lock.json`), se explica qué es y por qué no se edita a mano.
@@ -22,8 +22,8 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 | 4 | Registro persistente en Oracle | Implementado y verificado |
 | 5 | Alta y detalle en la web | Implementado y verificado |
 | 6 | Lista de pedidos | Implementado y verificado |
-| 7 | Edición con control de versión en la API | Siguiente |
-| 8 | Formulario de edición y resolución de conflictos | Pendiente |
+| 7 | Edición con control de versión en la API | Implementado y verificado |
+| 8 | Formulario de edición y resolución de conflictos | Siguiente |
 
 ---
 
@@ -2891,4 +2891,22 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 
 **Verificación.** Se confirmó el orden y el desempate contra Oracle, y el navegador a 360 px mostró el alta al volver a la lista. Se comprobaron la ausencia de contactos, la espera, la lista vacía, el error con reintento y el bloqueo tras cerrar sesión. La API pasó 29 pruebas y la web pasó lint y build con Node 24.
 
-**Siguiente paso.** La edición queda para el paso 7: comparar la versión enviada con la vigente y guardar cabecera y líneas juntas sin sobrescribir cambios de otra persona. La pantalla de edición llega en el paso 8.
+---
+
+# Paso 7 — Edición con control de versión en la API
+
+**Objetivo.** Corregir un pedido y sus prendas sin que un guardado desactualizado sobrescriba cambios de otra persona. La interfaz no cambia en este paso.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [`orders.controller.ts`](../apps/api/src/modules/orders/http/orders.controller.ts), `update` | `PUT /orders/:id` exige sesión y recibe los mismos campos del alta más `version`. Usa el ID de la ruta. Devuelve el pedido actualizado (`200`) o distingue datos inválidos (`400`), inexistencia (`404`) y conflicto de versión (`409`). |
+| [`update-order.use-case.ts`](../apps/api/src/modules/orders/application/update-order.use-case.ts) | Rechaza versiones que no sean enteros positivos y reutiliza la validación del alta. Solo entonces llama al puerto del repositorio. |
+| [`oracle-order.repository.ts`](../apps/api/src/modules/orders/infrastructure/oracle-order.repository.ts), `update` | El `UPDATE` compara `id` y `version` en la misma sentencia que incrementa la versión. Si no afecta la fila, consulta si existe para distinguir conflicto de inexistencia, sin tocar las prendas. |
+| El mismo repositorio, `insertItems` y `readSavedOrder` | Solo después de ganar la comparación reemplaza las prendas y relee el resultado. Cabecera, versión y prendas se confirman juntas; si una nueva prenda falla, el `rollback` conserva todo lo anterior. |
+| El mismo repositorio, `readOrder` | Lee cabecera y prendas con un solo `JOIN`: una lectura no puede combinar la cabecera anterior con las prendas posteriores a una edición concurrente. |
+
+**Por qué no consultar la versión y luego guardar sin condición.** Dos solicitudes podrían leer la misma versión antes de que alguna escribiera. Al incluir la versión en el `WHERE` del `UPDATE`, Oracle serializa las escrituras sobre esa fila: tras el primer `commit`, la segunda solicitud ya no coincide. No se requiere una migración nueva: la columna `version` existe desde el paso 4.
+
+**Verificación.** Se enviaron dos escrituras solapadas con la versión `1` desde sesiones distintas. Solo una devolvió `200`; la otra devolvió `409`. HTTP y SQL confirmaron la versión `2` con todas las prendas del ganador y el mismo ID y `createdAt`. Se forzó además un fallo en la segunda prenda de otra edición: quedaron intactos la cabecera, la versión y las prendas anteriores, y un reintento con esa misma versión funcionó. Las 32 pruebas y la compilación de la API pasaron.
+
+**Siguiente paso.** Añadir el formulario web de edición, mantener el borrador ante un `409` y ofrecer cargar la versión actual sin descartar cambios automáticamente.

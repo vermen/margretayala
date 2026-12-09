@@ -1,11 +1,13 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Get,
   NotFoundException,
   Param,
   Post,
+  Put,
   Res,
   UseGuards,
 } from "@nestjs/common";
@@ -14,11 +16,14 @@ import { SessionAuthGuard } from "../../auth/http/session-auth.guard.js";
 import { CreateOrderUseCase } from "../application/create-order.use-case.js";
 import { GetOrderUseCase } from "../application/get-order.use-case.js";
 import { ListRecentOrdersUseCase } from "../application/list-recent-orders.use-case.js";
+import { UpdateOrderUseCase } from "../application/update-order.use-case.js";
 import { OrderValidationError } from "../domain/order-draft.js";
+import type { Order } from "../domain/order.js";
 import {
   type OrderResponse,
   type OrderSummaryResponse,
   parseOrderDraft,
+  parseOrderUpdate,
   toOrderResponse,
   toOrderSummaryResponse,
 } from "./order-http.js";
@@ -30,6 +35,7 @@ export class OrdersController {
     private readonly createOrder: CreateOrderUseCase,
     private readonly getOrder: GetOrderUseCase,
     private readonly listRecentOrders: ListRecentOrdersUseCase,
+    private readonly updateOrder: UpdateOrderUseCase,
   ) {}
 
   @Post()
@@ -37,18 +43,7 @@ export class OrdersController {
     @Body() body: unknown,
     @Res({ passthrough: true }) response: Response,
   ): Promise<OrderResponse> {
-    try {
-      const order = await this.createOrder.execute(parseOrderDraft(body));
-      response.setHeader("Cache-Control", "no-store");
-
-      return toOrderResponse(order);
-    } catch (error) {
-      if (error instanceof OrderValidationError) {
-        throw new BadRequestException(error.message);
-      }
-
-      throw error;
-    }
+    return this.saveOrder(response, () => this.createOrder.execute(parseOrderDraft(body)));
   }
 
   @Get()
@@ -72,5 +67,38 @@ export class OrdersController {
     response.setHeader("Cache-Control", "no-store");
 
     return toOrderResponse(order);
+  }
+
+  @Put(":id")
+  async update(
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<OrderResponse> {
+    return this.saveOrder(response, async () => {
+      const { draft, version } = parseOrderUpdate(body);
+      const result = await this.updateOrder.execute(id, version, draft);
+
+      if (result.status === "not-found") {
+        throw new NotFoundException("Pedido no encontrado");
+      }
+      if (result.status === "conflict") {
+        throw new ConflictException("El pedido cambió mientras lo editabas. Consulta la versión actual.");
+      }
+      return result.order;
+    });
+  }
+
+  private async saveOrder(response: Response, save: () => Promise<Order>): Promise<OrderResponse> {
+    try {
+      const order = await save();
+      response.setHeader("Cache-Control", "no-store");
+      return toOrderResponse(order);
+    } catch (error) {
+      if (error instanceof OrderValidationError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
   }
 }

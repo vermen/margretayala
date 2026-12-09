@@ -3,6 +3,7 @@ import { AuthModule } from "../auth/auth.module.js";
 import { CreateOrderUseCase } from "./application/create-order.use-case.js";
 import { GetOrderUseCase } from "./application/get-order.use-case.js";
 import { ListRecentOrdersUseCase } from "./application/list-recent-orders.use-case.js";
+import { UpdateOrderUseCase } from "./application/update-order.use-case.js";
 import { OrderRepository } from "./domain/order.js";
 import { OrdersController } from "./http/orders.controller.js";
 import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.js";
@@ -26,6 +27,11 @@ import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.
       provide: ListRecentOrdersUseCase,
       inject: [OrderRepository],
       useFactory: (orders: OrderRepository) => new ListRecentOrdersUseCase(orders),
+    },
+    {
+      provide: UpdateOrderUseCase,
+      inject: [OrderRepository],
+      useFactory: (orders: OrderRepository) => new UpdateOrderUseCase(orders),
     },
   ],
 })

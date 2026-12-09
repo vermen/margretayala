@@ -6,28 +6,13 @@ import {
   type NewOrder,
   type Order,
   type OrderItem,
-  type OrderSource,
   type OrderSummary,
+  type OrderUpdate,
+  type OrderUpdateResult,
   OrderRepository,
 } from "../domain/order.js";
 
-interface OrderRow {
-  id: string;
-  customerName: string;
-  customerPhone: string | null;
-  customerEmail: string | null;
-  source: OrderSource;
-  requestedDate: string | null;
-  version: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-interface OrderItemRow {
-  position: number;
-  description: string;
-  quantity: number;
-}
+type OrderRow = Omit<Order, "items"> & OrderItem;
 
 @Injectable()
 export class OracleOrderRepository extends OrderRepository {
@@ -53,25 +38,35 @@ export class OracleOrderRepository extends OrderRepository {
         },
       );
 
-      for (const item of order.items) {
-        await connection.execute(
-          `INSERT INTO order_items (order_id, position, description, quantity)
-           VALUES (:orderId, :position, :description, :quantity)`,
-          {
-            orderId: order.id,
-            position: item.position,
-            description: item.description,
-            quantity: item.quantity,
-          },
-        );
+      await this.insertItems(connection, order);
+      return this.readSavedOrder(connection, order.id);
+    });
+  }
+
+  update(order: OrderUpdate): Promise<OrderUpdateResult> {
+    return this.database.withTransaction(async (connection) => {
+      const { id, version, customerName, customerPhone, customerEmail, source, requestedDate } = order;
+      const result = await connection.execute(
+        `UPDATE orders
+            SET customer_name = :customerName,
+                customer_phone = :customerPhone,
+                customer_email = :customerEmail,
+                source = :source,
+                requested_date = :requestedDate,
+                version = version + 1,
+                updated_at = SYSTIMESTAMP
+          WHERE id = :id AND version = :version`,
+        { id, version, customerName, customerPhone, customerEmail, source, requestedDate },
+      );
+
+      if (result.rowsAffected !== 1) {
+        const existing = await connection.execute("SELECT 1 FROM orders WHERE id = :id", { id });
+        return existing.rows?.length ? { status: "conflict" } : { status: "not-found" };
       }
 
-      const created = await this.readOrder(connection, order.id);
-      if (!created) {
-        throw new Error("El pedido guardado no se pudo leer.");
-      }
-
-      return created;
+      await connection.execute("DELETE FROM order_items WHERE order_id = :id", { id });
+      await this.insertItems(connection, order);
+      return { status: "updated", order: await this.readSavedOrder(connection, id) };
     });
   }
 
@@ -92,40 +87,56 @@ export class OracleOrderRepository extends OrderRepository {
     );
   }
 
-  private async readOrder(connection: Connection, id: string): Promise<Order | null> {
-    const orderResult = await connection.execute<OrderRow>(
-      `SELECT id AS "id",
-              customer_name AS "customerName",
-              customer_phone AS "customerPhone",
-              customer_email AS "customerEmail",
-              source AS "source",
-              requested_date AS "requestedDate",
-              version AS "version",
-              created_at AS "createdAt",
-              updated_at AS "updatedAt"
-         FROM orders
-        WHERE id = :id`,
-      { id },
-      { outFormat: oracledb.OUT_FORMAT_OBJECT },
-    );
-
-    const row = orderResult.rows?.[0];
-    if (!row) {
-      return null;
+  private async insertItems(connection: Connection, order: NewOrder): Promise<void> {
+    for (const { position, description, quantity } of order.items) {
+      await connection.execute(
+        `INSERT INTO order_items (order_id, position, description, quantity)
+         VALUES (:orderId, :position, :description, :quantity)`,
+        { orderId: order.id, position, description, quantity },
+      );
     }
+  }
 
-    const itemResult = await connection.execute<OrderItemRow>(
-      `SELECT position AS "position",
-              description AS "description",
-              quantity AS "quantity"
-         FROM order_items
-        WHERE order_id = :id
-        ORDER BY position`,
+  private async readSavedOrder(connection: Connection, id: string): Promise<Order> {
+    const order = await this.readOrder(connection, id);
+    if (!order) {
+      throw new Error("El pedido guardado no se pudo leer.");
+    }
+    return order;
+  }
+
+  private async readOrder(connection: Connection, id: string): Promise<Order | null> {
+    const result = await connection.execute<OrderRow>(
+      `SELECT o.id AS "id",
+              o.customer_name AS "customerName",
+              o.customer_phone AS "customerPhone",
+              o.customer_email AS "customerEmail",
+              o.source AS "source",
+              o.requested_date AS "requestedDate",
+              o.version AS "version",
+              o.created_at AS "createdAt",
+              o.updated_at AS "updatedAt",
+              i.position AS "position",
+              i.description AS "description",
+              i.quantity AS "quantity"
+         FROM orders o
+         JOIN order_items i ON i.order_id = o.id
+        WHERE o.id = :id
+        ORDER BY i.position`,
       { id },
       { outFormat: oracledb.OUT_FORMAT_OBJECT },
     );
 
-    const items: OrderItem[] = itemResult.rows ?? [];
-    return { ...row, items };
+    const rows = result.rows ?? [];
+    if (rows.length === 0) return null;
+
+    const { position, description, quantity, ...header } = rows[0];
+    const firstItem = { position, description, quantity };
+    const remainingItems = rows.slice(1).map(({ position, description, quantity }) => ({
+      position,
+      description,
+      quantity,
+    }));
+    return { ...header, items: [firstItem, ...remainingItems] };
   }
 }

@@ -32,6 +32,13 @@ export interface Order extends NewOrder {
 
 export type OrderSummary = Pick<Order, "id" | "customerName" | "source" | "createdAt">;
 
+export type OrderUpdate = NewOrder & Pick<Order, "version">;
+
+export type OrderUpdateResult =
+  | { status: "updated"; order: Order }
+  | { status: "not-found" }
+  | { status: "conflict" };
+
 export abstract class OrderRepository {
   /** Persiste cabecera y líneas en una sola transacción. */
   abstract create(order: NewOrder): Promise<Order>;
@@ -39,4 +46,6 @@ export abstract class OrderRepository {
   abstract findById(id: string): Promise<Order | null>;
 
   abstract listRecent(limit: number): Promise<OrderSummary[]>;
+
+  abstract update(order: OrderUpdate): Promise<OrderUpdateResult>;
 }

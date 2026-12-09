@@ -36,7 +36,7 @@ La aplicación escucha en `http://localhost:3000`.
 | `/operacion/pedidos/nuevo` | Protegida | Alta con una o más prendas; si falla el guardado, conserva lo ingresado. |
 | `/operacion/pedidos/:orderId` | Protegida | Detalle con contacto y prendas. La fecha solicitada no confirma la entrega. |
 
-Sin sesión válida, las rutas protegidas redirigen a `/operacion/acceso`. La edición todavía no está disponible.
+Sin sesión válida, las rutas protegidas redirigen a `/operacion/acceso`. La API ya admite edición con control de versión; el formulario web corresponde al paso 8.
 
 ## Sesión
 
@@ -67,4 +67,4 @@ npm run build
 3. Pulsa **Volver a pedidos**. Comprueba que el nuevo pedido aparece primero, se puede reabrir y no muestra teléfono ni correo en la lista. Si el formulario rechaza el guardado, comprueba que conserva lo ingresado.
 4. Repite el recorrido a 360 px sin desplazamiento horizontal. Cierra sesión y verifica que no puedes volver al listado o al detalle sin iniciar sesión.
 
-Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Los pasos 1 a 6 se explican en la [guía de código](../../docs/explicacion-codigo.md).
+Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Los pasos 1 a 7 se explican en la [guía de código](../../docs/explicacion-codigo.md).

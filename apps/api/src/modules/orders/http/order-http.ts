@@ -33,12 +33,23 @@ export function toOrderSummaryResponse(order: OrderSummary): OrderSummaryRespons
 }
 
 export function parseOrderDraft(body: unknown): OrderDraft {
+  return toOrderDraft(readOrderBody(body));
+}
+
+export function parseOrderUpdate(body: unknown): { draft: OrderDraft; version: unknown } {
+  const record = readOrderBody(body);
+  return { draft: toOrderDraft(record), version: record.version };
+}
+
+function readOrderBody(body: unknown): Record<string, unknown> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new BadRequestException("El cuerpo del pedido no es válido.");
   }
 
-  const record = body as Record<string, unknown>;
+  return body as Record<string, unknown>;
+}
 
+function toOrderDraft(record: Record<string, unknown>): OrderDraft {
   return {
     customerName: record.customerName,
     customerPhone: record.customerPhone,
