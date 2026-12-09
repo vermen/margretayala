@@ -3043,3 +3043,9 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 - [`order-confirmation-actions.ts`](../apps/web/src/features/orders/order-confirmation-actions.ts) usa el servidor web para llamar a la API con la versión consultada. Tras un `409`, **Consultar versión actual** solo lee y muestra las dos fechas actuales. El editor conserva su estado hasta que un guardado explícito tiene éxito.
 - [`recent-orders.tsx`](../apps/web/src/features/orders/recent-orders.tsx) muestra la fecha de entrega confirmada o **Sin confirmar**, sin cambiar el orden del listado ni añadir contactos o importes.
 - **Verificación.** Lint y build con Node 24. En navegador a 360 px y con API simulada se verificaron acceso, foco de teclado, etiquetas visibles, validación, confirmación y retiro. Dos pestañas demostraron que consultar tras un conflicto conserva el borrador y no escribe en la API.
+
+# Spec 03, paso 6 — Anticipos en el detalle web
+
+- [`order-advances.tsx`](../apps/web/src/features/orders/order-advances.tsx) consulta el historial a través del servidor web y lo muestra solo en el detalle protegido. No vuelve a calcular el total ni reordena el historial. Cuando un pago se anula, muestra motivo, identificador de la cuenta interna y fecha en hora de Bogotá.
+- [`order-advance-forms.tsx`](../apps/web/src/features/orders/order-advance-forms.tsx) separa el registro de la anulación. Si falla el guardado, la acción devuelve los valores ingresados para conservar el formulario. En caso de éxito, se actualizan el historial y el total desde la API.
+- **Verificación.** Lint y build web con Node 24; build y 65 pruebas API. En navegador a 360 px, con datos ficticios y Oracle real, se comprobó el acceso, la validación sin perder el borrador, el orden efectivo, la anulación sin borrar el registro y la persistencia tras reiniciar la API. El total pasó de `150 000 COP` a `100 000 COP`; un segundo intento de anular devolvió un conflicto sin cambiarlo.

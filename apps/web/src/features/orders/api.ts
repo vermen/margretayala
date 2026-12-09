@@ -1,8 +1,9 @@
 import { getSessionHeaders } from "@/features/auth/session";
 import { callApi } from "@/lib/api";
+import type { AdvanceDraft, OrderAdvance, OrderAdvanceHistory } from "./advance-types";
 import type { Order, OrderDraft, OrderSummary } from "./types";
 
-type OrderResult<Data> =
+export type OrderResult<Data> =
   | { status: "ok"; data: Data }
   | { status: "unauthorized" | "not-found" | "unavailable" | "conflict" }
   | { status: "invalid"; message: string };
@@ -31,6 +32,28 @@ export function setOrderConfirmedDate(id: string, confirmedDate: string | null, 
 
 export function getRecentOrders(): Promise<OrderResult<OrderSummary[]>> {
   return requestOrdersApi("/orders");
+}
+
+export function getOrderAdvances(id: string) {
+  return requestOrdersApi<OrderAdvanceHistory>(advancesPath(id));
+}
+
+export function recordOrderAdvance(id: string, advance: Omit<AdvanceDraft, "amountCop"> & { amountCop: number }) {
+  return requestOrdersApi<OrderAdvance>(advancesPath(id), {
+    method: "POST",
+    body: JSON.stringify(advance),
+  });
+}
+
+export function voidOrderAdvance(id: string, advanceId: string, voidReason: string) {
+  return requestOrdersApi<OrderAdvance>(`${advancesPath(id)}/${encodeURIComponent(advanceId)}/void`, {
+    method: "POST",
+    body: JSON.stringify({ voidReason }),
+  });
+}
+
+function advancesPath(id: string): string {
+  return `/orders/${encodeURIComponent(id)}/advances`;
 }
 
 async function requestOrdersApi<Data>(

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getOrder } from "@/features/orders/api";
+import { OrderAdvances } from "@/features/orders/order-advances";
 import { OrderConfirmation } from "@/features/orders/order-confirmation";
 import { OrderDetail } from "@/features/orders/order-detail";
 import { OrderFeedback, OrderLoading } from "@/features/orders/order-feedback";
@@ -13,7 +14,7 @@ type OrderPageProps = PageProps<"/operacion/pedidos/[orderId]">;
 export default function OrderPage({ params }: OrderPageProps) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Detalle del pedido" description="Consulta el pedido y confirma la fecha de entrega.">
+      <OrderPageHeading title="Detalle del pedido" description="Consulta el pedido, confirma la entrega y registra anticipos.">
         <div className="flex flex-wrap gap-2">
           <Link href="/operacion/pedidos" className={secondaryButton}>Volver a pedidos</Link>
           <Link href="/operacion/pedidos/nuevo" className={secondaryButton}>Nuevo pedido</Link>
@@ -54,6 +55,9 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
           version: result.data.version,
         }}
       />
+      <Suspense fallback={<OrderLoading>Cargando anticipos…</OrderLoading>}>
+        <OrderAdvances orderId={result.data.id} />
+      </Suspense>
     </>
   );
 }
