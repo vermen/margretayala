@@ -128,6 +128,15 @@ Para editar, envía el pedido completo con la `version` numérica obtenida del d
 
 Para confirmar o cambiar la entrega, envía `confirmedDate` como `YYYY-MM-DD` y la `version` actual. Solo se admiten fechas desde hoy en `America/Bogota`. Para retirar la confirmación, envía `confirmedDate: null` explícitamente. Esta ruta actualiza la misma versión que la edición general, sin modificar `requestedDate` ni las prendas.
 
+### Anticipos
+
+| Método y ruta | Respuesta |
+| --- | --- |
+| `GET /orders/:id/advances` | `200` con `{ advances, totalReceivedCop }`; `404` si el pedido no existe. |
+| `POST /orders/:id/advances` | `201` con el anticipo registrado; `400` si el cuerpo no es válido y `404` si el pedido no existe. |
+
+Para registrar, envía `amountCop` entero positivo (hasta `999999999999`), `paidDate` en formato `YYYY-MM-DD` no posterior a hoy en Bogotá y `method`: `cash`, `bank_transfer`, `digital_wallet` u `other`. No hace falta confirmar la entrega y el registro no cambia la versión del pedido. El historial va de la fecha efectiva más reciente a la más antigua, con desempate por fecha de registro e ID descendentes. El total suma solo anticipos activos y es `0` cuando no hay ninguno.
+
 ## Pruebas
 
 ```bash

@@ -19,7 +19,7 @@ import { GetOrderUseCase } from "../application/get-order.use-case.js";
 import { ListRecentOrdersUseCase } from "../application/list-recent-orders.use-case.js";
 import { SetConfirmedDateUseCase } from "../application/set-confirmed-date.use-case.js";
 import { UpdateOrderUseCase } from "../application/update-order.use-case.js";
-import { OrderValidationError } from "../domain/order-draft.js";
+import { OrderValidationError } from "../domain/order-validation-error.js";
 import type { Order, OrderUpdateResult } from "../domain/order.js";
 import {
   type OrderResponse,

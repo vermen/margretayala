@@ -3023,3 +3023,10 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 - [`oracle-order.repository.ts`](../apps/api/src/modules/orders/infrastructure/oracle-order.repository.ts) actualiza solo la confirmación, la versión y `updatedAt`. La condición `WHERE id = :id AND version = :version` evita que la confirmación y la edición general se sobrescriban.
 - `PATCH /orders/:id/confirmed-date` reutiliza la guardia de sesión y devuelve `409` cuando la versión quedó obsoleta. `confirmedDate` se devuelve en el listado y el detalle; la proyección del listado no incorpora contactos ni importes.
 - **Verificación.** Compilación y 43 pruebas aprobadas. Una prueba HTTP contra Oracle local, con datos ficticios retirados al terminar, cubrió validación, acceso sin sesión, concurrencia, consulta y retiro de la fecha sin modificar la solicitada.
+
+# Spec 03, paso 3 — Consulta y registro de anticipos en la API
+
+- [`record-order-advance.use-case.ts`](../apps/api/src/modules/orders/application/record-order-advance.use-case.ts) valida monto, medio y fecha efectiva con el mismo calendario de Bogotá que la confirmación. Genera el identificador en la API y solo guarda si el pedido existe.
+- [`oracle-order-advance.repository.ts`](../apps/api/src/modules/orders/infrastructure/oracle-order-advance.repository.ts) registra el pago en una transacción sin actualizar el pedido. La consulta distingue un pedido inexistente de un historial vacío y ordena por fecha efectiva, fecha de registro e identificador descendentes.
+- [`list-order-advances.use-case.ts`](../apps/api/src/modules/orders/application/list-order-advances.use-case.ts) suma los pagos activos sin eliminar del historial los anulados. Las rutas de anticipos requieren sesión y no incorporan importes al listado de pedidos.
+- **Verificación.** Build y 58 pruebas aprobadas. Una prueba HTTP con Oracle y datos ficticios comprobó permisos, los cuatro medios, entradas inválidas, orden por fecha efectiva, suma de `150 000 COP` y que el pedido mantuvo su versión e información.

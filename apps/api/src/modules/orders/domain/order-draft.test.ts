@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { OrderValidationError, type OrderDraft, validateOrderDraft } from "./order-draft.js";
+import { type OrderDraft, validateOrderDraft } from "./order-draft.js";
+import { OrderValidationError } from "./order-validation-error.js";
 
 function buildDraft(overrides: Partial<OrderDraft> = {}): OrderDraft {
   return {

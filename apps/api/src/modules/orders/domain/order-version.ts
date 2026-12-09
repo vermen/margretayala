@@ -1,4 +1,4 @@
-import { OrderValidationError } from "./order-draft.js";
+import { OrderValidationError } from "./order-validation-error.js";
 
 export function readOrderVersion(value: unknown): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {

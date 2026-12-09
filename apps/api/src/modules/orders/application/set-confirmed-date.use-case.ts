@@ -1,5 +1,5 @@
 import { calendarDateInBogota, isCalendarDate } from "../domain/calendar-date.js";
-import { OrderValidationError } from "../domain/order-draft.js";
+import { OrderValidationError } from "../domain/order-validation-error.js";
 import { readOrderVersion } from "../domain/order-version.js";
 import type { OrderRepository, OrderUpdateResult } from "../domain/order.js";
 

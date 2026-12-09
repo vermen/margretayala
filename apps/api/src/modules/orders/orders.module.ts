@@ -2,18 +2,24 @@ import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
 import { CreateOrderUseCase } from "./application/create-order.use-case.js";
 import { GetOrderUseCase } from "./application/get-order.use-case.js";
+import { ListOrderAdvancesUseCase } from "./application/list-order-advances.use-case.js";
 import { ListRecentOrdersUseCase } from "./application/list-recent-orders.use-case.js";
+import { RecordOrderAdvanceUseCase } from "./application/record-order-advance.use-case.js";
 import { SetConfirmedDateUseCase } from "./application/set-confirmed-date.use-case.js";
 import { UpdateOrderUseCase } from "./application/update-order.use-case.js";
+import { OrderAdvanceRepository } from "./domain/order-advance.js";
 import { OrderRepository } from "./domain/order.js";
+import { OrderAdvancesController } from "./http/order-advances.controller.js";
 import { OrdersController } from "./http/orders.controller.js";
+import { OracleOrderAdvanceRepository } from "./infrastructure/oracle-order-advance.repository.js";
 import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.js";
 
 @Module({
   imports: [AuthModule],
-  controllers: [OrdersController],
+  controllers: [OrdersController, OrderAdvancesController],
   providers: [
     { provide: OrderRepository, useClass: OracleOrderRepository },
+    { provide: OrderAdvanceRepository, useClass: OracleOrderAdvanceRepository },
     {
       provide: CreateOrderUseCase,
       inject: [OrderRepository],
@@ -38,6 +44,16 @@ import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.
       provide: SetConfirmedDateUseCase,
       inject: [OrderRepository],
       useFactory: (orders: OrderRepository) => new SetConfirmedDateUseCase(orders),
+    },
+    {
+      provide: ListOrderAdvancesUseCase,
+      inject: [OrderAdvanceRepository],
+      useFactory: (advances: OrderAdvanceRepository) => new ListOrderAdvancesUseCase(advances),
+    },
+    {
+      provide: RecordOrderAdvanceUseCase,
+      inject: [OrderAdvanceRepository],
+      useFactory: (advances: OrderAdvanceRepository) => new RecordOrderAdvanceUseCase(advances),
     },
   ],
 })

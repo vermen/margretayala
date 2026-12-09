@@ -1,4 +1,5 @@
 import { isCalendarDate } from "./calendar-date.js";
+import { OrderValidationError } from "./order-validation-error.js";
 import { ORDER_SOURCES, type OrderItem, type OrderSource } from "./order.js";
 
 export interface OrderDraft {
@@ -17,13 +18,6 @@ export interface ValidatedOrderDraft {
   source: OrderSource;
   requestedDate: string | null;
   items: OrderItem[];
-}
-
-export class OrderValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "OrderValidationError";
-  }
 }
 
 const MAX_NAME_LENGTH = 200;
