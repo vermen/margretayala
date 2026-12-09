@@ -3008,3 +3008,11 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 - `order-detail.tsx`, `order-form.tsx` y `order-conflict.tsx` comparten la presentación de datos y prendas. La ayuda de contacto queda asociada a ambos campos; el error se añade sin ocultarla. Consultar la versión actual muestra una vista previa y solo el botón de reemplazo explícito modifica el borrador.
 
 **Verificación.** Lint y build pasan con Node 24. En navegador, con una API simulada y datos ficticios, se comprobó el acceso, carga/error/reintento/vacío, validación, alta con dos prendas, listado sin datos de contacto, detalle, foco de teclado, edición en dos pestañas, recuperación del borrador, pedido no encontrado y cierre de sesión. Se revisó el desbordamiento a 360 y 1440 px y se tomaron capturas de las vistas públicas, acceso y pedidos. Esta verificación no escribe en Oracle.
+
+---
+
+# Spec 03, paso 1 — Persistencia de la confirmación y los anticipos
+
+- La [migración 004](../apps/api/migrations/004_order_confirmation_and_advances.sql) añade `orders.confirmed_date` como texto ISO sin hora. No actualiza `requested_date` ni rellena la columna nueva, así que los pedidos existentes empiezan sin confirmación.
+- `order_advances` vincula cada pago con su pedido y cada anulación con una cuenta interna. La restricción de anulación exige que la fecha, la cuenta y el motivo se guarden juntos. El total recibido no se almacena: se obtiene sumando los anticipos activos.
+- **Verificación.** `npm run migrate` compiló la API y confirmó que la migración ya estaba registrada. Una consulta de solo lectura encontró un pedido anterior con fecha solicitada, sin confirmación y con `0 COP` de anticipos activos. Pasaron las 32 pruebas de la API. La exposición de los campos en la API y el panel queda para pasos posteriores.

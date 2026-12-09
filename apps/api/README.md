@@ -82,6 +82,7 @@ npm run migrate
 
 La migración `001_staff_accounts_and_sessions.sql` crea las cuentas internas y las sesiones del panel.
 La `002_orders_and_items.sql` crea los pedidos y sus líneas; la `003_order_text_constraints.sql` refuerza las reglas de texto obligatorio.
+La `004_order_confirmation_and_advances.sql` agrega la fecha confirmada y la tabla de anticipos sin copiar ni modificar la fecha solicitada de los pedidos existentes.
 
 ## Alta de cuentas internas
 
