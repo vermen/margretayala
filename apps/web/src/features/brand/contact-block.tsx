@@ -26,7 +26,7 @@ export function ContactBlock() {
       <div className="mx-auto w-full max-w-6xl">
         <h2
           id="contacto-titulo"
-          className="max-w-xl font-display text-[clamp(2rem,5vw,3.25rem)] leading-tight text-balance"
+          className="editorial-type max-w-xl text-[clamp(2rem,5vw,3.25rem)] leading-tight text-balance"
         >
           Hablemos de tu prenda
         </h2>

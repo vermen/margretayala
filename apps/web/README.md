@@ -56,6 +56,7 @@ Referencia obligatoria: [`references/guia-visual.md`](references/guia-visual.md)
 - Bodoni Moda para titulares (`font-display`) y Montserrat para el resto (`font-sans`), cargadas con `next/font/local` desde `references/marca/03_TIPOGRAFIAS/`.
 - Paleta en `globals.css`: `brand-wine`, `brand-pink`, `brand-raspberry` y `brand-cream`.
 - Etiquetas visibles, foco marcado y errores con texto, no solo color.
+- La apertura de la portada conserva el logo y adelanta una galería editorial de prendas. Las tres fotos temporales se cargan desde sus URL públicas y se identifican como referencias de Pexels. Sus textos, encuadres y enlaces están en `src/features/brand/landing-photos.ts`. Sustituirlas por fotos propias antes de presentar la galería como portafolio de Margret.
 
 ## Verificación
 
