@@ -2961,4 +2961,22 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 
 **Por qué se cambió la variante de los SVG.** El paso 1 copió las variantes `-02`, que traen el monograma vino sobre lienzo rosa. La apertura exige el original rosa sobre vino (`-01`): se intercambiaron solo los rellenos de los tres archivos, sin redibujar el arte, y se mantuvo el `viewBox` recortado. `BrandMark` pasó de `priority` —desaprobado en Next 16— a `preload`, que conserva la precarga del imagotipo.
 
-**Verificación.** Con el build de producción a 1440 px, el imagotipo se renderiza a 544 px de ancho y el documento no tiene desplazamiento horizontal (`scrollWidth` igual a `clientWidth`). A 360 px se usa el monograma a 297 px —unos 240 px de marca visible, por encima del mínimo— y la cabecera cabe en una línea. Se comprobó que los dos destinos de contacto son los acordados y que las secciones conservan el orden del DOM para teclado. Lint y build pasan con Node 24.
+**Verificación.** Con el build de producción a 1440 px, el imagotipo se renderiza a 544 px de ancho y el documento no tiene desplazamiento horizontal (`scrollWidth` igual a `clientWidth`). A 360 px se usa el monograma a 297 px, unos 240 px de marca visible, por encima del mínimo. Se comprobó que los dos destinos de contacto son los acordados y que las secciones conservan el orden del DOM para teclado. Lint y build pasan con Node 24.
+
+---
+
+# Spec 02, paso 3 — Nosotros
+
+**Objetivo.** Publicar la página Nosotros con la misión, la visión y los cuatro valores de la página 4, enlazada desde la navegación pública.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [`nosotros/page.tsx`](../apps/web/src/app/nosotros/page.tsx) | Página estática con su propio título y descripción. Encadena presentación, misión y visión, valores y contacto; solo comparte componentes de marca. |
+| [`site-header.tsx`](../apps/web/src/features/brand/site-header.tsx) | Añade **Nosotros** y recibe `current` para marcar la sección con `aria-current="page"` y un filete, sin depender del color. En móvil la navegación baja a una segunda línea para no apretar el nombre. |
+| [`curve-divider.tsx`](../apps/web/src/features/brand/curve-divider.tsx) | Curva de la página 4 entre el bloque rosa y el vino. Es un SVG decorativo con `preserveAspectRatio="none"`: no altera el flujo ni añade desplazamiento horizontal. |
+
+**Contenido.** Misión y visión se transcriben del manual tal como están en la guía visual; los cuatro valores son los oficiales y su frase de apoyo es redacción propia del proyecto. Se presentan como texto: no hay capturas del PDF ni párrafos inventados sobre la marca.
+
+**Contraste de bloques.** Rosa para la presentación, vino para misión y visión, crema para los valores y vino otra vez en el contacto. La curva de la página 4 separa el rosa del vino; el paso de crema a contacto retoma el vino con un borde recto. Las flores decorativas quedan en los bordes, con `pointer-events-none` y opacidad baja.
+
+**Verificación.** A 1440 y 360 px no hay desplazamiento horizontal y la cabecera mantiene el nombre, la navegación y el enlace activo. Con teclado se llega a **Nosotros** desde la portada; desde la página, **Contacto** vuelve a la portada y desplaza al bloque de contacto. `npm run lint` y `npm run build` pasan con Node 24 y `/nosotros` se genera como página estática.

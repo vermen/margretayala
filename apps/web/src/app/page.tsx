@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="inicio" />
       <main className="flex flex-1 flex-col">
         <LandingHero />
         <LandingIntro />
