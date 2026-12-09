@@ -1,0 +1,51 @@
+# SPEC 04 — Solicitudes, cotizaciones y medidas
+
+> **Estado:** approved
+>
+> **Depende de:** [SPEC 01 — Registro manual de pedidos](01-pedidos-manuales.md) y [SPEC 03 — Confirmación de fecha y anticipos](03-confirmacion-fecha-anticipos.md)
+>
+> **Fecha:** 2026-12-09
+>
+> **Objetivo:** Permitir que una clienta solicite y acepte una cotización a medida sin registrarse, sin sustituir el registro manual de pedidos.
+
+## Alcance
+
+### Solicitud y preparación
+
+- La clienta deja su número de WhatsApp, describe la prenda y elige entre compartir sus medidas o pedir ayuda. Las medidas son opcionales y su ausencia no impide enviar la solicitud.
+- El equipo revisa las solicitudes y puede iniciar cotizaciones desde el panel, con o sin un pedido previo. Se conserva el flujo de pedidos manuales.
+- El equipo fija manualmente el precio a medida en COP y define la vigencia antes de publicar.
+- El equipo puede reutilizar medidas verificadas de la misma clienta. Cada cotización guarda su propia copia de las medidas que utiliza; los cambios posteriores a las medidas de referencia no alteran esa copia.
+
+### Publicación y aceptación
+
+- Al pulsar **Publicar y enviar**, el sistema publica la versión de la cotización y envía automáticamente por WhatsApp un enlace privado a esa versión.
+- Si falla el envío, el panel muestra el fallo y permite reintentar el envío de esa misma versión sin crear otra cotización.
+- La clienta abre el enlace y acepta explícitamente sin iniciar sesión. Abrir el enlace no equivale a aceptar. Una versión vencida o reemplazada no se puede aceptar.
+- Al aceptar, se crea un solo pedido si la cotización no tiene uno asociado, o se vincula la cotización al pedido existente. Repetir la aceptación, incluso con solicitudes simultáneas, no crea pedidos duplicados.
+- Aceptar una cotización no confirma la fecha de entrega ni registra anticipos.
+
+## Plan de implementación
+
+1. Incorporar la solicitud pública y su revisión en el panel, sin exigir cuenta ni medidas.
+2. Incorporar la preparación de cotizaciones desde una solicitud o desde el panel, con precio en COP, vigencia, asociación opcional a un pedido y copia de las medidas utilizadas.
+3. Incorporar la publicación por versión y el envío automático del enlace privado por WhatsApp, con estado de envío y reintento en el panel.
+4. Incorporar la aceptación sin cuenta, comprobando en el servidor que la versión sigue vigente y que no ha sido reemplazada. Guardar la aceptación y la creación o vinculación del pedido como una sola operación para evitar duplicados.
+
+## Criterios de aceptación
+
+- [ ] Una clienta sin cuenta puede enviar una solicitud con su WhatsApp y la descripción de la prenda, tanto si comparte medidas como si pide ayuda. No se bloquea el envío por falta de medidas.
+- [ ] El equipo puede revisar la solicitud, fijar el precio en COP y definir la vigencia. También puede iniciar una cotización sin solicitud pública, con o sin un pedido previo, y seguir creando pedidos manuales.
+- [ ] Al reutilizar medidas verificadas, solo se pueden usar las de la misma clienta. Actualizar las medidas de referencia no modifica la copia guardada en la cotización.
+- [ ] **Publicar y enviar** envía automáticamente por WhatsApp un enlace privado. Si el envío falla, el panel lo indica y permite reintentar sin generar otra versión.
+- [ ] El enlace permite aceptar una versión vigente sin cuenta. Abrirlo no registra una aceptación. Un intento de aceptar una versión vencida o reemplazada no modifica ningún pedido.
+- [ ] Aceptar sin un pedido previo crea exactamente uno, incluso ante reintentos o aceptaciones simultáneas. Aceptar con un pedido previo vincula la cotización a ese pedido sin crear otro.
+- [ ] La aceptación no confirma ni cambia la fecha de entrega ni registra o modifica anticipos.
+
+## Fuera de alcance
+
+- Cálculo automático del precio.
+- Cobros en línea.
+- Carrito.
+- Cuentas de clientas.
+- Envíos por correo electrónico.
