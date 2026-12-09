@@ -7,7 +7,7 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 ## Cómo leer este documento
 
 - El orden de las secciones **no** es el orden de las carpetas. Es el orden de construcción: configuración, entrada, módulos, infraestructura local y verificación.
-- Los pasos 1 a 3 conservan sus fragmentos numerados. Los pasos 4 a 7 enlazan al código fuente y explican las funciones y bloques que intervienen en cada recorrido.
+- Los pasos 1 a 3 conservan sus fragmentos numerados. Los pasos 4 a 8 enlazan al código fuente y explican las funciones y bloques que intervienen en cada recorrido.
 - Los identificadores están en inglés; los textos de interfaz y los mensajes, en español.
 - Los fragmentos numerados son una fotografía del paso explicado. Para ver la versión vigente, abre el archivo del repositorio.
 - Cuando un archivo lo genera una herramienta (`package-lock.json`), se explica qué es y por qué no se edita a mano.
@@ -23,7 +23,7 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 | 5 | Alta y detalle en la web | Implementado y verificado |
 | 6 | Lista de pedidos | Implementado y verificado |
 | 7 | Edición con control de versión en la API | Implementado y verificado |
-| 8 | Formulario de edición y resolución de conflictos | Siguiente |
+| 8 | Formulario de edición y resolución de conflictos | Implementado y verificado |
 
 ---
 
@@ -2909,4 +2909,19 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 
 **Verificación.** Se enviaron dos escrituras solapadas con la versión `1` desde sesiones distintas. Solo una devolvió `200`; la otra devolvió `409`. HTTP y SQL confirmaron la versión `2` con todas las prendas del ganador y el mismo ID y `createdAt`. Se forzó además un fallo en la segunda prenda de otra edición: quedaron intactos la cabecera, la versión y las prendas anteriores, y un reintento con esa misma versión funcionó. Las 32 pruebas y la compilación de la API pasaron.
 
-**Siguiente paso.** Añadir el formulario web de edición, mantener el borrador ante un `409` y ofrecer cargar la versión actual sin descartar cambios automáticamente.
+---
+
+# Paso 8 — Corrección de pedidos desde el panel
+
+**Objetivo.** Editar un pedido desde su detalle. Ante un conflicto, dejar que la persona compare la versión vigente con sus cambios antes de decidir qué conservar.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [Detalle del pedido](../apps/web/src/app/operacion/%28panel%29/pedidos/%5BorderId%5D/page.tsx) y [página de edición](../apps/web/src/app/operacion/%28panel%29/pedidos/%5BorderId%5D/editar/page.tsx) | El detalle enlaza a **Editar pedido**. La página protegida consulta la versión actual, rellena el formulario y vincula el ID a la Server Action. |
+| [`order-form.tsx`](../apps/web/src/features/orders/order-form.tsx) | Alta y edición comparten los mismos campos y prendas dinámicas. Al editar, el formulario envía la versión que cargó; sus campos controlados conservan el borrador si falla el guardado. |
+| [`actions.ts`](../apps/web/src/features/orders/actions.ts) y [`api.ts`](../apps/web/src/features/orders/api.ts) | La Server Action reutiliza el parseo del alta y envía `PUT /orders/:id` con la cookie y la versión. Si la API responde `409`, lo convierte en un estado de conflicto sin navegar. Si el guardado funciona, vuelve al detalle actualizado. |
+| [`order-conflict.tsx`](../apps/web/src/features/orders/order-conflict.tsx) | **Cargar versión actual** consulta Oracle a través de la API y muestra una vista previa por separado. El borrador no cambia hasta pulsar **Reemplazar mi borrador con esta versión**. En ese momento se cargan juntos los datos vigentes y su versión. |
+
+**Por qué no reenviar el borrador con la última versión automáticamente.** Hacerlo permitiría sobrescribir los cambios que provocaron el `409`. El formulario bloquea otro guardado de la versión antigua y pide una decisión explícita antes de sustituir el borrador.
+
+**Verificación.** En dos sesiones de navegador a 360 px, una edición guardó y la otra conservó sus campos y prendas al recibir el conflicto. Se comprobó que la vista previa no modificó el borrador, que solo la confirmación cargó la versión vigente y que el reintento abrió el mismo detalle actualizado. Un error de validación y un fallo real de Oracle en la segunda prenda tampoco borraron el formulario ni produjeron un guardado parcial. Tras cerrar sesión, la edición redirigió al acceso y la portada siguió pública. Lint y build pasaron con Node 24.

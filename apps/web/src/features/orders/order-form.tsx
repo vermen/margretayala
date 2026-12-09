@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState, type ComponentProps } from "react";
-import { createOrderAction } from "./actions";
+import { OrderConflict } from "./order-conflict";
 import { orderCard, primaryButton, secondaryButton } from "./styles";
-import { ORDER_CHANNELS, type OrderFormState } from "./types";
+import { ORDER_CHANNELS, type Order, type OrderFormState } from "./types";
 
 const FIELD =
   "w-full min-w-0 rounded-sm border border-brand-wine/40 bg-white px-3 py-2 text-base text-brand-wine focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-wine";
@@ -18,13 +18,26 @@ interface Line {
 
 const EMPTY_LINE = { description: "", quantity: "1" };
 
-export function OrderForm() {
-  const [state, action, pending] = useActionState(createOrderAction, INITIAL_STATE);
-  const [draft, setDraft] = useState({
-    customerName: "", customerPhone: "", customerEmail: "", source: "", requestedDate: "",
-  });
-  const [lines, setLines] = useState<Line[]>([{ id: 0, ...EMPTY_LINE }]);
-  const [nextLineId, setNextLineId] = useState(1);
+interface OrderFormProps {
+  order?: Order;
+  saveAction: (previous: OrderFormState, formData: FormData) => Promise<OrderFormState>;
+}
+
+export function OrderForm({ order, saveAction }: OrderFormProps) {
+  const [state, action, pending] = useActionState(saveAction, INITIAL_STATE);
+  const [draft, setDraft] = useState(() => readFields(order));
+  const [lines, setLines] = useState(() => readLines(order));
+  const [nextLineId, setNextLineId] = useState(lines.length);
+  const [version, setVersion] = useState(order?.version);
+  const hasConflict = version !== undefined && state.conflictedVersion === version;
+
+  function replaceDraft(current: Order) {
+    const currentLines = readLines(current);
+    setDraft(readFields(current));
+    setLines(currentLines);
+    setNextLineId(currentLines.length);
+    setVersion(current.version);
+  }
 
   function updateField(field: keyof typeof draft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -41,7 +54,16 @@ export function OrderForm() {
 
   return (
     <form action={action} className="grid gap-5">
-      {state.message && !state.field && (
+      {version !== undefined && (
+        <>
+          <input type="hidden" name="version" value={version} />
+          <p className="text-sm">Versión en edición: {version}</p>
+        </>
+      )}
+      {hasConflict && order && (
+        <OrderConflict orderId={order.id} message={state.message} onReplace={replaceDraft} />
+      )}
+      {state.message && !state.field && state.conflictedVersion === undefined && (
         <div role="alert" className="rounded-sm border-l-4 border-brand-raspberry bg-brand-pink/40 p-3 text-sm">
           <p>{state.message}</p>
           {state.sessionExpired && (
@@ -109,11 +131,26 @@ export function OrderForm() {
         </button>
       </fieldset>
 
-      <button type="submit" disabled={pending} className={`${primaryButton} sm:justify-self-start`}>
-        {pending ? "Guardando…" : "Guardar pedido"}
+      <button type="submit" disabled={pending || hasConflict} className={`${primaryButton} sm:justify-self-start`}>
+        {pending ? "Guardando…" : order ? "Guardar cambios" : "Guardar pedido"}
       </button>
     </form>
   );
+}
+
+function readFields(order?: Order) {
+  return {
+    customerName: order?.customerName ?? "",
+    customerPhone: order?.customerPhone ?? "",
+    customerEmail: order?.customerEmail ?? "",
+    source: order?.source ?? "",
+    requestedDate: order?.requestedDate ?? "",
+  };
+}
+
+function readLines(order?: Order): Line[] {
+  if (!order) return [{ id: 0, ...EMPTY_LINE }];
+  return order.items.map(({ description, quantity }, id) => ({ id, description, quantity: String(quantity) }));
 }
 
 function Field({ label, error, ...props }: ComponentProps<"input"> & { label: string; error?: string | null }) {

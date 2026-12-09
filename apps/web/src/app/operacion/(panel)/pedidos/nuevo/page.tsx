@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { createOrderAction } from "@/features/orders/actions";
 import { OrderForm } from "@/features/orders/order-form";
 import { secondaryButton } from "@/features/orders/styles";
 
@@ -12,7 +13,7 @@ export default function NewOrderPage() {
         <h1 className="font-display text-3xl">Nuevo pedido</h1>
         <p className="text-sm">Registra los datos de la clienta y las prendas solicitadas.</p>
       </header>
-      <OrderForm />
+      <OrderForm saveAction={createOrderAction} />
     </section>
   );
 }

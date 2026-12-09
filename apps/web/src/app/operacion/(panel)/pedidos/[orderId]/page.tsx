@@ -30,5 +30,15 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
   if (result.status !== "ok") {
     return <p role="alert" className={orderCard}>No se pudo consultar el pedido. Recarga la página para intentarlo de nuevo.</p>;
   }
-  return <OrderDetail order={result.data} />;
+  return (
+    <>
+      <Link
+        href={`/operacion/pedidos/${encodeURIComponent(result.data.id)}/editar`}
+        className={`${primaryButton} justify-self-start`}
+      >
+        Editar pedido
+      </Link>
+      <OrderDetail order={result.data} />
+    </>
+  );
 }

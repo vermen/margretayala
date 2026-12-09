@@ -35,8 +35,9 @@ La aplicación escucha en `http://localhost:3000`.
 | `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, del más nuevo al más antiguo, sin teléfono ni correo. |
 | `/operacion/pedidos/nuevo` | Protegida | Alta con una o más prendas; si falla el guardado, conserva lo ingresado. |
 | `/operacion/pedidos/:orderId` | Protegida | Detalle con contacto y prendas. La fecha solicitada no confirma la entrega. |
+| `/operacion/pedidos/:orderId/editar` | Protegida | Edición de cabecera y prendas. Si otra sesión guardó primero, conserva el borrador y permite consultar la versión actual. |
 
-Sin sesión válida, las rutas protegidas redirigen a `/operacion/acceso`. La API ya admite edición con control de versión; el formulario web corresponde al paso 8.
+Sin sesión válida, las rutas protegidas redirigen a `/operacion/acceso`.
 
 ## Sesión
 
@@ -65,6 +66,8 @@ npm run build
 1. Levanta la [API](../api/README.md) y abre [el panel](http://localhost:3000/operacion/pedidos). Sin sesión debe ir al acceso; inicia sesión con una cuenta interna de prueba.
 2. Pulsa **Nuevo pedido**, elige WhatsApp y registra dos prendas con datos ficticios. Al guardar debe abrirse el detalle.
 3. Pulsa **Volver a pedidos**. Comprueba que el nuevo pedido aparece primero, se puede reabrir y no muestra teléfono ni correo en la lista. Si el formulario rechaza el guardado, comprueba que conserva lo ingresado.
-4. Repite el recorrido a 360 px sin desplazamiento horizontal. Cierra sesión y verifica que no puedes volver al listado o al detalle sin iniciar sesión.
+4. Abre **Editar pedido** en dos pestañas. Guarda un cambio en la primera y luego intenta guardar otro en la segunda. La segunda debe avisar del conflicto y conservar lo ingresado.
+5. Pulsa **Cargar versión actual**. La vista previa no modifica el borrador: solo se reemplaza al pulsar **Reemplazar mi borrador con esta versión**. Aplica la corrección que necesites y guarda otra vez.
+6. Repite el recorrido a 360 px sin desplazamiento horizontal. Cierra sesión y verifica que no puedes volver al listado, al detalle ni a la edición sin iniciar sesión.
 
-Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Los pasos 1 a 7 se explican en la [guía de código](../../docs/explicacion-codigo.md).
+Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Consulta la [guía de código](../../docs/explicacion-codigo.md) para ver cómo funciona cada paso.

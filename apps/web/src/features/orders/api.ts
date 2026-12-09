@@ -4,7 +4,7 @@ import type { Order, OrderDraft, OrderSummary } from "./types";
 
 type OrderResult<Data> =
   | { status: "ok"; data: Data }
-  | { status: "unauthorized" | "not-found" | "unavailable" }
+  | { status: "unauthorized" | "not-found" | "unavailable" | "conflict" }
   | { status: "invalid"; message: string };
 
 export function createOrder(draft: OrderDraft): Promise<OrderResult<Order>> {
@@ -13,6 +13,13 @@ export function createOrder(draft: OrderDraft): Promise<OrderResult<Order>> {
 
 export function getOrder(id: string): Promise<OrderResult<Order>> {
   return requestOrdersApi(`/orders/${encodeURIComponent(id)}`);
+}
+
+export function updateOrder(id: string, draft: OrderDraft, version: number): Promise<OrderResult<Order>> {
+  return requestOrdersApi(`/orders/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify({ ...draft, version }),
+  });
 }
 
 export function getRecentOrders(): Promise<OrderResult<OrderSummary[]>> {
@@ -36,6 +43,7 @@ async function requestOrdersApi<Data>(
     if (response.ok) return { status: "ok", data: (await response.json()) as Data };
     if (response.status === 401) return { status: "unauthorized" };
     if (response.status === 404) return { status: "not-found" };
+    if (response.status === 409) return { status: "conflict" };
     if (response.status === 400) {
       const { message } = (await response.json()) as { message?: unknown };
       return {

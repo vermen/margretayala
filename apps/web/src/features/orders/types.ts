@@ -17,6 +17,7 @@ export interface Order extends OrderSummary {
   customerPhone: string | null;
   customerEmail: string | null;
   requestedDate: string | null;
+  version: number;
   items: { position: number; description: string; quantity: number }[];
 }
 
@@ -33,4 +34,5 @@ export interface OrderFormState {
   message: string | null;
   field?: "customerName" | "customerPhone" | `description-${number}`;
   sessionExpired?: boolean;
+  conflictedVersion?: number;
 }

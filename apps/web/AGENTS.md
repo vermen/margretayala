@@ -9,10 +9,11 @@
 
 ## Panel y pedidos
 
-- La [spec 01](../../specs/01-pedidos-manuales.md) está implementada hasta el paso 7. Consultar `STATUS.md` si existe en el entorno local. En el paso 8, el formulario enviará la `version` del detalle mediante el servidor web; ante `409`, debe conservar el borrador y permitir cargar la versión actual de forma explícita.
-- `/operacion` redirige al listado. El grupo `src/app/operacion/(panel)/` protege `/operacion/pedidos`, `/nuevo` y `/[orderId]`; las piezas reutilizables están en `src/features/orders/`.
+- La [spec 01](../../specs/01-pedidos-manuales.md) está implementada hasta el paso 8. Consultar `STATUS.md` si existe en el entorno local.
+- `/operacion` redirige al listado. El grupo `src/app/operacion/(panel)/` protege el listado, alta, detalle y edición de pedidos; las piezas reutilizables están en `src/features/orders/`.
+- Alta y edición comparten `OrderForm`. Al editar, enviar la `version` del detalle mediante el servidor web. Ante `409`, conservar el borrador y mostrar la versión actual por separado; solo una confirmación explícita puede reemplazar lo ingresado.
 - El servidor web actúa como BFF: valida la sesión y llama a `apps/api`. El navegador no llama directamente a la API ni a Oracle. No almacenar en caché los pedidos ni incluir teléfono o correo en el listado; esos datos pertenecen al detalle protegido.
-- Verificar con datos ficticios acceso, alta, detalle, orden descendente, estados de carga/vacío/error y reintento. Revisar foco visible y navegación a 360 px sin desplazamiento horizontal.
+- Verificar con datos ficticios acceso, alta, detalle, orden descendente, estados de carga/vacío/error y reintento. Para edición, abrir dos sesiones con la misma versión y comprobar que el segundo guardado no sobrescribe al primero. Revisar foco visible y navegación a 360 px sin desplazamiento horizontal.
 - Al cerrar cada paso, actualizar `STATUS.md` y [`docs/explicacion-codigo.md`](../../docs/explicacion-codigo.md); ajustar los README y este archivo si cambian rutas, arranque o decisiones.
 
 ## Decisiones para las próximas specs
