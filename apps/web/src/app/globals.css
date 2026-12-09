@@ -28,10 +28,13 @@ body {
   font-family: var(--font-montserrat), system-ui, sans-serif;
 }
 
-/* Foco de teclado visible por defecto: hereda el color del texto de cada zona. */
-:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
+/* Foco de teclado visible por defecto: hereda el color del texto de cada zona.
+   En la capa base para que las utilidades focus-visible de cada componente puedan ajustarlo. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
 }
 
 ::selection {

@@ -2980,3 +2980,20 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 **Contraste de bloques.** Rosa para la presentación, vino para misión y visión, crema para los valores y vino otra vez en el contacto. La curva de la página 4 separa el rosa del vino; el paso de crema a contacto retoma el vino con un borde recto. Las flores decorativas quedan en los bordes, con `pointer-events-none` y opacidad baja.
 
 **Verificación.** A 1440 y 360 px no hay desplazamiento horizontal y la cabecera mantiene el nombre, la navegación y el enlace activo. Con teclado se llega a **Nosotros** desde la portada; desde la página, **Contacto** vuelve a la portada y desplaza al bloque de contacto. `npm run lint` y `npm run build` pasan con Node 24 y `/nosotros` se genera como página estática.
+
+---
+
+# Spec 02, paso 4 — Acceso y navegación del panel
+
+**Objetivo.** Dar al acceso y a la cabecera protegida la misma identidad del sitio público sin tocar las guardas, los mensajes ni el contrato de sesión de la spec 01. El panel sigue siendo sobrio: la marca acompaña, no compite con los datos.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [`operacion/acceso/page.tsx`](../apps/web/src/app/operacion/acceso/page.tsx) | Divide la pantalla en dos zonas: vino con el nombre, el lema y la vuelta al sitio; crema con el formulario. Conserva la redirección a `/operacion` cuando ya hay sesión y no usa adornos detrás de campos. |
+| [`login-form.tsx`](../apps/web/src/features/auth/login-form.tsx) | Mantiene `useActionState` y los mensajes; añade etiquetas persistentes, error con `role="alert"`, `aria-invalid` y `aria-describedby`, correo sin autocorrección y un estado pendiente claro en el botón. |
+| [`(panel)/layout.tsx`](../apps/web/src/app/operacion/(panel)/layout.tsx) | Cabecera fija con el nombre como texto (el logotipo no cabe con su área de seguridad), etiqueta **Panel**, navegación con `aria-current="page"` y filete, correo truncado, cierre de sesión y contenedor compartido de 5xl. En móvil el cierre baja a una segunda línea alineada a la derecha. |
+| [`globals.css`](../apps/web/src/app/globals.css) | El foco por defecto pasa a `@layer base` para que las utilidades `focus-visible:outline-*` de cada control puedan fijar un color con contraste. Antes, la regla sin capa imponía `currentColor` y el botón vino dejaba un contorno blanco sobre crema. |
+
+**Qué no cambia.** Las Server Actions, la cookie HTTP-only, la validación contra la API, las rutas de pedidos y el cierre de sesión revocan igual que antes. No se añaden patrones, fotos ni controles sin destino.
+
+**Verificación.** Con un correo inexistente, el formulario conserva el correo y muestra «Correo o contraseña incorrectos.» junto a los campos marcados como inválidos. Con una cuenta ficticia se inicia sesión, se abre `/operacion/pedidos`, se comprueba la cabecera y se cierra sesión; después, `/operacion/pedidos` vuelve a redirigir al acceso. A 1440 y 360 px `scrollWidth` coincide con `clientWidth` y el correo se oculta solo en móvil. Recorriendo con Tab, enlaces, campos y botones muestran un contorno de 2 px; el botón vino usa vino para el foco. Lint y build pasan con Node 24.

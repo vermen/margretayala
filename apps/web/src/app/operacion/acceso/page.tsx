@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/features/auth/login-form";
 import { getSessionAccount } from "@/features/auth/session";
@@ -11,20 +12,56 @@ export default async function AccessPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-brand-cream px-4 py-12">
-      <section className="w-full max-w-sm">
-        <header className="mb-8 text-center">
-          <p className="font-display text-3xl leading-tight text-brand-wine">Margret Ayala</p>
-          <h1 className="mt-3 text-sm font-medium uppercase tracking-[0.18em] text-brand-raspberry">
+    <main className="flex flex-1 flex-col md:grid md:grid-cols-2">
+      <section className="flex flex-col justify-between gap-10 bg-brand-wine px-6 py-10 text-brand-cream sm:px-10 md:py-16">
+        <Link
+          href="/"
+          className="font-display text-2xl leading-none focus-visible:outline-brand-pink"
+        >
+          Margret Ayala
+        </Link>
+
+        <div className="max-w-md">
+          <p className="text-xs font-semibold tracking-[0.22em] text-brand-pink uppercase">
+            Panel operativo
+          </p>
+          <p className="mt-5 font-display text-[clamp(2.25rem,4vw,3.5rem)] leading-[0.95] text-balance">
+            Viste la mujer que eres
+          </p>
+          <p className="mt-5 text-sm leading-relaxed text-brand-cream/80">
+            Pedidos, clientas y confección en un mismo lugar, con la atención de siempre.
+          </p>
+        </div>
+
+        <Link
+          href="/"
+          className="inline-flex w-fit items-center gap-2 border-b border-brand-cream/40 pb-1 text-xs font-semibold tracking-[0.16em] uppercase hover:border-brand-pink focus-visible:outline-brand-pink"
+        >
+          <span aria-hidden="true">←</span> Volver al sitio
+        </Link>
+      </section>
+
+      <section
+        aria-labelledby="acceso-titulo"
+        className="flex items-center justify-center bg-brand-cream px-4 py-12 sm:px-8 md:py-16"
+      >
+        <div className="w-full max-w-sm">
+          <p className="text-xs font-semibold tracking-[0.22em] text-brand-raspberry uppercase">
+            Cuenta interna
+          </p>
+          <h1
+            id="acceso-titulo"
+            className="mt-3 font-display text-4xl leading-tight text-brand-wine"
+          >
             Acceso al panel
           </h1>
-        </header>
-
-        <div className="rounded-sm border border-brand-wine/15 bg-white p-6 shadow-sm">
-          <p className="mb-6 text-sm text-brand-wine/80">
+          <p className="mt-3 text-sm leading-relaxed text-brand-wine/80">
             Entra con la cuenta interna asignada al equipo.
           </p>
-          <LoginForm />
+
+          <div className="mt-8 border-t-2 border-brand-wine bg-white p-6 shadow-sm sm:p-8">
+            <LoginForm />
+          </div>
         </div>
       </section>
     </main>
