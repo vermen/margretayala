@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useActionState, useState, type ComponentProps } from "react";
 import { OrderConflict } from "./order-conflict";
-import { orderCard, primaryButton, secondaryButton } from "./styles";
+import { orderCard, orderHeading, orderNotice, primaryButton, secondaryButton } from "./styles";
 import { ORDER_CHANNELS, type Order, type OrderFormState } from "./types";
 
 const FIELD =
-  "w-full min-w-0 rounded-sm border border-brand-wine/40 bg-white px-3 py-2 text-base text-brand-wine focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-wine";
+  "min-h-11 w-full min-w-0 rounded-sm border border-brand-wine/55 bg-white px-3 py-2 text-base text-brand-wine focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-wine aria-invalid:border-brand-raspberry disabled:bg-brand-cream/50";
 const INITIAL_STATE: OrderFormState = { message: null };
 
 interface Line {
@@ -57,14 +57,14 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
       {version !== undefined && (
         <>
           <input type="hidden" name="version" value={version} />
-          <p className="text-sm">Versión en edición: {version}</p>
+          <p className="justify-self-start rounded-sm bg-white px-3 py-2 text-sm font-semibold tabular-nums">Versión en edición: {version}</p>
         </>
       )}
       {hasConflict && order && (
         <OrderConflict orderId={order.id} message={state.message} onReplace={replaceDraft} />
       )}
       {state.message && !state.field && state.conflictedVersion === undefined && (
-        <div role="alert" className="rounded-sm border-l-4 border-brand-raspberry bg-brand-pink/40 p-3 text-sm">
+        <div role="alert" className={`${orderNotice} grid gap-2`}>
           <p>{state.message}</p>
           {state.sessionExpired && (
             <Link
@@ -80,18 +80,18 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
       )}
 
       <fieldset disabled={pending} aria-labelledby="order-data" className={`${orderCard} grid min-w-0 gap-4`}>
-        <h2 id="order-data" className="font-display text-2xl">Datos del pedido</h2>
+        <h2 id="order-data" className={orderHeading}>Datos del pedido</h2>
         <Field label="Nombre de la clienta" name="customerName" required maxLength={200}
           value={draft.customerName} onChange={(event) => updateField("customerName", event.target.value)}
           error={state.field === "customerName" ? state.message : null} />
-        <p className="text-sm">Indica al menos un teléfono o un correo de contacto.</p>
+        <p id="contact-hint" className="text-sm leading-relaxed text-brand-wine/85">Indica al menos un teléfono o un correo de contacto.</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Teléfono" name="customerPhone" type="tel" maxLength={50}
+          <Field label="Teléfono" name="customerPhone" type="tel" maxLength={50} aria-describedby="contact-hint"
             value={draft.customerPhone} onChange={(event) => updateField("customerPhone", event.target.value)}
             error={state.field === "customerPhone" ? state.message : null} />
-          <Field label="Correo" name="customerEmail" type="email" maxLength={320}
+          <Field label="Correo" name="customerEmail" type="email" maxLength={320} aria-describedby="contact-hint"
             value={draft.customerEmail} onChange={(event) => updateField("customerEmail", event.target.value)} />
-          <label className="grid min-w-0 gap-1 text-sm font-medium">
+          <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
             Canal de origen
             <select name="source" className={FIELD} required value={draft.source}
               onChange={(event) => updateField("source", event.target.value)}>
@@ -107,11 +107,11 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
       </fieldset>
 
       <fieldset disabled={pending} aria-labelledby="order-items" className={`${orderCard} grid min-w-0 gap-4`}>
-        <h2 id="order-items" className="font-display text-2xl">Prendas</h2>
+        <h2 id="order-items" className={orderHeading}>Prendas</h2>
         {lines.map((line, index) => (
-          <fieldset key={line.id} className="grid min-w-0 gap-3 rounded-sm border border-brand-wine/20 p-3">
-            <legend className="px-1 text-sm font-semibold">Línea {index + 1}</legend>
-            <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
+          <fieldset key={line.id} className="grid min-w-0 gap-3 rounded-sm border border-brand-wine/20 bg-brand-cream/30 p-3 sm:p-4">
+            <legend className="rounded-sm bg-brand-pink/35 px-2 py-1 text-xs font-semibold">Línea {index + 1}</legend>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
               <Field label="Descripción" name="description" required maxLength={500}
                 value={line.description} onChange={(event) => updateLine(line.id, "description", event.target.value)}
                 error={state.field === `description-${index}` ? state.message : null} />
@@ -155,11 +155,12 @@ function readLines(order?: Order): Line[] {
 
 function Field({ label, error, ...props }: ComponentProps<"input"> & { label: string; error?: string | null }) {
   const errorId = error ? `${props.name}-error` : undefined;
+  const describedBy = [props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="grid min-w-0 gap-1 text-sm font-medium">
-      <label className="grid min-w-0 gap-1">
+    <div className="grid min-w-0 gap-1.5 text-sm">
+      <label className="grid min-w-0 gap-1.5 font-semibold">
         {label}
-        <input {...props} className={FIELD} aria-invalid={error ? true : undefined} aria-describedby={errorId} />
+        <input {...props} className={`${FIELD} font-normal`} aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
       </label>
       {error && <span id={errorId} role="alert" className="text-brand-raspberry">{error}</span>}
     </div>

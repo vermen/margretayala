@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderLabel } from "./styles";
 import { ORDER_CHANNELS, type OrderSummary } from "./types";
 
 const registeredAt = new Intl.DateTimeFormat("es-CO", {
@@ -6,26 +7,35 @@ const registeredAt = new Intl.DateTimeFormat("es-CO", {
   timeStyle: "short",
   timeZone: "America/Bogota",
 });
+const columns = "sm:grid-cols-[minmax(0,1fr)_7rem_12rem] sm:items-center sm:gap-4";
 
 export function RecentOrders({ orders }: { orders: OrderSummary[] }) {
   return (
-    <ul aria-label="Pedidos recientes" className="divide-y divide-brand-wine/15 rounded-sm border border-brand-wine/15 bg-white">
-      {orders.map((order) => (
-        <li key={order.id}>
-          <Link
-            href={`/operacion/pedidos/${encodeURIComponent(order.id)}`}
-            className="grid gap-1 px-4 py-3 hover:bg-brand-pink/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-wine sm:grid-cols-[minmax(0,1fr)_8rem_14rem] sm:items-center sm:gap-4"
-          >
-            <span className="font-semibold wrap-anywhere underline underline-offset-2">
-              {order.customerName}
-            </span>
-            <span className="text-sm">{ORDER_CHANNELS[order.source]}</span>
-            <time dateTime={order.createdAt} className="text-sm tabular-nums sm:text-right">
-              {registeredAt.format(new Date(order.createdAt))}
-            </time>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="rounded-sm border border-brand-wine/20 bg-white">
+      <div aria-hidden="true" className={`${columns} ${orderLabel} hidden rounded-t-sm bg-brand-pink/35 px-4 py-3 sm:grid`}>
+        <span>Clienta</span>
+        <span>Canal</span>
+        <span className="text-right">Registro</span>
+      </div>
+      <ul aria-label="Pedidos recientes" className="divide-y divide-brand-wine/15">
+        {orders.map((order) => (
+          <li key={order.id}>
+            <Link
+              href={`/operacion/pedidos/${encodeURIComponent(order.id)}`}
+              className={`${columns} grid gap-1 px-4 py-4 transition-colors hover:bg-brand-pink/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-wine`}
+            >
+              <span className="font-semibold wrap-anywhere underline underline-offset-4">
+                {order.customerName}
+              </span>
+              <span className="text-sm"><span className="sr-only">Canal: </span>{ORDER_CHANNELS[order.source]}</span>
+              <span className="text-sm tabular-nums sm:text-right">
+                <span className="sr-only">Registro: </span>
+                <time dateTime={order.createdAt}>{registeredAt.format(new Date(order.createdAt))}</time>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

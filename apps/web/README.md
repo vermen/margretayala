@@ -29,7 +29,8 @@ La aplicación escucha en `http://localhost:3000`.
 
 | Ruta | Acceso | Contenido |
 | --- | --- | --- |
-| `/` | Pública | Portada del scaffold, sin cambios. |
+| `/` | Pública | Portada de Margret Ayala y enlaces de contacto. |
+| `/nosotros` | Pública | Misión, visión y valores de la marca. |
 | `/operacion/acceso` | Pública | Inicio de sesión. Si ya hay sesión, redirige a `/operacion`. |
 | `/operacion` | Protegida | Entrada al panel; redirige a `/operacion/pedidos`. |
 | `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, del más nuevo al más antiguo, sin teléfono ni correo. |
@@ -71,3 +72,5 @@ npm run build
 6. Repite el recorrido a 360 px sin desplazamiento horizontal. Cierra sesión y verifica que no puedes volver al listado, al detalle ni a la edición sin iniciar sesión.
 
 Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Consulta la [guía de código](../../docs/explicacion-codigo.md) para ver cómo funciona cada paso.
+
+Para verificar la web en modo producción, detén `npm run start` antes de volver a ejecutar `npm run build`. Luego inicia el servidor de nuevo y recarga la pestaña: si queda abierto con el build anterior, puede pedir archivos JavaScript o CSS que ya fueron reemplazados.

@@ -2,20 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getRecentOrders } from "@/features/orders/api";
+import { OrderFeedback, OrderLoading } from "@/features/orders/order-feedback";
+import { OrderPageHeading } from "@/features/orders/order-page-heading";
 import { RecentOrders } from "@/features/orders/recent-orders";
-import { orderCard, primaryButton, secondaryButton } from "@/features/orders/styles";
+import { orderPage, primaryButton, secondaryButton } from "@/features/orders/styles";
 
 export default function OrdersPage() {
   return (
-    <section className="grid gap-5 text-brand-wine">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl">Pedidos</h1>
-          <p className="mt-1 text-sm">Pedidos recientes, del más nuevo al más antiguo.</p>
-        </div>
+    <section className={orderPage}>
+      <OrderPageHeading title="Pedidos" description="Del registro más reciente al más antiguo.">
         <Link href="/operacion/pedidos/nuevo" className={primaryButton}>Nuevo pedido</Link>
-      </header>
-      <Suspense fallback={<p role="status" className={orderCard}>Cargando pedidos…</p>}>
+      </OrderPageHeading>
+      <Suspense fallback={<OrderLoading>Cargando pedidos…</OrderLoading>}>
         <OrdersContent />
       </Suspense>
     </section>
@@ -27,16 +25,20 @@ async function OrdersContent() {
   if (result.status === "unauthorized") redirect("/operacion/acceso");
   if (result.status !== "ok") {
     return (
-      <div className={`${orderCard} grid gap-3`}>
-        <p role="alert">No se pudieron cargar los pedidos.</p>
+      <OrderFeedback error title="No se pudieron cargar los pedidos" description="Vuelve a intentar para consultar el listado.">
         <form action="/operacion/pedidos">
           <button type="submit" className={secondaryButton}>Volver a intentar</button>
         </form>
-      </div>
+      </OrderFeedback>
     );
   }
   if (result.data.length === 0) {
-    return <p className={orderCard}>Aún no hay pedidos registrados.</p>;
+    return (
+      <OrderFeedback
+        title="Aún no hay pedidos registrados"
+        description="Usa «Nuevo pedido» para registrar los datos de la clienta y las prendas solicitadas."
+      />
+    );
   }
   return <RecentOrders orders={result.data} />;
 }

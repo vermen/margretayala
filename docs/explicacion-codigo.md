@@ -2997,3 +2997,14 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 **Qué no cambia.** Las Server Actions, la cookie HTTP-only, la validación contra la API, las rutas de pedidos y el cierre de sesión revocan igual que antes. No se añaden patrones, fotos ni controles sin destino.
 
 **Verificación.** Con un correo inexistente, el formulario conserva el correo y muestra «Correo o contraseña incorrectos.» junto a los campos marcados como inválidos. Con una cuenta ficticia se inicia sesión, se abre `/operacion/pedidos`, se comprueba la cabecera y se cierra sesión; después, `/operacion/pedidos` vuelve a redirigir al acceso. A 1440 y 360 px `scrollWidth` coincide con `clientWidth` y el correo se oculta solo en móvil. Recorriendo con Tab, enlaces, campos y botones muestran un contorno de 2 px; el botón vino usa vino para el foco. Lint y build pasan con Node 24.
+
+---
+
+# Spec 02, paso 5 — Vistas de pedidos
+
+- `order-page-heading.tsx` y `styles.ts` comparten la jerarquía, las superficies y los controles entre listado, alta, detalle, edición y pedido no encontrado.
+- `recent-orders.tsx` conserva una fila enlazable por pedido. En escritorio alinea clienta, canal y registro bajo una cabecera; en móvil los apila. El listado sigue sin incluir teléfono ni correo.
+- `order-feedback.tsx` distingue carga, vacío y error con texto. El listado conserva el reintento y el indicador de carga solo gira si no se solicita movimiento reducido.
+- `order-detail.tsx`, `order-form.tsx` y `order-conflict.tsx` comparten la presentación de datos y prendas. La ayuda de contacto queda asociada a ambos campos; el error se añade sin ocultarla. Consultar la versión actual muestra una vista previa y solo el botón de reemplazo explícito modifica el borrador.
+
+**Verificación.** Lint y build pasan con Node 24. En navegador, con una API simulada y datos ficticios, se comprobó el acceso, carga/error/reintento/vacío, validación, alta con dos prendas, listado sin datos de contacto, detalle, foco de teclado, edición en dos pestañas, recuperación del borrador, pedido no encontrado y cierre de sesión. Se revisó el desbordamiento a 360 y 1440 px y se tomaron capturas de las vistas públicas, acceso y pedidos. Esta verificación no escribe en Oracle.
