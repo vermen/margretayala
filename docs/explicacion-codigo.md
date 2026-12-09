@@ -2925,3 +2925,21 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 **Por qué no reenviar el borrador con la última versión automáticamente.** Hacerlo permitiría sobrescribir los cambios que provocaron el `409`. El formulario bloquea otro guardado de la versión antigua y pide una decisión explícita antes de sustituir el borrador.
 
 **Verificación.** En dos sesiones de navegador a 360 px, una edición guardó y la otra conservó sus campos y prendas al recibir el conflicto. Se comprobó que la vista previa no modificó el borrador, que solo la confirmación cargó la versión vigente y que el reintento abrió el mismo detalle actualizado. Un error de validación y un fallo real de Oracle en la segunda prenda tampoco borraron el formulario ni produjeron un guardado parcial. Tras cerrar sesión, la edición redirigió al acceso y la portada siguió pública. Lint y build pasaron con Node 24.
+
+---
+
+# Spec 02, paso 1 — Base de marca
+
+**Objetivo.** Dejar disponibles los recursos oficiales de la marca y las reglas visuales compartidas antes de componer la portada.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [`public/brand/`](../apps/web/public/brand/) | Copias de los SVG oficiales en variante rosa sobre vino. Solo se recortó el `viewBox` al área visible: el arte, los colores y las proporciones no cambian. Así el lienzo de 1000 × 1000 no obliga a mostrar una marca diminuta. |
+| [`brand-mark.tsx`](../apps/web/src/features/brand/brand-mark.tsx) | Centraliza las tres variantes y sus dimensiones. Conserva el texto alternativo de la marca y carga con prioridad el imagotipo de la portada. |
+| [`ornaments.tsx`](../apps/web/src/features/brand/ornaments.tsx) | Flor de trazo fino dibujada para el sitio, con `currentColor` para heredar el color de cada sección. La decisión evita inventar fotografías y mantiene el motivo de la página 12 como línea. |
+| [`globals.css`](../apps/web/src/app/globals.css) | Añade foco visible por defecto, selección con rosa y vino, y desplazamiento suave que se desactiva con `prefers-reduced-motion`. La paleta y las fuentes ya estaban definidas. |
+| [`global-error.tsx`](../apps/web/src/app/global-error.tsx) | Página de error de toda la aplicación con la identidad de la marca. Next no aplica los estilos globales a este documento, así que usa estilos en línea. |
+
+**Tamaños.** El recorte deja el imagotipo en 744 × 612 y la marca visible ocupa el 83,8 % del ancho: a 560 px de render la marca mide unos 469 px, por encima del mínimo de 413 × 316. El monograma recortado mide 624 × 527 y su marca el 80,8 %: a 312 px de ancho (360 px menos márgenes) la marca queda en unos 252 px, sobre el mínimo de 236 × 190. Por eso la portada usa el imagotipo en escritorio y el monograma en móvil; en cabeceras estrechas se usa el nombre como texto.
+
+**Verificación.** `npm run lint` y `npm run build` pasan con Node 24. El build debe ejecutarse desde la ruta canónica en mayúsculas (`.../OpenCode/.../PROJECTS/...`): desde la variante en minúsculas, Turbopack carga dos copias de React y falla el prerender con `Cannot read properties of null (reading 'useContext')`.
