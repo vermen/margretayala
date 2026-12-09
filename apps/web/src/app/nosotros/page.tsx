@@ -52,7 +52,7 @@ export default function AboutPage() {
             <p className="text-xs font-semibold tracking-[0.22em] uppercase">Nosotros</p>
             <h1
               id="nosotros-titulo"
-              className="mt-6 max-w-3xl font-display text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.95] text-balance"
+              className="editorial-type mt-6 max-w-3xl text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.95] text-balance"
             >
               Elegancia que se adapta a ti
             </h1>
@@ -90,7 +90,7 @@ export default function AboutPage() {
               <p className="text-xs font-semibold tracking-[0.22em] text-brand-pink uppercase">
                 Misión
               </p>
-              <p className="mt-5 font-display text-2xl leading-snug text-balance sm:text-3xl">
+              <p className="editorial-type mt-5 text-2xl leading-snug text-balance sm:text-3xl">
                 {MISSION}
               </p>
             </div>
@@ -99,7 +99,7 @@ export default function AboutPage() {
               <p className="text-xs font-semibold tracking-[0.22em] text-brand-pink uppercase">
                 Visión
               </p>
-              <p className="mt-5 font-display text-2xl leading-snug text-balance sm:text-3xl">
+              <p className="editorial-type mt-5 text-2xl leading-snug text-balance sm:text-3xl">
                 {VISION}
               </p>
             </div>
@@ -115,7 +115,7 @@ export default function AboutPage() {
           <div className="relative mx-auto w-full max-w-6xl">
             <h2
               id="valores"
-              className="font-display text-[clamp(2rem,4vw,3rem)] leading-tight"
+              className="editorial-type text-[clamp(2rem,4vw,3rem)] leading-tight"
             >
               Nuestros valores
             </h2>
@@ -123,7 +123,7 @@ export default function AboutPage() {
             <ul className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2">
               {VALUES.map(({ title, description }) => (
                 <li key={title} className="border-t border-brand-wine/20 pt-5">
-                  <h3 className="font-display text-2xl">{title}</h3>
+                  <h3 className="editorial-type text-2xl">{title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-brand-wine/80">{description}</p>
                 </li>
               ))}

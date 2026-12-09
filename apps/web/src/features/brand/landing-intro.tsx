@@ -16,7 +16,7 @@ export function LandingIntro() {
           <p className="text-xs font-semibold tracking-[0.22em] uppercase">Confección a medida</p>
           <h1
             id="lema"
-            className="mt-6 font-display text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.92] text-balance"
+            className="editorial-type mt-6 text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.92] text-balance"
           >
             Viste la mujer que eres
           </h1>

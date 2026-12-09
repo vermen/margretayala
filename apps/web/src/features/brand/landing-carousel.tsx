@@ -101,7 +101,7 @@ export function LandingCarousel() {
             aria-hidden={index + 1 !== activeIndex}
             inert={index + 1 !== activeIndex}
           >
-            <p className="font-display text-3xl leading-tight sm:text-5xl">{photo.title}</p>
+            <p className="editorial-type text-3xl leading-tight sm:text-5xl">{photo.title}</p>
             <a href={photo.source} className="mt-1 inline-block text-xs font-semibold underline underline-offset-4 focus-visible:outline-brand-cream">
               Foto de referencia · Pexels
             </a>

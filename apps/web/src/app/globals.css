@@ -37,6 +37,14 @@ body {
   }
 }
 
+@layer components {
+  .editorial-type {
+    font-family: var(--font-bodoni), Georgia, serif;
+    /* Un tamaño óptico menor conserva los trazos finos sobre las fotos. */
+    font-variation-settings: "opsz" 14, "wght" 500;
+  }
+}
+
 ::selection {
   background: var(--color-brand-pink);
   color: var(--color-brand-wine);
