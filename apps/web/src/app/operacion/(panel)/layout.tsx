@@ -25,7 +25,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/operacion"
             </Link>
             <nav aria-label="Panel">
               <Link
-                href="/operacion"
+                href="/operacion/pedidos"
                 aria-current="page"
                 className="border-b-2 border-brand-wine pb-0.5 text-sm font-semibold text-brand-wine"
               >

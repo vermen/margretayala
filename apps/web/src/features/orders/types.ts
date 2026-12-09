@@ -6,12 +6,16 @@ export const ORDER_CHANNELS = {
   other: "Otro",
 } as const;
 
-export interface Order {
+export interface OrderSummary {
   id: string;
   customerName: string;
+  source: keyof typeof ORDER_CHANNELS;
+  createdAt: string;
+}
+
+export interface Order extends OrderSummary {
   customerPhone: string | null;
   customerEmail: string | null;
-  source: keyof typeof ORDER_CHANNELS;
   requestedDate: string | null;
   items: { position: number; description: string; quantity: number }[];
 }

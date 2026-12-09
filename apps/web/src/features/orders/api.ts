@@ -1,21 +1,28 @@
 import { getSessionHeaders } from "@/features/auth/session";
 import { callApi } from "@/lib/api";
-import type { Order, OrderDraft } from "./types";
+import type { Order, OrderDraft, OrderSummary } from "./types";
 
-type OrderResult =
-  | { status: "ok"; order: Order }
+type OrderResult<Data> =
+  | { status: "ok"; data: Data }
   | { status: "unauthorized" | "not-found" | "unavailable" }
   | { status: "invalid"; message: string };
 
-export function createOrder(draft: OrderDraft): Promise<OrderResult> {
-  return requestOrder("/orders", { method: "POST", body: JSON.stringify(draft) });
+export function createOrder(draft: OrderDraft): Promise<OrderResult<Order>> {
+  return requestOrdersApi("/orders", { method: "POST", body: JSON.stringify(draft) });
 }
 
-export function getOrder(id: string): Promise<OrderResult> {
-  return requestOrder(`/orders/${encodeURIComponent(id)}`);
+export function getOrder(id: string): Promise<OrderResult<Order>> {
+  return requestOrdersApi(`/orders/${encodeURIComponent(id)}`);
 }
 
-async function requestOrder(path: string, init: RequestInit = {}): Promise<OrderResult> {
+export function getRecentOrders(): Promise<OrderResult<OrderSummary[]>> {
+  return requestOrdersApi("/orders");
+}
+
+async function requestOrdersApi<Data>(
+  path: string,
+  init: RequestInit = {},
+): Promise<OrderResult<Data>> {
   const headers = await getSessionHeaders();
   if (!headers) return { status: "unauthorized" };
 
@@ -26,7 +33,7 @@ async function requestOrder(path: string, init: RequestInit = {}): Promise<Order
       headers: init.body ? { ...headers, "Content-Type": "application/json" } : headers,
     });
 
-    if (response.ok) return { status: "ok", order: (await response.json()) as Order };
+    if (response.ok) return { status: "ok", data: (await response.json()) as Data };
     if (response.status === 401) return { status: "unauthorized" };
     if (response.status === 404) return { status: "not-found" };
     if (response.status === 400) {

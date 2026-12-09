@@ -11,7 +11,7 @@ export default function OrderPage({ params }: OrderPageProps) {
   return (
     <section className="mx-auto grid max-w-2xl gap-5 text-brand-wine">
       <header className="flex flex-wrap gap-3">
-        <Link href="/operacion" className={secondaryButton}>Volver al panel</Link>
+        <Link href="/operacion/pedidos" className={secondaryButton}>Volver a pedidos</Link>
         <Link href="/operacion/pedidos/nuevo" className={primaryButton}>Nuevo pedido</Link>
       </header>
       <h1 className="font-display text-3xl">Detalle del pedido</h1>
@@ -30,5 +30,5 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
   if (result.status !== "ok") {
     return <p role="alert" className={orderCard}>No se pudo consultar el pedido. Recarga la página para intentarlo de nuevo.</p>;
   }
-  return <OrderDetail order={result.order} />;
+  return <OrderDetail order={result.data} />;
 }

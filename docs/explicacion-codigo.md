@@ -2,14 +2,14 @@
 
 Versión de lectura del proyecto real. La spec es el contrato; este documento es la traducción a código.
 
-La spec de pedidos manuales define **qué** se construye y **por qué**. Este documento explica **cómo está escrito**: cada archivo, en el orden en que se construye un software, con el código completo numerado y una lectura por rangos.
+La spec de pedidos manuales define **qué** se construye y **por qué**. Este documento explica **cómo está escrito**, en el orden en que se implementó.
 
 ## Cómo leer este documento
 
 - El orden de las secciones **no** es el orden de las carpetas. Es el orden de construcción: configuración, entrada, módulos, infraestructura local y verificación.
-- Cada archivo trae tres cosas: **propósito**, **código completo numerado** y una tabla de **lectura línea por línea**.
+- Los pasos 1 a 3 conservan sus fragmentos numerados. Los pasos 4 a 6 enlazan al código fuente y explican las funciones y bloques que intervienen en cada recorrido.
 - Los identificadores están en inglés; los textos de interfaz y los mensajes, en español.
-- Las líneas se numeran desde 1 y coinciden con el archivo real. Si editas el archivo, los números pueden moverse: guíate por el código mostrado.
+- Los fragmentos numerados son una fotografía del paso explicado. Para ver la versión vigente, abre el archivo del repositorio.
 - Cuando un archivo lo genera una herramienta (`package-lock.json`), se explica qué es y por qué no se edita a mano.
 
 ## Estado de la spec 01
@@ -18,11 +18,12 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 | --- | --- | --- |
 | 1 | Base ejecutable: API, salud, Compose y entorno | Implementado |
 | 2 | Cuentas y sesiones | Implementado |
-| 3 | Acceso web y protección del panel | **Este documento** |
-| 4 | Registro persistente en Oracle | Pendiente |
-| 5 | Alta y detalle en la web | Pendiente |
-| 6 | Lista de pedidos | Pendiente |
-| 7 | Edición con control de versión | Pendiente |
+| 3 | Acceso web y protección del panel | Implementado y verificado |
+| 4 | Registro persistente en Oracle | Implementado y verificado |
+| 5 | Alta y detalle en la web | Implementado y verificado |
+| 6 | Lista de pedidos | Implementado y verificado |
+| 7 | Edición con control de versión en la API | Siguiente |
+| 8 | Formulario de edición y resolución de conflictos | Pendiente |
 
 ---
 
@@ -388,7 +389,7 @@ El README del paso 1 solo cubría arranque, salud y el Oracle de Compose. El pas
 | --- | --- |
 | Requisitos y puesta en marcha | Node, Oracle accesible, `npm ci`, `.env`, migraciones y arranque. |
 | Variables de entorno | `PORT`, `WEB_ORIGIN`, credenciales de Oracle, cookie y vigencia de sesión. |
-| Oracle 21c existente | Conexión a la VM por `localhost:1521`, servicio `XEPDB1` y alta del usuario de aplicación. |
+| Oracle 21c existente | Instalación nativa de Windows: `localhost:1521`, servicio `XEPDB1` y esquema `MARGRET`. No requiere VM ni Docker. |
 | Oracle local con Docker | Alternativa reproducible cuando no hay base disponible. |
 | Migraciones | `npm run migrate` y la tabla `schema_migrations`. |
 | Alta de cuentas internas | `npm run create-staff`, contraseña mínima y revocación por `is_active`. |
@@ -568,7 +569,7 @@ infrastructure/ adaptadores: cómo se cumple (scrypt, SHA-256, Oracle)
 | 1–5 | Forma de la configuración: usuario, contraseña y cadena de conexión. |
 | 7–13 | Carga `.env` con la API nativa de Node. Si no existe, no es un error: las variables pueden venir del sistema o del contenedor. |
 | 15–23 | Lee las credenciales y valida antes de intentar conectar. El mensaje le dice a quien despliega exactamente qué copiar. |
-| 25–29 | Devuelve la configuración. `ORACLE_CONNECT_STRING` es opcional y apunta a tu base local por defecto. |
+| 25–29 | Devuelve la configuración. La versión vigente usa `localhost:1521/XEPDB1` si no se indica `ORACLE_CONNECT_STRING`; el fragmento muestra el valor del paso 2. |
 
 **Por qué no hay un módulo de configuración de Nest.** El proyecto evita dependencias extra: dos funciones puras resuelven el caso y también las usan los scripts de consola, que corren fuera de Nest.
 
@@ -2811,8 +2812,8 @@ El paso se comprobó con la web en `http://localhost:3000` (`npm run dev`), la A
 
 | Pieza | Para qué sirve después |
 | --- | --- |
-| `getSessionAccount()` | Cada página o acción de pedidos comprueba la cuenta sin repetir la llamada a la API. |
-| `callApi()` | Punto único para `POST /orders`, `GET /orders` y las demás rutas del paso 4. |
+| `getSessionAccount()` | El layout del panel valida la cuenta; la API protege las rutas de pedidos incluso si se invocan directamente. |
+| `callApi()` | Punto común para `POST /orders` y `GET /orders/:id` (paso 4), y `GET /orders` (paso 6) desde el servidor web. |
 | Layout de `(panel)` | Las rutas `/operacion/pedidos/...` heredan la guarda sin escribirla de nuevo. |
 | Grupo de rutas `(panel)` | Separa acceso público y panel protegido bajo el mismo prefijo. |
 | `LoginState` y el patrón de acciones | Los formularios de pedidos pueden devolver errores y conservar lo ingresado. |
@@ -2827,3 +2828,67 @@ El paso se comprobó con la web en `http://localhost:3000` (`npm run dev`), la A
 - No hay pruebas automatizadas de la web: la verificación de este paso es manual; el recorrido E2E completo llega en el paso 8.
 - No hay token CSRF explícito ni límite de intentos: la cookie es `SameSite=Lax`, las Server Actions validan el origen y el panel es interno.
 - No hay refresco silencioso de la sesión: cuando vence, la siguiente validación devuelve `null` y redirige al acceso.
+
+---
+
+# Paso 4 — Registro persistente en Oracle
+
+**Objetivo.** Crear un pedido y leerlo por identificador, con acceso reservado al equipo. En este paso todavía no hay pantallas ni edición.
+
+## 4.1. Tablas y restricciones
+
+| Archivo | Qué hace y por qué |
+| --- | --- |
+| [`002_orders_and_items.sql`](../apps/api/migrations/002_orders_and_items.sql) | `orders` guarda la cabecera: contacto, canal, fecha solicitada y versión inicial `1`. `order_items` guarda las prendas; la clave `(order_id, position)` conserva el orden de captura y la clave foránea las vincula al pedido. |
+| [`003_order_text_constraints.sql`](../apps/api/migrations/003_order_text_constraints.sql) | Sustituye los `CHECK` que comparaban con `''` por `TRIM(...) IS NOT NULL`. En Oracle una cadena vacía se trata como `NULL`: la comparación anterior no rechazaba espacios. Se añade una migración porque `002` ya estaba aplicada y el ejecutor no vuelve a ejecutarla. |
+
+`requested_date` se guarda como texto `YYYY-MM-DD` o `NULL`. La API valida que sea un día real del calendario; el `CHECK` comprueba el formato. No se convierte en un instante, así que una zona horaria distinta no cambia el día solicitado.
+
+## 4.2. Del cuerpo HTTP a Oracle
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [`orders.controller.ts`](../apps/api/src/modules/orders/http/orders.controller.ts) y [`order-http.ts`](../apps/api/src/modules/orders/http/order-http.ts) | La guarda exige sesión; el adaptador lee el cuerpo y traduce los errores de validación a `400`. El alta devuelve `201`; el detalle, `200` o `404` si el ID no existe. |
+| [`order-draft.ts`](../apps/api/src/modules/orders/domain/order-draft.ts) | Normaliza espacios y contactos vacíos. Exige nombre, al menos un contacto, canal y una prenda; valida fechas, descripciones y cantidades enteras positivas sin depender del formulario. |
+| [`create-order.use-case.ts`](../apps/api/src/modules/orders/application/create-order.use-case.ts) y [`get-order.use-case.ts`](../apps/api/src/modules/orders/application/get-order.use-case.ts) | El primero valida, genera el UUID y delega el guardado. El segundo busca por ID. Ambos dependen del puerto [`OrderRepository`](../apps/api/src/modules/orders/domain/order.ts), no de Nest ni de Oracle. [`orders.module.ts`](../apps/api/src/modules/orders/orders.module.ts) une los casos de uso y el adaptador. |
+| [`oracle-order.repository.ts`](../apps/api/src/modules/orders/infrastructure/oracle-order.repository.ts), `create` y `readOrder` | Inserta cabecera y líneas con parámetros, relee el pedido en la misma conexión y devuelve las prendas por posición. `findById` reutiliza la misma lectura. |
+| [`oracle-database.ts`](../apps/api/src/infrastructure/database/oracle-database.ts), `withConnection` y `withTransaction` | Obtiene una conexión del pool, ejecuta el trabajo y hace `commit` solo si todo sale bien. Ante un fallo, intenta `rollback` y devuelve el error original; la conexión se libera en `finally`. |
+
+**Por qué no usar `execute` para cada inserción.** Ese método confirma cada operación por separado. Si falla la segunda prenda, la cabecera y la primera ya estarían guardadas. Con una transacción se guardan todas o ninguna.
+
+**Verificación.** En Oracle 21c XE se comprobó que los cuerpos inválidos no agregan filas, un fallo forzado en la segunda línea no deja un pedido parcial y el detalle conserva los mismos datos tras reiniciar la API.
+
+---
+
+# Paso 5 — Alta y detalle en la web
+
+**Objetivo.** Registrar un pedido desde el panel y abrir su detalle al guardarlo. Si falla el guardado, conservar el borrador.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [Página `pedidos/nuevo`](../apps/web/src/app/operacion/%28panel%29/pedidos/nuevo/page.tsx) y [`order-form.tsx`](../apps/web/src/features/orders/order-form.tsx) | Muestra el formulario protegido con los cinco canales y líneas que se pueden añadir o quitar. Los campos se mantienen en estado local; por eso un error del servidor no borra lo escrito. |
+| [`actions.ts`](../apps/web/src/features/orders/actions.ts), `createOrderAction` | Lee los campos y las prendas desde el formulario. Devuelve mensajes de error en lugar de navegar si falla la API; redirige al detalle únicamente si el alta se guardó. |
+| [`api.ts`](../apps/web/src/features/orders/api.ts) y [`session.ts`](../apps/web/src/features/auth/session.ts) | El servidor web toma la cookie y la reenvía a la API sin exponer el token a JavaScript del navegador. Los pedidos se solicitan con `no-store` y la API también exige una sesión válida. |
+| [Página `pedidos/[orderId]`](../apps/web/src/app/operacion/%28panel%29/pedidos/%5BorderId%5D/page.tsx) y [`order-detail.tsx`](../apps/web/src/features/orders/order-detail.tsx) | El servidor busca por ID y distingue pedido inexistente, sesión inválida y fallo de consulta. El detalle muestra las prendas en orden y distingue «Sin fecha solicitada» de «Fecha solicitada (no confirmada)» sin reinterpretar el día como una hora. |
+
+La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al panel: titulares en Bodoni Moda, texto operativo en Montserrat, acciones en vino y superficies claras. No reproduce un diseño fijo del manual.
+
+**Verificación.** En navegador se creó un pedido ficticio de WhatsApp con dos prendas y se abrió el mismo detalle tras recargar. También se probó la captura a 360 px, el foco con teclado y que un fallo real de Oracle conserva los datos del formulario.
+
+---
+
+# Paso 6 — Lista de pedidos recientes
+
+**Objetivo.** Mostrar los pedidos más recientes primero, permitir abrir su detalle y no exponer contactos en el listado.
+
+| Archivo o bloque | Qué hace y por qué |
+| --- | --- |
+| [`list-recent-orders.use-case.ts`](../apps/api/src/modules/orders/application/list-recent-orders.use-case.ts) | Fija el máximo en 50 y delega la consulta al repositorio. |
+| [`oracle-order.repository.ts`](../apps/api/src/modules/orders/infrastructure/oracle-order.repository.ts), `listRecent` | Selecciona solo `id`, nombre, canal y fecha de registro. Ordena por `created_at DESC, id DESC`: el ID resuelve empates de forma estable. |
+| [`orders.controller.ts`](../apps/api/src/modules/orders/http/orders.controller.ts), `list`, y [`order-http.ts`](../apps/api/src/modules/orders/http/order-http.ts), `toOrderSummaryResponse` | `GET /orders` requiere sesión, responde con `no-store` y construye el resumen campo por campo. Teléfono y correo no se consultan ni se serializan para esta ruta. |
+| [Página `pedidos`](../apps/web/src/app/operacion/%28panel%29/pedidos/page.tsx) | Muestra **Nuevo pedido**, una espera con `Suspense`, un aviso cuando no hay pedidos o un error con reintento. `/operacion` redirige a esta lista. |
+| [`recent-orders.tsx`](../apps/web/src/features/orders/recent-orders.tsx) | Cada fila enlaza al detalle por ID. Muestra nombre, canal y fecha de registro en hora de Colombia. El contacto solo se consulta al abrir el detalle. |
+
+**Verificación.** Se confirmó el orden y el desempate contra Oracle, y el navegador a 360 px mostró el alta al volver a la lista. Se comprobaron la ausencia de contactos, la espera, la lista vacía, el error con reintento y el bloqueo tras cerrar sesión. La API pasó 29 pruebas y la web pasó lint y build con Node 24.
+
+**Siguiente paso.** La edición queda para el paso 7: comparar la versión enviada con la vigente y guardar cabecera y líneas juntas sin sobrescribir cambios de otra persona. La pantalla de edición llega en el paso 8.

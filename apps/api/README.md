@@ -30,7 +30,7 @@ El archivo `apps/api/.env` no se versiona. `apps/api/.env.example` documenta las
 | `WEB_ORIGIN` | `http://localhost:3000` | Origen permitido por CORS; la cookie viaja con credenciales. |
 | `ORACLE_APP_USER` | — | Usuario de aplicación; debe coincidir con `ORACLE_APP_USER` del `.env` raíz. |
 | `ORACLE_APP_PASSWORD` | — | Contraseña del usuario; debe coincidir con `ORACLE_APP_PASSWORD`. |
-| `ORACLE_CONNECT_STRING` | `localhost:1521/FREEPDB1` | Cadena de conexión; ajústala a tu base (`localhost:1521/XEPDB1` en Oracle 21c XE). |
+| `ORACLE_CONNECT_STRING` | `localhost:1521/XEPDB1` | Cadena de conexión; usa `localhost:1521/FREEPDB1` si trabajas con el Compose alternativo. |
 | `SESSION_COOKIE_NAME` | `margret_session` | Nombre de la cookie HTTP-only de sesión. |
 | `SESSION_TTL_HOURS` | `12` | Vigencia de la sesión en horas. |
 | `NODE_ENV` | — | Con `production`, la cookie se marca `Secure`. |
@@ -116,9 +116,10 @@ El navegador nunca recibe el identificador de sesión en el cuerpo ni en JavaScr
 | Método y ruta | Respuesta |
 | --- | --- |
 | `POST /orders` | `201` con el pedido creado; `400` si el cuerpo no es válido. |
+| `GET /orders` | `200` con hasta 50 pedidos, del más reciente al más antiguo. Solo incluye `id`, `customerName`, `source` y `createdAt`. |
 | `GET /orders/:id` | `200` con el pedido y sus líneas en orden; `404` si no existe. |
 
-Ambas rutas requieren una cookie de sesión válida (`401` sin ella). Para crear un pedido, envía `customerName`, al menos uno de `customerPhone` o `customerEmail`, `source` y un arreglo `items` con `description` y `quantity` por línea. `requestedDate` es opcional; se valida como fecha de calendario y se guarda como texto `YYYY-MM-DD` para que no cambie según la zona horaria. La API asigna el identificador y guarda cabecera y líneas en una sola transacción.
+Todas las rutas requieren una cookie de sesión válida (`401` sin ella) y las respuestas exitosas de pedidos usan `Cache-Control: no-store`. Para crear un pedido, envía `customerName`, al menos uno de `customerPhone` o `customerEmail`, `source` y un arreglo `items` con `description` y `quantity` por línea. `requestedDate` es opcional; se valida como fecha de calendario y se guarda como texto `YYYY-MM-DD` para que no cambie según la zona horaria. La API asigna el identificador y guarda cabecera y líneas en una sola transacción. La edición con control de versión corresponde al paso 7.
 
 ## Pruebas
 
@@ -126,7 +127,7 @@ Ambas rutas requieren una cookie de sesión válida (`401` sin ella). Para crear
 npm test
 ```
 
-Las pruebas unitarias cubren las reglas de sesión y el hash de contraseñas con cuentas ficticias. La verificación contra Oracle (`npm run migrate` + `npm run create-staff` + inicio y cierre de sesión reales) usa tu Oracle 21c o el contenedor, siempre con datos ficticios.
+Las pruebas unitarias cubren sesiones, hash de contraseñas, validación de pedidos y ausencia de contactos en el resumen. Para verificar contra Oracle 21c o el contenedor, usa datos ficticios: crea un pedido con dos prendas, consulta el detalle y comprueba que el listado lo presenta primero sin teléfono ni correo. El recorrido de navegador está en el [README web](../web/README.md#verificación).
 
 ## Verificación manual
 

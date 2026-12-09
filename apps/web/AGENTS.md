@@ -4,8 +4,16 @@
 
 - `apps/web` es el único paquete de interfaz: su `package.json` y `package-lock.json` son locales. Desde esta carpeta, usa `npm ci`, `npm run dev`, `npm run lint` y `npm run build`. No hay scripts de test ni de typecheck separado.
 - Usa Node 24 (ver `.nvmrc` en la raíz). Con Node 26, `next build` falla al prerenderizar con `Cannot read properties of null (reading 'useContext')`; no es un error del proyecto.
-- La entrada real es `src/app/layout.tsx` y la ruta `/` está en `src/app/page.tsx`; el `app/page.tsx` del README es una ruta abreviada del scaffold. `@/*` apunta a `src/*`. No editar `next-env.d.ts` ni los tipos generados en `.next/`.
+- La entrada es `src/app/layout.tsx` y la portada pública está en `src/app/page.tsx`. `@/*` apunta a `src/*`. No editar `next-env.d.ts` ni los tipos generados en `.next/`.
 - Tailwind se carga desde `src/app/globals.css` con `@import "tailwindcss"` y se procesa con `@tailwindcss/turbopack` en `next.config.ts`; no añadir otra cadena de procesamiento CSS. Esa config ya activa `cacheComponents` y `partialPrefetching`: consultar la documentación instalada antes de introducir datos dinámicos.
+
+## Panel y pedidos
+
+- La [spec 01](../../specs/01-pedidos-manuales.md) está implementada hasta el paso 6. Consultar `STATUS.md` si existe en el entorno local; el paso 7 es edición con control de versión en la API y el paso 8 es su interfaz.
+- `/operacion` redirige al listado. El grupo `src/app/operacion/(panel)/` protege `/operacion/pedidos`, `/nuevo` y `/[orderId]`; las piezas reutilizables están en `src/features/orders/`.
+- El servidor web actúa como BFF: valida la sesión y llama a `apps/api`. El navegador no llama directamente a la API ni a Oracle. No almacenar en caché los pedidos ni incluir teléfono o correo en el listado; esos datos pertenecen al detalle protegido.
+- Verificar con datos ficticios acceso, alta, detalle, orden descendente, estados de carga/vacío/error y reintento. Revisar foco visible y navegación a 360 px sin desplazamiento horizontal.
+- Al cerrar cada paso, actualizar `STATUS.md` y [`docs/explicacion-codigo.md`](../../docs/explicacion-codigo.md); ajustar los README y este archivo si cambian rutas, arranque o decisiones.
 
 ## Decisiones para las próximas specs
 
@@ -14,7 +22,7 @@
 - La confección es bajo pedido: no hay stock de prendas terminadas. Distinguir fecha solicitada de fecha confirmada y estados de confección de estados de pago. Pedidos manuales, carrito y cotizaciones aceptadas convergen en el mismo flujo de pedidos.
 - La galería no es el catálogo: distinguir piezas realizadas de conceptos o prototipos; una consulta desde la galería debe conservar la referencia a la pieza.
 - Frontend previsto: Atomic Design con shadcn/ui (aún no instalado), base visual compartida y componentes específicos junto a su módulo. Distinguir la tienda editorial del panel operativo.
-- Backend previsto, aún no creado: `apps/api` con NestJS y Oracle. Monolito modular hexagonal: dominio y casos de uso sin dependencias del framework ni de Oracle; solo la API accede a la base. Usar SQL explícito con `node-oracledb` y migraciones versionadas.
+- Backend existente: `apps/api` con NestJS y Oracle. El dominio y los casos de uso de pedidos no dependen del framework ni de Oracle. Solo la API accede a la base; usa SQL explícito con `node-oracledb` y migraciones versionadas.
 - Organizar las pruebas por módulo sin duplicar cobertura: unitarias para reglas, integración con Oracle real para persistencia y concurrencia, E2E para recorridos críticos. Vercel Hobby queda reservado a demos no comerciales con datos ficticios.
 
 <!-- BEGIN:nextjs-agent-rules -->

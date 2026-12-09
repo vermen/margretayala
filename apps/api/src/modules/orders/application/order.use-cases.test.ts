@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { type NewOrder, type Order, OrderRepository } from "../domain/order.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type NewOrder, type Order, type OrderSummary, OrderRepository } from "../domain/order.js";
 import type { OrderDraft } from "../domain/order-draft.js";
 import { CreateOrderUseCase } from "./create-order.use-case.js";
 import { GetOrderUseCase } from "./get-order.use-case.js";
+import { ListRecentOrdersUseCase } from "./list-recent-orders.use-case.js";
 
 class InMemoryOrderRepository extends OrderRepository {
   private readonly orders = new Map<string, Order>();
@@ -16,6 +17,10 @@ class InMemoryOrderRepository extends OrderRepository {
 
   async findById(id: string): Promise<Order | null> {
     return this.orders.get(id) ?? null;
+  }
+
+  async listRecent(limit: number): Promise<OrderSummary[]> {
+    return [...this.orders.values()].reverse().slice(0, limit);
   }
 
   count(): number {
@@ -65,6 +70,14 @@ describe("casos de uso de pedidos", () => {
 
   it("devuelve nulo cuando el pedido no existe", async () => {
     await expect(getOrder.execute("00000000-0000-4000-8000-000000000000")).resolves.toBeNull();
+  });
+
+  it("solicita hasta 50 pedidos recientes y admite una lista vacía", async () => {
+    const listRecent = vi.spyOn(repository, "listRecent");
+    const useCase = new ListRecentOrdersUseCase(repository);
+
+    await expect(useCase.execute()).resolves.toEqual([]);
+    expect(listRecent).toHaveBeenCalledWith(50);
   });
 
   it("no guarda nada cuando la validación falla", async () => {

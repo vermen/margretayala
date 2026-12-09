@@ -7,6 +7,7 @@ import {
   type Order,
   type OrderItem,
   type OrderSource,
+  type OrderSummary,
   OrderRepository,
 } from "../domain/order.js";
 
@@ -76,6 +77,19 @@ export class OracleOrderRepository extends OrderRepository {
 
   async findById(id: string): Promise<Order | null> {
     return this.database.withConnection((connection) => this.readOrder(connection, id));
+  }
+
+  listRecent(limit: number): Promise<OrderSummary[]> {
+    return this.database.query<OrderSummary>(
+      `SELECT id AS "id",
+              customer_name AS "customerName",
+              source AS "source",
+              created_at AS "createdAt"
+         FROM orders
+        ORDER BY created_at DESC, id DESC
+        FETCH FIRST :limit ROWS ONLY`,
+      { limit },
+    );
   }
 
   private async readOrder(connection: Connection, id: string): Promise<Order | null> {

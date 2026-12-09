@@ -14,7 +14,7 @@ export async function createOrderAction(
 
   const result = await createOrder(draft);
   if (result.status === "ok") {
-    redirect(`/operacion/pedidos/${encodeURIComponent(result.order.id)}`);
+    redirect(`/operacion/pedidos/${encodeURIComponent(result.data.id)}`);
   }
   if (result.status === "unauthorized") {
     return {

@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import type { Order } from "../domain/order.js";
+import type { Order, OrderSummary } from "../domain/order.js";
 import type { OrderDraft } from "../domain/order-draft.js";
 
 export interface OrderItemResponse {
@@ -21,6 +21,17 @@ export interface OrderResponse {
   items: OrderItemResponse[];
 }
 
+export type OrderSummaryResponse = Pick<OrderResponse, "id" | "customerName" | "source" | "createdAt">;
+
+export function toOrderSummaryResponse(order: OrderSummary): OrderSummaryResponse {
+  return {
+    id: order.id,
+    customerName: order.customerName,
+    source: order.source,
+    createdAt: order.createdAt.toISOString(),
+  };
+}
+
 export function parseOrderDraft(body: unknown): OrderDraft {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new BadRequestException("El cuerpo del pedido no es válido.");
@@ -40,14 +51,11 @@ export function parseOrderDraft(body: unknown): OrderDraft {
 
 export function toOrderResponse(order: Order): OrderResponse {
   return {
-    id: order.id,
-    customerName: order.customerName,
+    ...toOrderSummaryResponse(order),
     customerPhone: order.customerPhone,
     customerEmail: order.customerEmail,
-    source: order.source,
     requestedDate: order.requestedDate,
     version: order.version,
-    createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
     items: order.items.map(({ position, description, quantity }) => ({
       position,

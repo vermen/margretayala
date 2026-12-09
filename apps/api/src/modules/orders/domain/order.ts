@@ -30,9 +30,13 @@ export interface Order extends NewOrder {
   updatedAt: Date;
 }
 
+export type OrderSummary = Pick<Order, "id" | "customerName" | "source" | "createdAt">;
+
 export abstract class OrderRepository {
   /** Persiste cabecera y líneas en una sola transacción. */
   abstract create(order: NewOrder): Promise<Order>;
 
   abstract findById(id: string): Promise<Order | null>;
+
+  abstract listRecent(limit: number): Promise<OrderSummary[]>;
 }
