@@ -83,6 +83,7 @@ npm run migrate
 La migración `001_staff_accounts_and_sessions.sql` crea las cuentas internas y las sesiones del panel.
 La `002_orders_and_items.sql` crea los pedidos y sus líneas; la `003_order_text_constraints.sql` refuerza las reglas de texto obligatorio.
 La `004_order_confirmation_and_advances.sql` agrega la fecha confirmada y la tabla de anticipos sin copiar ni modificar la fecha solicitada de los pedidos existentes.
+La `005_quote_requests.sql` crea la tabla de solicitudes de cotización, sin modificar pedidos ni anticipos.
 
 ## Alta de cuentas internas
 
@@ -139,6 +140,16 @@ Para confirmar o cambiar la entrega, envía `confirmedDate` como `YYYY-MM-DD` y 
 Para registrar, envía `amountCop` entero positivo (hasta `999999999999`), `paidDate` en formato `YYYY-MM-DD` no posterior a hoy en Bogotá y `method`: `cash`, `bank_transfer`, `digital_wallet` u `other`. No hace falta confirmar la entrega y el registro no cambia la versión del pedido. El historial va de la fecha efectiva más reciente a la más antigua, con desempate por fecha de registro e ID descendentes. El total suma solo anticipos activos y es `0` cuando no hay ninguno.
 
 Para anular, envía `voidReason` con un motivo no vacío (hasta 500 bytes UTF-8). La API obtiene `voidedByStaffId` de la sesión y registra `voidedAt` en el servidor. La anulación no es un reembolso: conserva el pago en el mismo lugar del historial, pero lo excluye del total.
+
+## Solicitudes de cotización
+
+| Método y ruta | Acceso | Respuesta |
+| --- | --- | --- |
+| `POST /quote-requests` | Público | `201` con `{"received":true}`; `400` si los datos no son válidos. |
+| `GET /quote-requests` | Sesión interna | `200` con el listado, sin WhatsApp ni medidas. |
+| `GET /quote-requests/:id` | Sesión interna | `200` con el detalle; `404` si no existe. |
+
+Para enviar, indica `whatsapp`, `description` y `measurementPreference` (`share` o `help`). Con `share`, `bustCm`, `waistCm` y `hipCm` son independientes y opcionales. Las medidas recibidas no están verificadas y enviar la solicitud no crea un pedido.
 
 ## Pruebas
 

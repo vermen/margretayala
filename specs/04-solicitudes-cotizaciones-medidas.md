@@ -7,12 +7,15 @@
 > **Fecha:** 2026-12-09
 >
 > **Objetivo:** Permitir que una clienta solicite y acepte una cotización a medida sin registrarse, sin sustituir el registro manual de pedidos.
+>
+> **Referencia visual:** [Guía visual de Margret Ayala](../apps/web/references/guia-visual.md).
 
 ## Alcance
 
 ### Solicitud y preparación
 
 - La clienta deja su número de WhatsApp, describe la prenda y elige entre compartir sus medidas o pedir ayuda. Las medidas son opcionales y su ausencia no impide enviar la solicitud.
+- Para compartir medidas se muestran campos separados de busto, cintura y cadera en centímetros. Cada campo es opcional; las medidas declaradas no se consideran verificadas automáticamente.
 - El equipo revisa las solicitudes y puede iniciar cotizaciones desde el panel, con o sin un pedido previo. Se conserva el flujo de pedidos manuales.
 - El equipo fija manualmente el precio a medida en COP y define la vigencia antes de publicar.
 - El equipo puede reutilizar medidas verificadas de la misma clienta. Cada cotización guarda su propia copia de las medidas que utiliza; los cambios posteriores a las medidas de referencia no alteran esa copia.

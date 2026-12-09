@@ -31,12 +31,15 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 | --- | --- | --- |
 | `/` | Pública | Portada de Margret Ayala y enlaces de contacto. |
 | `/nosotros` | Pública | Misión, visión y valores de la marca. |
+| `/cotizar` | Pública | Solicitud de cotización sin cuenta, con WhatsApp de contacto y medidas opcionales. |
 | `/operacion/acceso` | Pública | Inicio de sesión. Si ya hay sesión, redirige a `/operacion`. |
 | `/operacion` | Protegida | Entrada al panel; redirige a `/operacion/pedidos`. |
 | `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, con fecha de entrega confirmada o **Sin confirmar**, sin teléfono ni correo. |
 | `/operacion/pedidos/nuevo` | Protegida | Alta con una o más prendas; si falla el guardado, conserva lo ingresado. |
 | `/operacion/pedidos/:orderId` | Protegida | Detalle con contacto, prendas, confirmación de entrega e historial de anticipos. Los flujos de entrega y pagos son independientes. |
 | `/operacion/pedidos/:orderId/editar` | Protegida | Edición de cabecera y prendas. Si otra sesión guardó primero, conserva el borrador y permite consultar la versión actual. |
+| `/operacion/solicitudes` | Protegida | Listado de solicitudes de cotización, sin WhatsApp ni medidas. |
+| `/operacion/solicitudes/:requestId` | Protegida | Descripción, WhatsApp, preferencia y medidas declaradas, si se compartieron. |
 
 Sin sesión válida, las rutas protegidas redirigen a `/operacion/acceso`.
 
@@ -73,6 +76,7 @@ npm run build
 6. Repite el recorrido a 360 px sin desplazamiento horizontal. Cierra sesión y verifica que no puedes volver al listado, al detalle ni a la edición sin iniciar sesión.
 7. Con sesión, abre el detalle en dos pestañas. Confirma una fecha en la primera y guarda otra fecha en la segunda. Pulsa **Consultar versión actual** y comprueba que se muestran ambas fechas vigentes, se conserva tu selección y solo escribe al pulsar **Guardar fecha de entrega**. Repite el conflicto preparando un retiro y verifica que se conserva hasta pulsar **Retirar confirmación**.
 8. Desde el detalle de un pedido ficticio, registra un anticipo de `100 000 COP` y luego otro de `50 000 COP` con una fecha efectiva anterior. Verifica el orden del historial y el total de `150 000 COP`. Anula el segundo con un motivo: debe conservar su posición, mostrar motivo, cuenta y fecha de anulación, y dejar el total en `100 000 COP`. Repite a 360 px por teclado y recarga tras reiniciar la API para comprobar que se conservan los datos.
+9. Envía solicitudes ficticias desde `/cotizar` sin sesión: una pidiendo ayuda, otra sin completar medidas y otra con una sola medida. Entra al panel y comprueba que las tres aparecen en **Solicitudes**, que el WhatsApp y las medidas no se muestran en el listado y que el detalle etiqueta la medida como no verificada. Repite a 360 px.
 
 Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Consulta la [guía de código](../../docs/explicacion-codigo.md) para ver cómo funciona cada paso.
 
