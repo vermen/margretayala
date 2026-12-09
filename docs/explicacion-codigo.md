@@ -3016,3 +3016,10 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 - La [migración 004](../apps/api/migrations/004_order_confirmation_and_advances.sql) añade `orders.confirmed_date` como texto ISO sin hora. No actualiza `requested_date` ni rellena la columna nueva, así que los pedidos existentes empiezan sin confirmación.
 - `order_advances` vincula cada pago con su pedido y cada anulación con una cuenta interna. La restricción de anulación exige que la fecha, la cuenta y el motivo se guarden juntos. El total recibido no se almacena: se obtiene sumando los anticipos activos.
 - **Verificación.** `npm run migrate` compiló la API y confirmó que la migración ya estaba registrada. Una consulta de solo lectura encontró un pedido anterior con fecha solicitada, sin confirmación y con `0 COP` de anticipos activos. Pasaron las 32 pruebas de la API. La exposición de los campos en la API y el panel queda para pasos posteriores.
+
+# Spec 03, paso 2 — Confirmación de fecha en la API
+
+- [`set-confirmed-date.use-case.ts`](../apps/api/src/modules/orders/application/set-confirmed-date.use-case.ts) exige una versión válida y una fecha real desde hoy en Bogotá, o `null` para retirar la confirmación. La regla se aplica al guardar, no al leer fechas ya confirmadas.
+- [`oracle-order.repository.ts`](../apps/api/src/modules/orders/infrastructure/oracle-order.repository.ts) actualiza solo la confirmación, la versión y `updatedAt`. La condición `WHERE id = :id AND version = :version` evita que la confirmación y la edición general se sobrescriban.
+- `PATCH /orders/:id/confirmed-date` reutiliza la guardia de sesión y devuelve `409` cuando la versión quedó obsoleta. `confirmedDate` se devuelve en el listado y el detalle; la proyección del listado no incorpora contactos ni importes.
+- **Verificación.** Compilación y 43 pruebas aprobadas. Una prueba HTTP contra Oracle local, con datos ficticios retirados al terminar, cubrió validación, acceso sin sesión, concurrencia, consulta y retiro de la fecha sin modificar la solicitada.

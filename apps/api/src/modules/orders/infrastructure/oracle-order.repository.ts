@@ -5,6 +5,7 @@ import { OracleDatabase } from "../../../infrastructure/database/oracle-database
 import {
   type NewOrder,
   type Order,
+  type OrderConfirmation,
   type OrderItem,
   type OrderSummary,
   type OrderUpdate,
@@ -60,12 +61,29 @@ export class OracleOrderRepository extends OrderRepository {
       );
 
       if (result.rowsAffected !== 1) {
-        const existing = await connection.execute("SELECT 1 FROM orders WHERE id = :id", { id });
-        return existing.rows?.length ? { status: "conflict" } : { status: "not-found" };
+        return this.readUpdateFailure(connection, id);
       }
 
       await connection.execute("DELETE FROM order_items WHERE order_id = :id", { id });
       await this.insertItems(connection, order);
+      return { status: "updated", order: await this.readSavedOrder(connection, id) };
+    });
+  }
+
+  setConfirmedDate({ id, version, confirmedDate }: OrderConfirmation): Promise<OrderUpdateResult> {
+    return this.database.withTransaction(async (connection) => {
+      const result = await connection.execute(
+        `UPDATE orders
+            SET confirmed_date = :confirmedDate,
+                version = version + 1,
+                updated_at = SYSTIMESTAMP
+          WHERE id = :id AND version = :version`,
+        { id, version, confirmedDate },
+      );
+      if (result.rowsAffected !== 1) {
+        return this.readUpdateFailure(connection, id);
+      }
+
       return { status: "updated", order: await this.readSavedOrder(connection, id) };
     });
   }
@@ -79,6 +97,7 @@ export class OracleOrderRepository extends OrderRepository {
       `SELECT id AS "id",
               customer_name AS "customerName",
               source AS "source",
+              confirmed_date AS "confirmedDate",
               created_at AS "createdAt"
          FROM orders
         ORDER BY created_at DESC, id DESC
@@ -97,6 +116,11 @@ export class OracleOrderRepository extends OrderRepository {
     }
   }
 
+  private async readUpdateFailure(connection: Connection, id: string): Promise<OrderUpdateResult> {
+    const existing = await connection.execute("SELECT 1 FROM orders WHERE id = :id", { id });
+    return existing.rows?.length ? { status: "conflict" } : { status: "not-found" };
+  }
+
   private async readSavedOrder(connection: Connection, id: string): Promise<Order> {
     const order = await this.readOrder(connection, id);
     if (!order) {
@@ -113,6 +137,7 @@ export class OracleOrderRepository extends OrderRepository {
               o.customer_email AS "customerEmail",
               o.source AS "source",
               o.requested_date AS "requestedDate",
+              o.confirmed_date AS "confirmedDate",
               o.version AS "version",
               o.created_at AS "createdAt",
               o.updated_at AS "updatedAt",

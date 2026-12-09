@@ -25,14 +25,16 @@ export interface NewOrder {
 }
 
 export interface Order extends NewOrder {
+  confirmedDate: string | null;
   version: number;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type OrderSummary = Pick<Order, "id" | "customerName" | "source" | "createdAt">;
+export type OrderSummary = Pick<Order, "id" | "customerName" | "source" | "confirmedDate" | "createdAt">;
 
 export type OrderUpdate = NewOrder & Pick<Order, "version">;
+export type OrderConfirmation = Pick<Order, "id" | "version" | "confirmedDate">;
 
 export type OrderUpdateResult =
   | { status: "updated"; order: Order }
@@ -48,4 +50,6 @@ export abstract class OrderRepository {
   abstract listRecent(limit: number): Promise<OrderSummary[]>;
 
   abstract update(order: OrderUpdate): Promise<OrderUpdateResult>;
+
+  abstract setConfirmedDate(confirmation: OrderConfirmation): Promise<OrderUpdateResult>;
 }

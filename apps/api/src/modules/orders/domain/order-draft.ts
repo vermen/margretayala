@@ -1,3 +1,4 @@
+import { isCalendarDate } from "./calendar-date.js";
 import { ORDER_SOURCES, type OrderItem, type OrderSource } from "./order.js";
 
 export interface OrderDraft {
@@ -30,7 +31,6 @@ const MAX_PHONE_LENGTH = 50;
 const MAX_EMAIL_LENGTH = 320;
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_ITEM_QUANTITY = 999_999;
-const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function validateOrderDraft(draft: OrderDraft): ValidatedOrderDraft {
   const customerName = readRequiredText(
@@ -129,33 +129,13 @@ function readRequestedDate(value: unknown): string | null {
     return null;
   }
 
-  if (typeof value !== "string" || !isCalendarDate(value)) {
+  if (!isCalendarDate(value)) {
     throw new OrderValidationError(
       "La fecha solicitada debe ser una fecha de calendario válida con formato AAAA-MM-DD.",
     );
   }
 
   return value;
-}
-
-function isCalendarDate(value: string): boolean {
-  const match = CALENDAR_DATE_PATTERN.exec(value);
-  if (!match) {
-    return false;
-  }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-
-  return (
-    year > 0 &&
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
 }
 
 function readItems(value: unknown): OrderItem[] {

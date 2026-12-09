@@ -15,19 +15,21 @@ export interface OrderResponse {
   customerEmail: string | null;
   source: string;
   requestedDate: string | null;
+  confirmedDate: string | null;
   version: number;
   createdAt: string;
   updatedAt: string;
   items: OrderItemResponse[];
 }
 
-export type OrderSummaryResponse = Pick<OrderResponse, "id" | "customerName" | "source" | "createdAt">;
+export type OrderSummaryResponse = Pick<OrderResponse, keyof OrderSummary>;
 
 export function toOrderSummaryResponse(order: OrderSummary): OrderSummaryResponse {
   return {
     id: order.id,
     customerName: order.customerName,
     source: order.source,
+    confirmedDate: order.confirmedDate,
     createdAt: order.createdAt.toISOString(),
   };
 }
@@ -39,6 +41,11 @@ export function parseOrderDraft(body: unknown): OrderDraft {
 export function parseOrderUpdate(body: unknown): { draft: OrderDraft; version: unknown } {
   const record = readOrderBody(body);
   return { draft: toOrderDraft(record), version: record.version };
+}
+
+export function parseOrderConfirmation(body: unknown): { confirmedDate: unknown; version: unknown } {
+  const { confirmedDate, version } = readOrderBody(body);
+  return { confirmedDate, version };
 }
 
 function readOrderBody(body: unknown): Record<string, unknown> {

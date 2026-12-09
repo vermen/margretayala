@@ -117,13 +117,16 @@ El navegador nunca recibe el identificador de sesión en el cuerpo ni en JavaScr
 | Método y ruta | Respuesta |
 | --- | --- |
 | `POST /orders` | `201` con el pedido creado; `400` si el cuerpo no es válido. |
-| `GET /orders` | `200` con hasta 50 pedidos, del más reciente al más antiguo. Solo incluye `id`, `customerName`, `source` y `createdAt`. |
+| `GET /orders` | `200` con hasta 50 pedidos, del más reciente al más antiguo. Solo incluye `id`, `customerName`, `source`, `confirmedDate` y `createdAt`. |
 | `GET /orders/:id` | `200` con el pedido y sus líneas en orden; `404` si no existe. |
 | `PUT /orders/:id` | `200` con el pedido actualizado; `400` si el cuerpo o la versión no son válidos, `404` si no existe y `409` si la versión ya cambió. |
+| `PATCH /orders/:id/confirmed-date` | `200` con el pedido actualizado; `400` si la fecha o la versión no son válidas, `404` si no existe y `409` si la versión ya cambió. |
 
 Todas las rutas requieren una cookie de sesión válida (`401` sin ella) y las respuestas exitosas de pedidos usan `Cache-Control: no-store`. Para crear un pedido, envía `customerName`, al menos uno de `customerPhone` o `customerEmail`, `source` y un arreglo `items` con `description` y `quantity` por línea. `requestedDate` es opcional; se valida como fecha de calendario y se guarda como texto `YYYY-MM-DD` para que no cambie según la zona horaria. La API asigna el identificador y guarda cabecera y líneas en una sola transacción.
 
 Para editar, envía el pedido completo con la `version` numérica obtenida del detalle. La API reemplaza las prendas, incrementa la versión y actualiza `updatedAt` sin cambiar `id` ni `createdAt`. Si devuelve `409`, vuelve a consultar el detalle antes de decidir qué cambios aplicar; no se realizó ninguna escritura.
+
+Para confirmar o cambiar la entrega, envía `confirmedDate` como `YYYY-MM-DD` y la `version` actual. Solo se admiten fechas desde hoy en `America/Bogota`. Para retirar la confirmación, envía `confirmedDate: null` explícitamente. Esta ruta actualiza la misma versión que la edición general, sin modificar `requestedDate` ni las prendas.
 
 ## Pruebas
 
