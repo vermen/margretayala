@@ -25,7 +25,7 @@
 
 - Cobro en línea, pasarelas, recibos, comprobantes, cuentas bancarias o datos de tarjetas.
 - Precio del pedido, saldo, cotizaciones, facturas, devoluciones de dinero o estados como **Pagado**.
-- Agenda de confección, verificación de disponibilidad, recordatorios o mensajes a la clienta. Confirmar una fecha en el panel no envía una notificación.
+- Agenda de confección, verificación de disponibilidad, recordatorios o mensajes al cliente. Confirmar una fecha en el panel no envía una notificación.
 - Roles nuevos, moneda distinta de COP ni fracciones de peso. No se exige un anticipo para confirmar una fecha ni una fecha confirmada para registrar un anticipo.
 
 ## Modelo de datos
@@ -85,4 +85,4 @@
 
 ## Qué no se hará en esta spec
 
-No se cobran pagos, no se hacen devoluciones ni se calcula saldo. Tampoco se incluyen agenda, confección, cotizaciones, mensajes a la clienta ni integraciones de pago.
+No se cobran pagos, no se hacen devoluciones ni se calcula saldo. Tampoco se incluyen agenda, confección, cotizaciones, mensajes al cliente ni integraciones de pago.

@@ -13,7 +13,7 @@
 **Incluye**
 
 - Panel interno con inicio y cierre de sesión. Cuentas individuales provisionadas fuera del panel. Las cuentas activas comparten el mismo acceso a los pedidos.
-- Formulario **Nuevo pedido**: nombre de la clienta, al menos un medio de contacto (teléfono o correo), canal de origen y una o más líneas de prendas. Cada línea tiene descripción y cantidad entera positiva.
+- Formulario **Nuevo pedido**: nombre del cliente, al menos un medio de contacto (teléfono o correo), canal de origen y una o más líneas de prendas. Cada línea tiene descripción y cantidad entera positiva.
 - Fecha solicitada opcional, única para todo el pedido. Se admiten fechas pasadas para registrar pedidos históricos. Si falta, mostrar **Sin fecha solicitada**; si existe, mostrarla como **Fecha solicitada (no confirmada)**.
 - Canales: **WhatsApp**, **Presencial**, **Instagram**, **Llamada** y **Otro**. Todos usan el mismo formulario; el equipo transcribe el pedido manualmente.
 - Lista de pedidos recientes, del más nuevo al más antiguo, con acceso al detalle por identificador. La lista no muestra teléfono ni correo.
@@ -25,7 +25,7 @@
 
 - Integración con WhatsApp, Instagram o telefonía: no se importan chats ni se envían mensajes.
 - Confirmar fechas, gestionar agenda o confección, anticipos, pagos, cotizaciones, medidas ni inventario.
-- Directorio independiente de clientas, cancelación o eliminación de pedidos, historial de ediciones, registro público, gestión de cuentas desde la web, roles diferenciados ni recuperación de contraseña desde la web.
+- Directorio independiente de clientes, cancelación o eliminación de pedidos, historial de ediciones, registro público, gestión de cuentas desde la web, roles diferenciados ni recuperación de contraseña desde la web.
 - Dashboard, tienda, carrito, galería ni despliegue comercial.
 
 ## Modelo de datos
@@ -40,7 +40,7 @@
 - La fecha solicitada es una fecha de calendario, no una hora ni una fecha de entrega confirmada. Esta spec no introduce `confirmedDate`, estado de pago ni estado de confección.
 - El servidor valida los datos independientemente del formulario. Los campos de texto obligatorios rechazan valores que solo contengan espacios.
 - Cabecera y líneas se guardan en una sola transacción. Al editar, la API compara `version` con la versión vigente dentro de la transacción. Si no coincide, rechaza el cambio completo y la interfaz conserva el formulario para revisar el conflicto.
-- Los datos de la clienta pertenecen al pedido; no se reutilizan ni se fusionan con otros pedidos automáticamente.
+- Los datos del cliente pertenecen al pedido; no se reutilizan ni se fusionan con otros pedidos automáticamente.
 
 ## Plan de implementación
 
@@ -76,7 +76,7 @@ Las pruebas unitarias cubren reglas del modelo; las de integración, persistenci
 - **Registro manual, no integración.** Los canales identifican cómo llegó el pedido; no crean flujos separados.
 - **Fecha opcional por pedido.** Permite capturar pedidos sin calendario definido o cargarlos retrospectivamente. Si se requieren fechas distintas, se registran pedidos separados.
 - **Líneas con cantidad, no nota global.** Se distinguen varias prendas sin introducir precios, medidas ni catálogo.
-- **Datos de clienta en el pedido, no ficha reutilizable.** Mantiene pequeño el primer módulo y evita inventar reglas de deduplicación.
+- **Datos del cliente en el pedido, no ficha reutilizable.** Mantiene pequeño el primer módulo y evita inventar reglas de deduplicación.
 - **API y Oracle desde el inicio, no almacenamiento del navegador.** El equipo necesita recuperar los mismos pedidos desde distintas sesiones.
 - **Cuentas internas individuales, no acceso público ni cuenta compartida.** El panel guarda datos de contacto y necesita control de acceso.
 - **Edición con aviso de conflicto, no último guardado silencioso.** Evita perder cambios de otra persona.
@@ -91,4 +91,4 @@ Las pruebas unitarias cubren reglas del modelo; las de integración, persistenci
 
 ## Qué no se hará en esta spec
 
-No se automatizan canales ni se confirman fechas. No se incluyen pagos, cotizaciones, medidas, inventario, directorio de clientas, cancelaciones, administración web de cuentas, tienda, carrito, galería, dashboard ni despliegue comercial.
+No se automatizan canales ni se confirman fechas. No se incluyen pagos, cotizaciones, medidas, inventario, directorio de clientes, cancelaciones, administración web de cuentas, tienda, carrito, galería, dashboard ni despliegue comercial.

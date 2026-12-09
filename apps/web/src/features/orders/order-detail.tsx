@@ -8,7 +8,7 @@ export function OrderDetail({ order }: { order: Order }) {
       <section className={`${orderCard} grid gap-4`}>
         <h2 className={orderHeading}>Datos del pedido</h2>
         <dl className="grid gap-4 sm:grid-cols-2">
-          <DetailField label="Clienta">{order.customerName}</DetailField>
+          <DetailField label="Cliente">{order.customerName}</DetailField>
           <DetailField label="Canal de origen">{ORDER_CHANNELS[order.source]}</DetailField>
           {order.customerPhone && <DetailField label="Teléfono">{order.customerPhone}</DetailField>}
           {order.customerEmail && <DetailField label="Correo">{order.customerEmail}</DetailField>}

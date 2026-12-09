@@ -14,7 +14,7 @@ export function RecentOrders({ orders }: { orders: OrderSummary[] }) {
   return (
     <div className="rounded-sm border border-brand-wine/20 bg-white">
       <div aria-hidden="true" className={`${columns} ${orderLabel} hidden rounded-t-sm bg-brand-pink/35 px-4 py-3 sm:grid`}>
-        <span>Clienta</span>
+        <span>Cliente</span>
         <span>Canal</span>
         <span>Entrega confirmada</span>
         <span className="text-right">Registro</span>

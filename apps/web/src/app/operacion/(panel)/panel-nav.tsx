@@ -7,7 +7,7 @@ const links = [
   { href: "/operacion/pedidos", label: "Pedidos" },
   { href: "/operacion/solicitudes", label: "Solicitudes" },
   { href: "/operacion/cotizaciones", label: "Cotizaciones" },
-  { href: "/operacion/clientas", label: "Clientas" },
+  { href: "/operacion/clientes", label: "Clientes" },
 ];
 
 export function PanelNav() {

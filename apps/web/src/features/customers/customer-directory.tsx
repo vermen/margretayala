@@ -16,13 +16,13 @@ export function CustomerDirectory() {
     <div className={`${orderCard} grid gap-4`}>
       <form action={search} className="grid gap-3">
         <label className="grid gap-1 text-sm font-semibold">
-          WhatsApp de la clienta
+          WhatsApp del cliente
           <input name="whatsapp" type="tel" maxLength={50} required className={orderField} />
         </label>
         <button type="submit" className={`${primaryButton} justify-self-start`} disabled={pending}>{pending ? "Buscando…" : "Buscar ficha"}</button>
       </form>
       {result?.status === "ok" && (
-        <Link href={`/operacion/clientas/${result.data.id}`} className="font-semibold underline">{result.data.name} · {result.data.whatsapp}</Link>
+        <Link href={`/operacion/clientes/${result.data.id}`} className="font-semibold underline">{result.data.name} · {result.data.whatsapp}</Link>
       )}
       {result && result.status !== "ok" && <p role="status">{result.status === "not-found" ? "No hay una ficha para este WhatsApp." : result.message}</p>}
     </div>

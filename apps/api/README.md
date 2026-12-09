@@ -87,6 +87,7 @@ La `004_order_confirmation_and_advances.sql` agrega la fecha confirmada y la tab
 La `005_quote_requests.sql` crea la tabla de solicitudes de cotización, sin modificar pedidos ni anticipos.
 La `006_customers_and_quote_drafts.sql` agrega las fichas internas y los borradores de cotización. Los pedidos anteriores conservan sus datos y quedan sin ficha hasta que el equipo los vincule.
 La `007_quote_publications.sql` agrega las versiones publicadas, su contenido inmutable y la marca manual de envío.
+La `008_quote_acceptances.sql` guarda una aceptación por cotización y amplía la descripción de las prendas a 800 caracteres para conservar el texto aceptado al crear el pedido.
 
 ## Alta de cuentas internas
 
@@ -172,6 +173,7 @@ Para crear o vincular ficha desde un pedido nuevo, incluye `customerChoice` en `
 - Con sesión interna: `PUT /quotes/:id/draft` actualiza descripción, precio y vigencia usando la `revision` actual. `POST /quotes/:id/publication` recibe la `revision` para publicar; repetirlo con la misma revisión no crea otra versión. `GET /quotes/:id/publication` devuelve la última versión publicada y su estado.
 - `POST /quotes/:id/publication/:version/sent` registra únicamente que el equipo marcó el envío en WhatsApp. La API no envía mensajes ni verifica entregas.
 - Sin sesión: `GET /public/quotes/:token` solo muestra descripción, precio, vigencia y versión si el enlace firmado es válido y vigente. No incluye datos internos ni guarda respuestas en caché. No guardar tokens ni URLs privadas en logs.
+- Sin sesión: `POST /public/quotes/:token/accept` recibe `{"confirm":true}`. Devuelve `200` si la aceptación quedó registrada o ya existía para esa versión, `409` si la versión venció o fue reemplazada y `404` si el enlace no existe. La aceptación crea o vincula el pedido en la misma transacción y no modifica fechas ni anticipos.
 
 ## Pruebas
 

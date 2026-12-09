@@ -18,7 +18,7 @@ const VALUES = [
   },
   {
     title: "Responsabilidad",
-    description: "Compromiso claro con cada clienta y con el trabajo artesanal.",
+    description: "Compromiso claro con cada cliente y con el trabajo artesanal.",
   },
   {
     title: "Personalización",

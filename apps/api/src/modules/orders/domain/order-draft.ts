@@ -23,14 +23,14 @@ export interface ValidatedOrderDraft {
 const MAX_NAME_LENGTH = 200;
 const MAX_PHONE_LENGTH = 50;
 const MAX_EMAIL_LENGTH = 320;
-const MAX_DESCRIPTION_LENGTH = 500;
+const MAX_DESCRIPTION_LENGTH = 800;
 const MAX_ITEM_QUANTITY = 999_999;
 
 export function validateOrderDraft(draft: OrderDraft): ValidatedOrderDraft {
   const customerName = readRequiredText(
     draft.customerName,
-    "El nombre de la clienta es obligatorio.",
-    `El nombre de la clienta no puede superar los ${MAX_NAME_LENGTH} caracteres.`,
+    "El nombre del cliente es obligatorio.",
+    `El nombre del cliente no puede superar los ${MAX_NAME_LENGTH} caracteres.`,
     MAX_NAME_LENGTH,
   );
   const customerPhone = readOptionalText(

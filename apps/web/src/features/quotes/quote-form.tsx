@@ -53,7 +53,7 @@ export function QuoteForm({ origin, defaults, orders = [] }: QuoteFormProps) {
       </label>
       <CustomerPicker whatsapp={draft.whatsapp} choice={choice} onChoice={choose} />
       <label className="grid gap-1 text-sm font-semibold">
-        Nombre de la clienta
+        Nombre del cliente
         <input name="customerName" required maxLength={200} className={orderField} readOnly={!!verified}
           value={draft.customerName} onChange={(event) => update("customerName", event.target.value)} />
       </label>

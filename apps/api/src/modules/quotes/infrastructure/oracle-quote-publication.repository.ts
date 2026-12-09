@@ -4,7 +4,15 @@ import oracledb, { type Connection } from "oracledb";
 import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
 import { CustomerConflictError } from "../../customers/domain/customer.js";
 import { calendarDateInBogota } from "../../orders/domain/calendar-date.js";
-import type { QuotePublication, QuoteTerms } from "../domain/quote-publication.js";
+import { OracleOrderRepository } from "../../orders/infrastructure/oracle-order.repository.js";
+import { getPublicationStatus, type QuotePublication, type QuoteTerms } from "../domain/quote-publication.js";
+
+interface AcceptanceDraft {
+  quoteId: string;
+  customerId: string;
+  customerName: string;
+  orderId: string | null;
+}
 
 const publicationColumns = `id AS "id", quote_id AS "quoteId", version AS "version",
   draft_version AS "draftVersion", whatsapp AS "whatsapp", description AS "description",
@@ -12,28 +20,58 @@ const publicationColumns = `id AS "id", quote_id AS "quoteId", version AS "versi
 
 @Injectable()
 export class OracleQuotePublicationRepository {
-  constructor(private readonly database: OracleDatabase) {}
+  constructor(private readonly database: OracleDatabase, private readonly orders: OracleOrderRepository) {}
 
   async latest(quoteId: string): Promise<QuotePublication | null> {
     return this.database.withConnection((connection) => this.readLatest(connection, quoteId));
   }
 
   async findPublic(id: string) {
-    const [publication] = await this.database.query<QuoteTerms & { version: number; latestVersion: number }>(
+    const [publication] = await this.database.query<QuoteTerms & { version: number; latestVersion: number; accepted: number }>(
       `SELECT p.description AS "description", p.price_cop AS "priceCop", p.valid_until AS "validUntil",
               p.version AS "version",
+              CASE WHEN a.publication_id = p.id THEN 1 ELSE 0 END AS "accepted",
               (SELECT MAX(r.version) FROM quote_publications r WHERE r.quote_id = p.quote_id) AS "latestVersion"
          FROM quote_publications p
+         LEFT JOIN quote_acceptances a ON a.quote_id = p.quote_id
         WHERE p.id = :id`,
       { id },
     );
-    return publication ?? null;
+    return publication ? { ...publication, accepted: publication.accepted === 1 } : null;
+  }
+
+  accept(publicationId: string) {
+    return this.database.withTransaction(async (connection) => {
+      const [quoteId] = (await connection.execute<[string]>(
+        "SELECT quote_id FROM quote_publications WHERE id = :publicationId", { publicationId },
+      )).rows?.[0] ?? [];
+      if (!quoteId || !(await this.lockDraft(connection, quoteId))) return "missing";
+
+      const latest = await this.readLatest(connection, quoteId);
+      if (!latest || latest.id !== publicationId) return "replaced";
+      const status = getPublicationStatus({
+        version: latest.version, latestVersion: latest.version, validUntil: latest.validUntil,
+        accepted: await this.hasAcceptance(connection, quoteId),
+      }, new Date());
+      if (status !== "available") return status;
+
+      const orderId = await this.resolveOrder(connection, latest);
+      await connection.execute(
+        `INSERT INTO quote_acceptances (quote_id, publication_id, order_id)
+         VALUES (:quoteId, :publicationId, :orderId)`,
+        { quoteId, publicationId, orderId },
+      );
+      return "accepted";
+    });
   }
 
   publish(quoteId: string, expectedRevision: number): Promise<QuotePublication | null> {
     return this.database.withTransaction(async (connection) => {
       const draft = await this.lockDraft(connection, quoteId);
       if (!draft) return null;
+      if (await this.hasAcceptance(connection, quoteId)) {
+        throw new CustomerConflictError("La cotización ya fue aceptada y no se puede volver a publicar.");
+      }
       if (draft.version !== expectedRevision) {
         throw new CustomerConflictError("El borrador cambió. Recarga la cotización antes de publicar.");
       }
@@ -59,15 +97,21 @@ export class OracleQuotePublicationRepository {
   }
 
   async updateDraft(quoteId: string, revision: number, terms: QuoteTerms): Promise<void> {
-    const affected = await this.database.execute(
-      `UPDATE quotes SET description = :description, price_cop = :priceCop, valid_until = :validUntil,
-                         version = version + 1
-        WHERE id = :quoteId AND version = :revision`,
-      { quoteId, revision, ...terms },
-    );
-    if (affected !== 1) {
-      throw new CustomerConflictError("El borrador cambió. Recarga la página antes de editarlo.");
-    }
+    await this.database.withTransaction(async (connection) => {
+      const draft = await this.lockDraft(connection, quoteId);
+      if (!draft || draft.version !== revision) {
+        throw new CustomerConflictError("El borrador cambió. Recarga la página antes de editarlo.");
+      }
+      if (await this.hasAcceptance(connection, quoteId)) {
+        throw new CustomerConflictError("La cotización ya fue aceptada y no se puede editar.");
+      }
+      await connection.execute(
+        `UPDATE quotes SET description = :description, price_cop = :priceCop, valid_until = :validUntil,
+                           version = version + 1
+          WHERE id = :quoteId AND version = :revision`,
+        { quoteId, revision, ...terms },
+      );
+    });
   }
 
   async markSent(quoteId: string, version: number): Promise<void> {
@@ -91,6 +135,31 @@ export class OracleQuotePublicationRepository {
       { quoteId }, { outFormat: oracledb.OUT_FORMAT_OBJECT },
     );
     return result.rows?.[0] ?? null;
+  }
+
+  private async hasAcceptance(connection: Connection, quoteId: string): Promise<boolean> {
+    const result = await connection.execute("SELECT 1 FROM quote_acceptances WHERE quote_id = :quoteId", { quoteId });
+    return !!result.rows?.length;
+  }
+
+  private async resolveOrder(connection: Connection, publication: QuotePublication): Promise<string> {
+    const { quoteId, description, whatsapp } = publication;
+    const result = await connection.execute<AcceptanceDraft>(
+      `SELECT q.id AS "quoteId", q.order_id AS "orderId", q.customer_id AS "customerId", c.name AS "customerName"
+         FROM quotes q JOIN customers c ON c.id = q.customer_id WHERE q.id = :quoteId`,
+      { quoteId }, { outFormat: oracledb.OUT_FORMAT_OBJECT },
+    );
+    const draft = result.rows?.[0];
+    if (!draft) throw new Error("No se encontró la cotización que se está aceptando.");
+    if (draft.orderId) return draft.orderId;
+
+    const orderId = randomUUID();
+    await this.orders.insertInTransaction(connection, {
+      id: orderId, customerName: draft.customerName, customerPhone: whatsapp, customerEmail: null,
+      requestedDate: null, source: "whatsapp", items: [{ position: 1, description, quantity: 1 }],
+    }, draft.customerId);
+    await connection.execute("UPDATE quotes SET order_id = :orderId WHERE id = :quoteId", { orderId, quoteId });
+    return orderId;
   }
 
   private async readLatest(connection: Connection, quoteId: string) {

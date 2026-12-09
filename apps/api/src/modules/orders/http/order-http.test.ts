@@ -6,9 +6,9 @@ it("no incluye contactos ni líneas en el listado incluso si recibe un pedido co
   const now = new Date("2026-12-08T10:00:00.000Z");
   const order: Order = {
     id: "order-1",
-    customerName: "Clienta ficticia",
+    customerName: "Cliente ficticio",
     customerPhone: "70000000",
-    customerEmail: "clienta@example.invalid",
+    customerEmail: "cliente@example.invalid",
     source: "whatsapp",
     requestedDate: null,
     confirmedDate: "2026-12-15",

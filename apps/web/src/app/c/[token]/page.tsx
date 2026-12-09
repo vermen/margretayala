@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { formatCalendarDate } from "@/features/orders/calendar-date";
-import { orderCard, orderHeading } from "@/features/orders/styles";
-import { quotePrice, type PublicQuote } from "@/features/quotes/types";
+import { orderCard, orderHeading, orderNotice } from "@/features/orders/styles";
+import { AcceptanceForm } from "@/features/quotes/acceptance-form";
+import { quoteAcceptedMessage, quotePrice, type PublicQuote } from "@/features/quotes/types";
 import { callApi } from "@/lib/api";
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ async function PrivateQuote({ params }: Pick<Props, "params">) {
     return <p className={orderCard}>No pudimos consultar la cotización. Inténtalo de nuevo más tarde.</p>;
   }
 
-  if (quote.status !== "available") {
+  if (quote.status !== "available" && quote.status !== "accepted") {
     return <p className={orderCard}>{quote.status === "expired" ? "Esta cotización está vencida." : "Esta versión fue reemplazada. Usa el enlace más reciente que te enviaron."}</p>;
   }
   return (
@@ -42,6 +43,9 @@ async function PrivateQuote({ params }: Pick<Props, "params">) {
       <p className="whitespace-pre-wrap wrap-anywhere">{quote.description}</p>
       <p><strong>Precio final:</strong> {quotePrice.format(quote.priceCop)} COP</p>
       <p><strong>Válida hasta:</strong> {formatCalendarDate(quote.validUntil)}</p>
+      {quote.status === "accepted"
+        ? <p className={orderNotice} role="status">{quoteAcceptedMessage}</p>
+        : <AcceptanceForm token={token} />}
     </article>
   );
 }

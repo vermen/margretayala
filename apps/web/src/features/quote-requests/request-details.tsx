@@ -39,7 +39,7 @@ export function RequestDetails({ request }: { request: QuoteRequest }) {
         <p>{preferenceLabels[request.measurementPreference]}.</p>
         {measurements.length === 0 ? <p>No compartió medidas.</p> : (
           <>
-            <p>Medidas declaradas por la clienta, aún sin verificar.</p>
+            <p>Medidas declaradas por el cliente, aún sin verificar.</p>
             <dl className="grid gap-2 sm:grid-cols-3">
               {measurements.map(({ name, label, value }) => (
                 <div key={name}>

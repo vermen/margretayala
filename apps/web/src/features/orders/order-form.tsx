@@ -82,7 +82,7 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
 
       <fieldset disabled={pending} aria-labelledby="order-data" className={`${orderCard} grid min-w-0 gap-4`}>
         <h2 id="order-data" className={orderHeading}>Datos del pedido</h2>
-        <Field label="Nombre de la clienta" name="customerName" required maxLength={200}
+        <Field label="Nombre del cliente" name="customerName" required maxLength={200}
           value={draft.customerName} onChange={(event) => updateField("customerName", event.target.value)}
           error={state.field === "customerName" ? state.message : null} />
         <p id="contact-hint" className="text-sm leading-relaxed text-brand-wine/85">Indica al menos un teléfono o un correo de contacto.</p>
@@ -110,7 +110,7 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
       {!order && (
         <fieldset disabled={pending} className={`${orderCard} grid min-w-0 gap-3`}>
           <h2 className={orderHeading}>Ficha interna (opcional)</h2>
-          <p className="text-sm">Si el teléfono del pedido es el WhatsApp de la clienta, puedes buscar o crear su ficha sin pedirle una cuenta.</p>
+          <p className="text-sm">Si el teléfono del pedido es el WhatsApp del cliente, puedes buscar o crear su ficha sin pedirle una cuenta.</p>
           <CustomerPicker whatsapp={draft.customerPhone} choice={profile} onChoice={setProfile} />
         </fieldset>
       )}
@@ -121,7 +121,7 @@ export function OrderForm({ order, saveAction }: OrderFormProps) {
           <fieldset key={line.id} className="grid min-w-0 gap-3 rounded-sm border border-brand-wine/20 bg-brand-cream/30 p-3 sm:p-4">
             <legend className="rounded-sm bg-brand-pink/35 px-2 py-1 text-xs font-semibold">Línea {index + 1}</legend>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
-              <Field label="Descripción" name="description" required maxLength={500}
+              <Field label="Descripción" name="description" required maxLength={800}
                 value={line.description} onChange={(event) => updateLine(line.id, "description", event.target.value)}
                 error={state.field === `description-${index}` ? state.message : null} />
               <Field label="Cantidad" name="quantity" type="number" required min={1} max={999999} step={1}

@@ -38,16 +38,20 @@ async function QuoteDetails({ params }: Pick<Props, "params">) {
   return (
     <>
       <article className={`${orderCard} grid gap-3`}>
-        <p className="text-sm font-semibold">Datos del borrador</p>
-        <Link className="justify-self-start font-semibold underline" href={`/operacion/clientas/${quote.customerId}`}>{quote.customerName} · {quote.whatsapp}</Link>
-        <p className="whitespace-pre-wrap wrap-anywhere">{quote.description}</p>
-        <p><strong>Precio final:</strong> {quotePrice.format(quote.priceCop)} COP</p>
-        <p><strong>Vigencia:</strong> {formatCalendarDate(quote.validUntil)}</p>
+        <Link className="justify-self-start font-semibold underline" href={`/operacion/clientes/${quote.customerId}`}>{quote.customerName} · {quote.whatsapp}</Link>
+        {!quote.acceptedAt && (
+          <>
+            <p className="text-sm font-semibold">Datos del borrador</p>
+            <p className="whitespace-pre-wrap wrap-anywhere">{quote.description}</p>
+            <p><strong>Precio final:</strong> {quotePrice.format(quote.priceCop)} COP</p>
+            <p><strong>Vigencia:</strong> {formatCalendarDate(quote.validUntil)}</p>
+          </>
+        )}
         <p><strong>{quote.measurementSource === "verified" ? "Copia de medidas verificadas" : "Medidas"}:</strong> {measures.join(" · ") || "No se incluyeron"}</p>
         {quote.requestId && <Link className="justify-self-start underline" href={`/operacion/solicitudes/${quote.requestId}`}>Ver solicitud</Link>}
         {quote.orderId && <Link className="justify-self-start underline" href={`/operacion/pedidos/${quote.orderId}`}>Ver pedido asociado</Link>}
       </article>
-      <EditQuoteDraft key={quote.revision} quote={quote} />
+      {!quote.acceptedAt && <EditQuoteDraft key={quote.revision} quote={quote} />}
       <QuoteSharing quote={quote} />
     </>
   );

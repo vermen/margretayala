@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [{ source: "/operacion/clientas/:path*", destination: "/operacion/clientes/:path*", permanent: true }];
+  },
   async headers() {
     return [{
       source: "/c/:token",

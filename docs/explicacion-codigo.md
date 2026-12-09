@@ -3003,7 +3003,7 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 # Spec 02, paso 5 — Vistas de pedidos
 
 - `order-page-heading.tsx` y `styles.ts` comparten la jerarquía, las superficies y los controles entre listado, alta, detalle, edición y pedido no encontrado.
-- `recent-orders.tsx` conserva una fila enlazable por pedido. En escritorio alinea clienta, canal y registro bajo una cabecera; en móvil los apila. El listado sigue sin incluir teléfono ni correo.
+- `recent-orders.tsx` conserva una fila enlazable por pedido. En escritorio alinea cliente, canal y registro bajo una cabecera; en móvil los apila. El listado sigue sin incluir teléfono ni correo.
 - `order-feedback.tsx` distingue carga, vacío y error con texto. El listado conserva el reintento y el indicador de carga solo gira si no se solicita movimiento reducido.
 - `order-detail.tsx`, `order-form.tsx` y `order-conflict.tsx` comparten la presentación de datos y prendas. La ayuda de contacto queda asociada a ambos campos; el error se añade sin ocultarla. Consultar la versión actual muestra una vista previa y solo el botón de reemplazo explícito modifica el borrador.
 
@@ -3052,7 +3052,7 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 
 # Spec 04, paso 1 — Solicitud pública y revisión interna
 
-- [`quote-request-form.tsx`](../apps/web/src/features/quote-requests/quote-request-form.tsx) pide WhatsApp, descripción y preferencia de medidas. Si la clienta elige compartirlas, puede completar uno, varios o ninguno de los campos de busto, cintura y cadera en cm. La acción pasa los datos a la API desde el servidor web; ante un error el formulario conserva el borrador.
+- [`quote-request-form.tsx`](../apps/web/src/features/quote-requests/quote-request-form.tsx) pide WhatsApp, descripción y preferencia de medidas. Si el cliente elige compartirlas, puede completar uno, varios o ninguno de los campos de busto, cintura y cadera en cm. La acción pasa los datos a la API desde el servidor web; ante un error el formulario conserva el borrador.
 - [`quote-request-draft.ts`](../apps/api/src/modules/quote-requests/domain/quote-request-draft.ts) valida el contacto y la descripción, normaliza el número al formato internacional y acepta medidas decimales opcionales. Si se pide ayuda, no se guardan medidas. La [migración 005](../apps/api/migrations/005_quote_requests.sql) agrega una tabla separada, sin modificar los pedidos.
 - [`quote-requests.controller.ts`](../apps/api/src/modules/quote-requests/http/quote-requests.controller.ts) admite el alta sin sesión y solo devuelve confirmación de recepción. Las consultas requieren sesión interna y no se guardan en caché. El listado no devuelve WhatsApp ni medidas; el detalle los muestra y distingue las medidas declaradas de las verificadas.
 - **Verificación.** Migración 005 aplicada en Oracle local, 77 pruebas de API, build de API y lint y build de web. Las pruebas HTTP con Oracle cubrieron pedir ayuda, enviar sin medidas o con una sola, validar entradas y proteger las consultas. En navegador a 360 px se comprobó el envío sin cuenta, la conservación del formulario ante un error y la revisión en el panel con sesión.
@@ -3070,3 +3070,9 @@ La pantalla adapta la [guía visual](../apps/web/references/guia-visual.md) al p
 - [`quote-link-token.ts`](../apps/api/src/modules/quotes/infrastructure/quote-link-token.ts) firma el identificador de la publicación con una clave de servidor persistente. La API no almacena el enlace completo ni devuelve contacto o medidas en la consulta pública. Las versiones vencidas o reemplazadas no muestran el contenido de la cotización.
 - [`publication-controls.tsx`](../apps/web/src/features/quotes/publication-controls.tsx) prepara el enlace y el mensaje, pero enviar en WhatsApp y marcarlo en el panel son acciones del equipo. En localhost se puede consultar y copiar el enlace, no abrir WhatsApp. El menú público **Cotizar** y el enlace privado no requieren inicio de sesión.
 - **Verificación.** Migración 007 aplicada, 92 pruebas de API y builds y lint en verde. HTTP con Oracle verificó publicación concurrente, privacidad, vencimiento, reemplazo y registro manual. En navegador a 360 px se verificaron el menú público, el cambio de versión y la consulta del enlace sin iniciar sesión. No se enviaron mensajes reales.
+
+# Spec 04, paso 4 — Aceptación sin cuenta
+
+- [`acceptance-form.tsx`](../apps/web/src/features/quotes/acceptance-form.tsx) envía la confirmación solo al pulsar **Aceptar cotización**. El enlace permite consultar la cotización o su aceptación registrada sin entrar al panel y sin mostrar el identificador del pedido.
+- [`oracle-quote-publication.repository.ts`](../apps/api/src/modules/quotes/infrastructure/oracle-quote-publication.repository.ts) toma el mismo bloqueo por cotización que la publicación, comprueba que el enlace siga vigente y registra una única aceptación. Si falta un pedido, escribe el pedido y la aceptación en la misma transacción. Si ya existe, conserva sus datos y registra la vinculación. Los anticipos y la entrega quedan intactos.
+- **Verificación.** Migración 008 aplicada, 95 pruebas de API, builds y lint en verde. En Oracle se probaron cinco aceptaciones simultáneas, el pedido existente, enlaces vencidos y reemplazados y la conservación de adelantos y fechas. En navegador a 360 px se verificaron la aceptación sin sesión, la confirmación al recargar y la consulta del pedido en el panel.

@@ -70,7 +70,7 @@ function ConfirmationFields({ confirmedDate, conflict, pending }: {
           aria-describedby="order-confirmation-hint" className={`${orderField} font-normal`} />
       </label>
       <p id="order-confirmation-hint" className="text-sm">
-        Elige hoy o una fecha posterior según la hora de Colombia. Guardar no notifica a la clienta.
+        Elige hoy o una fecha posterior según la hora de Colombia. Guardar no notifica al cliente.
       </p>
       {(confirmedDate !== null || remove) && (
         <button type="button" onClick={() => setRemove(!remove)} className={`${secondaryButton} sm:justify-self-start`}>

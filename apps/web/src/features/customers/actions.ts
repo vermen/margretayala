@@ -15,6 +15,6 @@ export async function saveCustomer(id: string, version: number, _previous: strin
     method: "PUT",
     body: JSON.stringify({ ...Object.fromEntries(formData), version }),
   });
-  if (result.status === "ok") redirect("/operacion/clientas");
+  if (result.status === "ok") redirect("/operacion/clientes");
   return result.message;
 }

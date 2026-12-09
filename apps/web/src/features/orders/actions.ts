@@ -85,7 +85,7 @@ function readDraft(formData: FormData): OrderDraft {
 
 function findRequiredFieldIssue(draft: OrderDraft): OrderFormState | null {
   if (!draft.customerName) {
-    return { field: "customerName", message: "Escribe el nombre de la clienta." };
+    return { field: "customerName", message: "Escribe el nombre del cliente." };
   }
   if (!draft.customerPhone && !draft.customerEmail) {
     return { field: "customerPhone", message: "Indica un teléfono o un correo de contacto." };

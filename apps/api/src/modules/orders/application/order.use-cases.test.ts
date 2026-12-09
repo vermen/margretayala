@@ -118,7 +118,7 @@ describe("casos de uso de pedidos", () => {
   it("no guarda nada cuando la validación falla", async () => {
     await expect(createOrder.execute(buildDraft({ customerName: "" }))).rejects.toMatchObject({
       name: "OrderValidationError",
-      message: "El nombre de la clienta es obligatorio.",
+      message: "El nombre del cliente es obligatorio.",
     });
     expect(repository.count()).toBe(0);
   });

@@ -7,7 +7,7 @@ import { orderContentWidth, orderPage, secondaryButton } from "@/features/orders
 export default function NewOrderPage() {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Nuevo pedido" description="Registra los datos de la clienta y las prendas solicitadas.">
+      <OrderPageHeading title="Nuevo pedido" description="Registra los datos del cliente y las prendas solicitadas.">
         <Link href="/operacion/pedidos" className={secondaryButton}>
           Volver a pedidos
         </Link>

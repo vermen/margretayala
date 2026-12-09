@@ -20,7 +20,8 @@ import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.
   imports: [AuthModule, CustomersModule],
   controllers: [OrdersController, OrderAdvancesController],
   providers: [
-    { provide: OrderRepository, useClass: OracleOrderRepository },
+    OracleOrderRepository,
+    { provide: OrderRepository, useExisting: OracleOrderRepository },
     { provide: OrderAdvanceRepository, useClass: OracleOrderAdvanceRepository },
     {
       provide: CreateOrderUseCase,
@@ -63,5 +64,6 @@ import { OracleOrderRepository } from "./infrastructure/oracle-order.repository.
       useFactory: (advances: OrderAdvanceRepository) => new VoidOrderAdvanceUseCase(advances),
     },
   ],
+  exports: [OracleOrderRepository],
 })
 export class OrdersModule {}

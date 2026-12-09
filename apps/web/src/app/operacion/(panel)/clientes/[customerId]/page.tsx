@@ -7,12 +7,12 @@ import { OrderPageHeading } from "@/features/orders/order-page-heading";
 import { orderContentWidth, orderPage } from "@/features/orders/styles";
 import { callStaffApi } from "@/lib/staff-api";
 
-type Props = PageProps<"/operacion/clientas/[customerId]">;
+type Props = PageProps<"/operacion/clientes/[customerId]">;
 
 export default function CustomerPage({ params }: Props) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Ficha de la clienta" description="Actualiza el contacto y las medidas verificadas." />
+      <OrderPageHeading title="Ficha del cliente" description="Actualiza el contacto y las medidas verificadas." />
       <Suspense fallback={<OrderLoading>Cargando ficha…</OrderLoading>}><CustomerContent params={params} /></Suspense>
     </section>
   );

@@ -29,7 +29,7 @@ export default async function AccessPage() {
             Viste la mujer que eres
           </p>
           <p className="mt-5 text-sm leading-relaxed text-brand-cream/80">
-            Pedidos, clientas y confección en un mismo lugar, con la atención de siempre.
+            Pedidos, clientes y confección en un mismo lugar, con la atención de siempre.
           </p>
         </div>
 

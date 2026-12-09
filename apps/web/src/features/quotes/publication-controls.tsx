@@ -34,7 +34,7 @@ export function ShareQuote({ id, version, quoteUrl, chatUrl, wasSent, local }: {
         <input className={orderField} value={quoteUrl} readOnly onFocus={(event) => event.target.select()} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <a href={quoteUrl} target="_blank" rel="noopener noreferrer" className={secondaryButton}>Ver enlace como clienta</a>
+        <a href={quoteUrl} target="_blank" rel="noopener noreferrer" className={secondaryButton}>Ver enlace como cliente</a>
         <button type="button" className={secondaryButton} onClick={copy}>Copiar enlace</button>
         {!local && <a href={chatUrl} target="_blank" rel="noopener noreferrer" className={primaryButton}>Abrir WhatsApp</a>}
       </div>

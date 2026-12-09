@@ -26,26 +26,19 @@ export class OracleOrderRepository extends OrderRepository {
   async create(order: NewOrder, selection?: CustomerSelection): Promise<Order> {
     return this.database.withTransaction(async (connection) => {
       const customer = selection ? await this.customers.selectForTransaction(connection, selection) : null;
-      await connection.execute(
-        `INSERT INTO orders (
-           id, customer_name, customer_phone, customer_email, source, requested_date, customer_id
-         ) VALUES (
-           :id, :customerName, :customerPhone, :customerEmail, :source, :requestedDate, :customerId
-         )`,
-        {
-          id: order.id,
-          customerName: order.customerName,
-          customerPhone: order.customerPhone,
-          customerEmail: order.customerEmail,
-          source: order.source,
-          requestedDate: order.requestedDate,
-          customerId: customer?.id ?? null,
-        },
-      );
-
-      await this.insertItems(connection, order);
+      await this.insertInTransaction(connection, order, customer?.id ?? null);
       return this.readSavedOrder(connection, order.id);
     });
+  }
+
+  async insertInTransaction(connection: Connection, order: NewOrder, customerId: string | null): Promise<void> {
+    const { id, customerName, customerPhone, customerEmail, source, requestedDate } = order;
+    await connection.execute(
+      `INSERT INTO orders (id, customer_name, customer_phone, customer_email, source, requested_date, customer_id)
+       VALUES (:id, :customerName, :customerPhone, :customerEmail, :source, :requestedDate, :customerId)`,
+      { id, customerName, customerPhone, customerEmail, source, requestedDate, customerId },
+    );
+    await this.insertItems(connection, order);
   }
 
   update(order: OrderUpdate): Promise<OrderUpdateResult> {

@@ -36,7 +36,7 @@ async function OrdersContent() {
     return (
       <OrderFeedback
         title="Aún no hay pedidos registrados"
-        description="Usa «Nuevo pedido» para registrar los datos de la clienta y las prendas solicitadas."
+        description="Usa «Nuevo pedido» para registrar los datos del cliente y las prendas solicitadas."
       />
     );
   }

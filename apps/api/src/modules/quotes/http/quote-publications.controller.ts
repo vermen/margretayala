@@ -5,7 +5,7 @@ import { readRecord } from "../../customers/domain/customer.js";
 import { rethrowCustomerError } from "../../customers/http/customer-errors.js";
 import { calendarDateInBogota } from "../../orders/domain/calendar-date.js";
 import { QuoteRequestValidationError } from "../../quote-requests/domain/quote-request-draft.js";
-import { readRevision, type QuotePublication } from "../domain/quote-publication.js";
+import { getPublicationStatus, readRevision, type QuotePublication } from "../domain/quote-publication.js";
 import { readQuoteTerms } from "../domain/quote.js";
 import { OracleQuotePublicationRepository } from "../infrastructure/oracle-quote-publication.repository.js";
 import { QuoteLinkToken } from "../infrastructure/quote-link-token.js";
@@ -74,15 +74,40 @@ export class PublicQuotesController {
 
   @Get(":token")
   async find(@Param("token") token: string, @Res({ passthrough: true }) response: Response) {
+    this.setPrivateHeaders(response);
+    const publication = await this.publications.findPublic(this.requireToken(token));
+    if (!publication) throw new NotFoundException("No encontramos esta cotización.");
+    const status = getPublicationStatus(publication, new Date());
+    const { version, validUntil, description, priceCop } = publication;
+    return status === "available" || status === "accepted"
+      ? { status, version, validUntil, description, priceCop }
+      : { status };
+  }
+
+  @Post(":token/accept")
+  async accept(@Param("token") token: string, @Body() body: unknown, @Res({ passthrough: true }) response: Response) {
+    this.setPrivateHeaders(response);
+    const id = this.requireToken(token);
+    try {
+      if (readRecord(body).confirm !== true) throw new QuoteRequestValidationError("Confirma explícitamente que aceptas la cotización.");
+    } catch (error) {
+      rethrowCustomerError(error);
+    }
+    const status = await this.publications.accept(id);
+    if (status === "missing") throw new NotFoundException("No encontramos esta cotización.");
+    response.status(status === "accepted" ? 200 : 409);
+    return { status };
+  }
+
+  private requireToken(token: string): string {
+    const id = this.tokens.verify(token);
+    if (!id) throw new NotFoundException("No encontramos esta cotización.");
+    return id;
+  }
+
+  private setPrivateHeaders(response: Response) {
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("Referrer-Policy", "no-referrer");
     response.setHeader("X-Robots-Tag", "noindex, nofollow");
-    const id = this.tokens.verify(token);
-    const publication = id ? await this.publications.findPublic(id) : null;
-    if (!publication) throw new NotFoundException("No encontramos esta cotización.");
-    const { version, latestVersion, validUntil, description, priceCop } = publication;
-    if (version !== latestVersion) return { status: "replaced" };
-    if (validUntil < calendarDateInBogota(new Date())) return { status: "expired" };
-    return { status: "available", version, validUntil, description, priceCop };
   }
 }

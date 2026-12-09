@@ -12,7 +12,7 @@ type RequestPageProps = PageProps<"/operacion/solicitudes/[requestId]">;
 export default function QuoteRequestPage({ params }: RequestPageProps) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Detalle de la solicitud" description="Consulta los datos enviados por la clienta.">
+      <OrderPageHeading title="Detalle de la solicitud" description="Consulta los datos enviados por el cliente.">
         <Link href="/operacion/solicitudes" className={secondaryButton}>Volver a solicitudes</Link>
       </OrderPageHeading>
       <Suspense fallback={<OrderLoading>Cargando solicitud…</OrderLoading>}>

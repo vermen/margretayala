@@ -38,9 +38,9 @@ export function CustomerPicker({ whatsapp, choice, onChoice }: CustomerPickerPro
       </button>
       {current?.status === "ok" && (
         <div className="grid gap-2">
-          <p className="text-sm">Ficha encontrada: <Link className="font-semibold underline" href={`/operacion/clientas/${current.data.id}`} target="_blank" rel="noopener noreferrer">{current.data.name}</Link>.</p>
+          <p className="text-sm">Ficha encontrada: <Link className="font-semibold underline" href={`/operacion/clientes/${current.data.id}`} target="_blank" rel="noopener noreferrer">{current.data.name}</Link>.</p>
           <button type="button" className={`${secondaryButton} justify-self-start`} disabled={!!choice} onClick={() => onChoice(current.data)}>
-            {choice ? "Ficha confirmada" : "Confirmar ficha de esta clienta"}
+            {choice ? "Ficha confirmada" : "Confirmar ficha de este cliente"}
           </button>
         </div>
       )}

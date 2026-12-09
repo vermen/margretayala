@@ -13,7 +13,7 @@ type EditOrderPageProps = PageProps<"/operacion/pedidos/[orderId]/editar">;
 export default function EditOrderPage({ params }: EditOrderPageProps) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Editar pedido" description="Corrige los datos de la clienta o las prendas solicitadas." />
+      <OrderPageHeading title="Editar pedido" description="Corrige los datos del cliente o las prendas solicitadas." />
       <Suspense fallback={<OrderLoading>Cargando pedido…</OrderLoading>}>
         <EditOrderContent params={params} />
       </Suspense>

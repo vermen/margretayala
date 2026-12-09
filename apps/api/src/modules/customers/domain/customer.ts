@@ -27,7 +27,7 @@ export function readRecord(input: unknown): Record<string, unknown> {
 export function parseCustomerContact(name: unknown, whatsapp: unknown): CustomerContact {
   const cleanName = typeof name === "string" ? name.trim() : "";
   if (!cleanName || cleanName.length > 200) {
-    throw new QuoteRequestValidationError("Indica el nombre de la clienta (máximo 200 caracteres).");
+    throw new QuoteRequestValidationError("Indica el nombre del cliente (máximo 200 caracteres).");
   }
   return { name: cleanName, whatsapp: readWhatsApp(whatsapp) };
 }

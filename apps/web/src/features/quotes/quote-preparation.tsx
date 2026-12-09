@@ -13,7 +13,7 @@ import { QuoteForm, type QuoteFormProps } from "./quote-form";
 export function QuotePreparation({ params }: { params?: Promise<{ requestId?: string; orderId?: string }> }) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Preparar cotización" description="Guarda un borrador con el precio final y la vigencia. Todavía no se envía a la clienta.">
+      <OrderPageHeading title="Preparar cotización" description="Guarda un borrador con el precio final y la vigencia. Todavía no se envía al cliente.">
         <Link href="/operacion/cotizaciones" className={secondaryButton}>Ver cotizaciones</Link>
       </OrderPageHeading>
       <Suspense fallback={<OrderLoading>Cargando datos…</OrderLoading>}>
