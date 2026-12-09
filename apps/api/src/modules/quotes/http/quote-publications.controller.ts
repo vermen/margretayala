@@ -78,10 +78,10 @@ export class PublicQuotesController {
     const publication = await this.publications.findPublic(this.requireToken(token));
     if (!publication) throw new NotFoundException("No encontramos esta cotización.");
     const status = getPublicationStatus(publication, new Date());
-    const { version, validUntil, description, priceCop } = publication;
-    return status === "available" || status === "accepted"
-      ? { status, version, validUntil, description, priceCop }
-      : { status };
+    const { version, validUntil, description, priceCop, advanceReportingOpen } = publication;
+    if (status === "accepted") return { status, version, validUntil, description, priceCop, advanceReportingOpen };
+    if (status === "available") return { status, version, validUntil, description, priceCop };
+    return { status };
   }
 
   @Post(":token/accept")

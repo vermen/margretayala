@@ -12,5 +12,6 @@ import { QuoteLinkToken } from "./infrastructure/quote-link-token.js";
   imports: [AuthModule, CustomersModule, OrdersModule],
   controllers: [QuotesController, QuotePublicationsController, PublicQuotesController],
   providers: [OracleQuoteRepository, OracleQuotePublicationRepository, { provide: QuoteLinkToken, useFactory: () => new QuoteLinkToken() }],
+  exports: [QuoteLinkToken],
 })
 export class QuotesModule {}

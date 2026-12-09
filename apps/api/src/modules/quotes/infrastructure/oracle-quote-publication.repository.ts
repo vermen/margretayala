@@ -27,17 +27,23 @@ export class OracleQuotePublicationRepository {
   }
 
   async findPublic(id: string) {
-    const [publication] = await this.database.query<QuoteTerms & { version: number; latestVersion: number; accepted: number }>(
+    const [publication] = await this.database.query<QuoteTerms & {
+      version: number; latestVersion: number; accepted: number; advanceReportingOpen: number | null;
+    }>(
       `SELECT p.description AS "description", p.price_cop AS "priceCop", p.valid_until AS "validUntil",
               p.version AS "version",
-              CASE WHEN a.publication_id = p.id THEN 1 ELSE 0 END AS "accepted",
+               CASE WHEN a.publication_id = p.id THEN 1 ELSE 0 END AS "accepted",
+               o.advance_reporting_open AS "advanceReportingOpen",
               (SELECT MAX(r.version) FROM quote_publications r WHERE r.quote_id = p.quote_id) AS "latestVersion"
          FROM quote_publications p
-         LEFT JOIN quote_acceptances a ON a.quote_id = p.quote_id
+          LEFT JOIN quote_acceptances a ON a.quote_id = p.quote_id
+          LEFT JOIN orders o ON o.id = a.order_id AND a.publication_id = p.id
         WHERE p.id = :id`,
       { id },
     );
-    return publication ? { ...publication, accepted: publication.accepted === 1 } : null;
+    return publication ? {
+      ...publication, accepted: publication.accepted === 1, advanceReportingOpen: publication.advanceReportingOpen === 1,
+    } : null;
   }
 
   accept(publicationId: string) {
