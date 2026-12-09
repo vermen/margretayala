@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { NequiInstructions } from "@/features/advance-reports/nequi-instructions";
 import { hasNequiQr, readNequiSettings } from "@/features/advance-reports/nequi-settings";
 import { ReportAdvanceForm } from "@/features/advance-reports/report-advance-form";
-import { formatCalendarDate } from "@/features/orders/calendar-date";
+import { formatCalendarDate, todayInBogota } from "@/features/orders/calendar-date";
 import { orderCard, orderHeading, orderNotice } from "@/features/orders/styles";
 import { AcceptanceForm } from "@/features/quotes/acceptance-form";
 import { readPublicQuote } from "@/features/quotes/public-quote-api";
@@ -62,14 +63,12 @@ async function AcceptedQuotePayment({ token }: { token: string }) {
   const path = `/c/${encodeURIComponent(token)}`;
   const settings = readNequiSettings();
   const qrUrl = settings && await hasNequiQr(settings.qrPath) ? `${path}/nequi-qr` : null;
-  const today = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  await io();
 
   return (
     <>
       {settings && <NequiInstructions holder={settings.holder} paymentKey={settings.paymentKey} qrUrl={qrUrl} />}
-      <ReportAdvanceForm key={path} uploadUrl={`${path}/advance-reports`} draftKey={`advance-report:${token.slice(0, 36)}`} today={today} />
+      <ReportAdvanceForm key={path} uploadUrl={`${path}/advance-reports`} draftKey={`advance-report:${token.slice(0, 36)}`} today={todayInBogota()} />
     </>
   );
 }

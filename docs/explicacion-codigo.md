@@ -18,6 +18,12 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 - [`report-advance-form.tsx`](../apps/web/src/features/advance-reports/report-advance-form.tsx) conserva el monto, la fecha, el medio y la clave de envío en la pestaña para reintentar. La evidencia se mantiene en memoria y la vista previa es local. Si se recarga la pestaña, el formulario pide seleccionar el archivo de nuevo.
 - [`nequi-settings.ts`](../apps/web/src/features/advance-reports/nequi-settings.ts) lee el titular, destino y archivo oficial opcional desde la configuración del servidor web. El QR se sirve sin caché solo tras comprobar que el enlace está aceptado y la recepción abierta. No se usa el teléfono de otros flujos como destino.
 
+### Revisión en el panel
+
+- [`order-advance-reports.tsx`](../apps/web/src/features/advance-reports/order-advance-reports.tsx) muestra el pago reportado, la evidencia bajo demanda y la resolución, sin confundir reportes con anticipos. El historial de anticipos se consulta una vez para mostrar el total recibido y para ofrecer solo registros activos al vincular.
+- [`staff-report-actions.ts`](../apps/web/src/features/advance-reports/staff-report-actions.ts) envía la resolución o el cambio de recepción con la sesión interna. Tras guardar, actualiza el detalle para reflejar el resultado y el total. Un reporte confirmado conserva los datos originales aunque se haya corregido el pago al registrar el anticipo.
+- La [ruta de evidencia](../apps/web/src/app/operacion/%28panel%29/pedidos/%5BorderId%5D/comprobantes/%5BreportId%5D/route.ts) transmite solo imágenes o PDF autorizados para el pedido, sin caché. Las imágenes se pueden abrir y los PDF se descargan.
+
 ## Estado de la spec 01
 
 | Paso | Qué construye | Estado |

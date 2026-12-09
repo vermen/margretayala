@@ -30,6 +30,8 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 
 Antes de activar Nequi, el negocio debe comprobar que titular, número o llave y QR correspondan al mismo destino. No se requieren credenciales de Nequi. Sin esta configuración se pueden seguir reportando abonos.
 
+El servidor web omite de los registros de desarrollo las rutas con el token privado y los argumentos de las acciones de servidor.
+
 ## Rutas
 
 | Ruta | Acceso | Contenido |
@@ -43,7 +45,8 @@ Antes de activar Nequi, el negocio debe comprobar que titular, número o llave y
 | `/operacion` | Protegida | Entrada al panel; redirige a `/operacion/pedidos`. |
 | `/operacion/pedidos` | Protegida | Hasta 50 pedidos recientes, con fecha de entrega confirmada o **Sin confirmar**, sin teléfono ni correo. |
 | `/operacion/pedidos/nuevo` | Protegida | Alta con una o más prendas; si falla el guardado, conserva lo ingresado. |
-| `/operacion/pedidos/:orderId` | Protegida | Detalle con contacto, prendas, confirmación de entrega e historial de anticipos. Los flujos de entrega y pagos son independientes. |
+| `/operacion/pedidos/:orderId` | Protegida | Detalle con contacto, prendas, confirmación de entrega, anticipos y revisión de comprobantes. |
+| `/operacion/pedidos/:orderId/comprobantes[/:reportId]` | Protegida | Carga desde el panel y apertura del archivo del reporte indicado, sin caché. |
 | `/operacion/pedidos/:orderId/editar` | Protegida | Edición de cabecera y prendas. Si otra sesión guardó primero, conserva el borrador y permite consultar la versión actual. |
 | `/operacion/solicitudes` | Protegida | Listado de solicitudes de cotización, sin WhatsApp ni medidas. |
 | `/operacion/solicitudes/:requestId` | Protegida | Descripción, WhatsApp, preferencia y medidas declaradas, si se compartieron. |
@@ -92,6 +95,7 @@ npm run build
 10. En **Cotizaciones**, guarda un borrador con un WhatsApp ficticio y confirma el alta de la ficha. Desde **Clientes**, busca ese número y guarda una medida verificada. Crea otro borrador, confirma la ficha y copia sus medidas verificadas. Edita después la medida en la ficha y comprueba que el segundo borrador conserva la copia.
 11. Publica una cotización de prueba, copia su enlace y ábrelo sin sesión. Comprueba que solo al pulsar **Aceptar cotización** aparece la confirmación. Recarga y verifica que se conserva. En el panel, abre la cotización aceptada y revisa el pedido asociado y sus fechas y anticipos.
 12. En el enlace aceptado, reporta un abono de prueba con foto o PDF. Revisa el archivo y vuelve a elegirlo para sustituirlo. Simula un fallo de red y comprueba que el reintento conserva los datos y no duplica el reporte. Repite en portátil y en Safari de iPhone y Chrome de Android en dispositivos reales; usa HTTPS para probar la copia automática de Nequi.
+13. En **Comprobantes de abono**, abre la evidencia, adjunta una desde un pedido manual y prueba las tres resoluciones. Rechazar o vincular no incrementa el total recibido. Cierra y reabre la recepción desde el detalle y comprueba el comportamiento del mismo enlace del cliente. Sin sesión, la ruta directa al archivo debe rechazar el acceso.
 
 Si la API del puerto `3001` quedó abierta con un build anterior, recompílala y reiníciala antes de probar pedidos. Consulta la [guía de código](../../docs/explicacion-codigo.md) para ver cómo funciona cada paso.
 

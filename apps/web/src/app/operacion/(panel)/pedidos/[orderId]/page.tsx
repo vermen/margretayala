@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getOrder } from "@/features/orders/api";
+import { OrderAdvanceReports } from "@/features/advance-reports/order-advance-reports";
+import { getOrder, getOrderAdvances } from "@/features/orders/api";
 import { OrderAdvances } from "@/features/orders/order-advances";
 import { OrderConfirmation } from "@/features/orders/order-confirmation";
 import { OrderDetail } from "@/features/orders/order-detail";
@@ -37,6 +38,7 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
       <OrderFeedback error title="No se pudo consultar el pedido" description="Recarga la página para intentarlo de nuevo." />
     );
   }
+  const advanceHistory = getOrderAdvances(result.data.id);
   return (
     <>
       <Link
@@ -49,6 +51,7 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
       <div className="flex flex-wrap gap-2">
         <Link href={`/operacion/pedidos/${encodeURIComponent(result.data.id)}/cotizar`} className={secondaryButton}>Preparar cotización</Link>
         {result.data.customerId && <Link href={`/operacion/clientes/${encodeURIComponent(result.data.customerId)}`} className={secondaryButton}>Ver ficha del cliente</Link>}
+        <a href="#comprobantes" className={secondaryButton}>Ver comprobantes de abono</a>
       </div>
       <OrderConfirmation
         key={result.data.id}
@@ -60,7 +63,10 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
         }}
       />
       <Suspense fallback={<OrderLoading>Cargando anticipos…</OrderLoading>}>
-        <OrderAdvances orderId={result.data.id} />
+        <OrderAdvances orderId={result.data.id} history={advanceHistory} />
+      </Suspense>
+      <Suspense fallback={<OrderLoading>Cargando comprobantes…</OrderLoading>}>
+        <OrderAdvanceReports orderId={result.data.id} history={advanceHistory} />
       </Suspense>
     </>
   );

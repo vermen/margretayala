@@ -16,6 +16,7 @@
 - El menú público **Cotizar** apunta al formulario sin cuenta. `/c/:token` es la consulta privada sin sesión: tras aceptar, permite reportar abonos mientras el pedido reciba comprobantes. No debe incluir datos internos, enlaces de terceros ni registrar el token. Nequi solo muestra los datos del negocio configurados en el servidor; no conectar servicios de pago.
 - Alta y edición comparten `OrderForm`. Al editar, enviar la `version` del detalle mediante el servidor web. Ante `409`, conservar el borrador y mostrar la versión actual por separado; solo una confirmación explícita puede reemplazar lo ingresado.
 - El servidor web actúa como BFF: valida la sesión y llama a `apps/api`. El navegador no llama directamente a la API ni a Oracle. No almacenar en caché los pedidos ni incluir teléfono o correo en el listado; esos datos pertenecen al detalle protegido.
+- Los comprobantes se consultan solo desde el detalle protegido del pedido. La ruta de archivo comprueba sesión y pedido en la API y responde sin caché; no incluir archivos en listados ni en la cotización privada.
 - Verificar con datos ficticios acceso, alta, detalle, orden descendente, estados de carga/vacío/error y reintento. Para edición, abrir dos sesiones con la misma versión y comprobar que el segundo guardado no sobrescribe al primero. Revisar foco visible y navegación a 360 px sin desplazamiento horizontal.
 - Al cerrar cada paso, actualizar `STATUS.md` y [`docs/explicacion-codigo.md`](../../docs/explicacion-codigo.md); ajustar los README y este archivo si cambian rutas, arranque o decisiones.
 
