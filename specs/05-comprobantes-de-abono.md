@@ -1,6 +1,6 @@
 # SPEC 05 — Comprobantes de abono
 
-> **Estado:** draft
+> **Estado:** Approved
 >
 > **Depende de:** [SPEC 03 — Confirmación de fecha y anticipos](03-confirmacion-fecha-anticipos.md) y [SPEC 04 — Solicitudes, cotizaciones y medidas](04-solicitudes-cotizaciones-medidas.md)
 >
