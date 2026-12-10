@@ -1,8 +1,8 @@
 import { callApi } from "@/lib/api";
-import { MAX_PHOTO_BYTES } from "./upload-limits";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MIB } from "./upload-limits";
 
 const MAX_MULTIPART_BYTES = MAX_PHOTO_BYTES + 64 * 1024;
-const TOO_LARGE_MESSAGE = "La foto no puede superar 16 MiB y el PDF no puede superar 4 MiB. Elige otro archivo.";
+const TOO_LARGE_MESSAGE = `La foto no puede superar ${MAX_PHOTO_MIB} MiB y el PDF no puede superar 4 MiB. Elige otro archivo.`;
 const UNAVAILABLE_MESSAGE = "No pudimos completar el envío. Tus datos siguen en el formulario; inténtalo de nuevo.";
 
 export function evidenceUploadError(status: number, message: string, headers: HeadersInit) {

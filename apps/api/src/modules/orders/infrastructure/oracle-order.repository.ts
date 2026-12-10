@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import type { Connection } from "oracledb";
 import oracledb from "oracledb";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastructure/database/sql-database.js";
 import type { CustomerSelection } from "../../customers/domain/customer.js";
 import { OracleCustomerRepository } from "../../customers/infrastructure/oracle-customer.repository.js";
 import {
@@ -19,7 +18,7 @@ type OrderRow = Omit<Order, "items"> & OrderItem;
 
 @Injectable()
 export class OracleOrderRepository extends OrderRepository {
-  constructor(private readonly database: OracleDatabase, private readonly customers: OracleCustomerRepository) {
+  constructor(private readonly database: SqlDatabase, private readonly customers: OracleCustomerRepository) {
     super();
   }
 

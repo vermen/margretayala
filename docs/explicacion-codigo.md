@@ -55,9 +55,12 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 
 ## Spec 09 — Cómo pasará de local a la nube
 
-- El navegador seguirá hablando solo con la web. La web usará `API_URL` para hablar con la API; solo la API conectará a Oracle. `PUBLIC_WEB_URL` será el origen visible que la web usa al construir enlaces privados.
-- No se moverá el Oracle local: se creará un esquema independiente, se aplicarán las migraciones y se cargarán ejemplos reproducibles. Así se puede reponer la demo si se pierde la base sin publicar un volcado local ni contraseñas.
-- La comprobación de despliegue tendrá dos niveles: `/health` confirma que la API arrancó; una operación contra Oracle confirma que la conexión, el esquema y los permisos funcionan. El despliegue aún no se ha realizado. Véanse la [Spec 09](../specs/09-demo-nube.md) y la [guía Cloud](cloud.md).
+- El navegador seguirá hablando solo con la web. La web usa `API_URL` para hablar con la API; solo la API conecta a la base. `PUBLIC_WEB_URL` es el origen visible que la web usa al construir enlaces privados.
+- [`database.module.ts`](../apps/api/src/infrastructure/database/database.module.ts) selecciona el proveedor. Oracle sigue siendo el predeterminado; la demo activa PostgreSQL explícitamente. [`postgres-database.ts`](../apps/api/src/infrastructure/database/postgres-database.ts) conserva la interfaz SQL de los repositorios y los límites de transacción. Adapta parámetros con nombre, fechas, números y archivos binarios sin interpolar datos en el SQL.
+- Las [migraciones PostgreSQL](../apps/api/migrations/postgres/) se aplican con [`migrate-postgres.ts`](../apps/api/src/tools/migrate-postgres.ts) a un esquema nuevo. [`seed-postgres-demo.ts`](../apps/api/src/tools/seed-postgres-demo.ts) crea los datos ficticios de Luis y Operación sin sobrescribir credenciales existentes. No leen ni modifican el Oracle local.
+- `/health` confirma que la API arrancó; `/health/ready` verifica que puede consultar el esquema. La [prueba aislada](../apps/api/src/infrastructure/database/postgres-demo.integration.spec.ts) ejecuta migraciones y recorridos contra PostgreSQL en memoria, sin credenciales de nube ni escritura en Oracle. La prueba contra Neon y el despliegue se documentan en la [guía Cloud](cloud.md).
+- Publicar `main` en GitHub sube el código y su historial, pero no inicia ni configura la web, la API o la base. Las credenciales de la demo se configurarán aparte y serán independientes de las de desarrollo.
+- [`upload-limits.ts`](../apps/web/src/features/advance-reports/upload-limits.ts) aplica el tope de 4 MiB a fotos y PDF cuando la web se compila en modo demo. La validación del formulario y el servidor usan ese límite; el recorrido local mantiene el tope original.
 
 ## Estado de la spec 01
 

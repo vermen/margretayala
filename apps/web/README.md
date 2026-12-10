@@ -25,6 +25,7 @@ La aplicación escucha en `http://localhost:3000`. En desarrollo se fija el puer
 | --- | --- | --- |
 | `API_URL` | `http://localhost:3001` | URL base de la API; solo la usa el servidor de Next. |
 | `PUBLIC_WEB_URL` | — | Origen público HTTPS para crear enlaces privados. Se admite un origen local para probar la consulta sin habilitar el botón de WhatsApp. |
+| `NEXT_PUBLIC_DEMO_MODE` | — | Con `1`, avisa que los comprobantes son ficticios y limita fotos y PDF a 4 MiB para Vercel Hobby. Configurar antes de compilar. |
 | `NEQUI_ACCOUNT_HOLDER`, `NEQUI_PAYMENT_KEY` | — | Titular y número o llave del Nequi del negocio. Para mostrar instrucciones hacen falta ambos. |
 | `NEQUI_QR_PATH` | — | Ruta del archivo oficial de Nequi (JPEG o PNG, hasta 4 MiB), fuera de `public/` y sin versionar. |
 
@@ -83,7 +84,7 @@ Referencia obligatoria: [`references/guia-visual.md`](references/guia-visual.md)
 
 ## Demo en la nube
 
-La [guía Cloud](../../docs/cloud.md) documenta el despliegue previsto en Vercel y la conexión con la API. Esta sección no sustituye las instrucciones locales; aún no hay una URL de demo.
+La [guía Cloud](../../docs/cloud.md) documenta el despliegue previsto en Vercel y la conexión con la API. La web usa las mismas rutas y sesiones: que la demo use PostgreSQL y el entorno local use Oracle es una decisión de la API. Aún no hay una URL de demo.
 
 ## Verificación
 

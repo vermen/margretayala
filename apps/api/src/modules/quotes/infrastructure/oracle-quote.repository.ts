@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import oracledb, { type Connection } from "oracledb";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import oracledb from "oracledb";
+import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastructure/database/sql-database.js";
 import { CustomerConflictError } from "../../customers/domain/customer.js";
 import { OracleCustomerRepository } from "../../customers/infrastructure/oracle-customer.repository.js";
 import { QuoteRequestValidationError, readWhatsApp } from "../../quote-requests/domain/quote-request-draft.js";
@@ -12,7 +12,7 @@ const columns = `q.id AS "id", q.customer_id AS "customerId", c.name AS "custome
 
 @Injectable()
 export class OracleQuoteRepository {
-  constructor(private readonly database: OracleDatabase, private readonly customers: OracleCustomerRepository) {}
+  constructor(private readonly database: SqlDatabase, private readonly customers: OracleCustomerRepository) {}
 
   create(draft: QuoteDraft): Promise<string> {
     return this.database.withTransaction(async (connection) => {
@@ -37,6 +37,7 @@ export class OracleQuoteRepository {
   }
 
   list({ orderId, requestId }: { orderId?: string; requestId?: string } = {}) {
+    const filters = [orderId && "q.order_id = :orderId", requestId && "q.request_id = :requestId"].filter(Boolean);
     return this.database.query(
       `SELECT q.id AS "id", q.customer_id AS "customerId", c.name AS "customerName",
               COALESCE(accepted.description, q.description) AS "description",
@@ -47,10 +48,9 @@ export class OracleQuoteRepository {
          FROM quotes q JOIN customers c ON c.id = q.customer_id
          LEFT JOIN quote_acceptances a ON a.quote_id = q.id
           LEFT JOIN quote_publications accepted ON accepted.id = a.publication_id
-        WHERE (:orderId IS NULL OR q.order_id = :orderId)
-          AND (:requestId IS NULL OR q.request_id = :requestId)
+         ${filters.length ? `WHERE ${filters.join(" AND ")}` : ""}
         ORDER BY q.created_at DESC, q.id DESC`,
-      { orderId: orderId ?? null, requestId: requestId ?? null },
+       { ...(orderId ? { orderId } : {}), ...(requestId ? { requestId } : {}) },
     );
   }
 

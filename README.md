@@ -9,4 +9,4 @@ Aplicación de cotizaciones, pedidos y abonos para un atelier de confección. El
 
 ## Demo en la nube
 
-La [Spec 09](specs/09-demo-nube.md) prepara una demo no comercial con Vercel Hobby, Oracle Always Free y datos ficticios. **Todavía no hay una URL pública.** La [guía Cloud](docs/cloud.md) registra qué se ha decidido, qué falta verificar y cómo se recuperarán los ejemplos.
+La [Spec 09](specs/09-demo-nube.md) prepara una demo no comercial con Vercel Hobby, PostgreSQL en Neon Free y datos ficticios. Oracle sigue siendo la base de desarrollo local. **La demo todavía no está desplegada.** La [guía Cloud](docs/cloud.md) explica la configuración y cómo recuperar los ejemplos.

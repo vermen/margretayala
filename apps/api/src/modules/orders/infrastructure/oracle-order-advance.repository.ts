@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import oracledb, { type Connection } from "oracledb";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import oracledb from "oracledb";
+import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastructure/database/sql-database.js";
 import {
   type NewOrderAdvance,
   type OrderAdvance,
@@ -21,7 +21,7 @@ const ADVANCE_COLUMNS = `a.id AS "id",
 
 @Injectable()
 export class OracleOrderAdvanceRepository extends OrderAdvanceRepository {
-  constructor(private readonly database: OracleDatabase) {
+  constructor(private readonly database: SqlDatabase) {
     super();
   }
 

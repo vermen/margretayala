@@ -9,7 +9,7 @@ import {
   EMPTY_REPORT_DRAFT, newSubmissionKey, parseSavedReport, readSavedReport, saveReportDraft, type SavedReportDraft,
 } from "./report-draft-storage";
 import { StaffReportNotice } from "./staff-report-notice";
-import { MAX_PDF_BYTES, MAX_PHOTO_BYTES } from "./upload-limits";
+import { MAX_PDF_BYTES, MAX_PHOTO_BYTES, MAX_PHOTO_MIB } from "./upload-limits";
 
 const FAILED_MESSAGE = "No pudimos completar el envío. Tus datos siguen aquí; inténtalo de nuevo.";
 const UPLOAD_COPY = {
@@ -212,7 +212,7 @@ function validateFileSize(file: File | null): FormError | null {
   if (!file?.size) return { field: "file", message: "Elige una foto o un PDF antes de enviar." };
   const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   if (file.size > (pdf ? MAX_PDF_BYTES : MAX_PHOTO_BYTES)) {
-    return { field: "file", message: pdf ? "El PDF supera 4 MiB. Elige otro archivo." : "La foto supera 16 MiB. Elige otra foto." };
+    return { field: "file", message: pdf ? "El PDF supera 4 MiB. Elige otro archivo." : `La foto supera ${MAX_PHOTO_MIB} MiB. Elige otra foto.` };
   }
   return null;
 }

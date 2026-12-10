@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useId, useState, type ChangeEvent } from "react";
 import { secondaryButton } from "@/features/orders/styles";
 import { EvidenceCamera } from "./evidence-camera";
+import { DEMO_MODE, MAX_PHOTO_MIB } from "./upload-limits";
 
 const ACCEPTED_FILES = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf";
 const UPLOAD_LABEL = "Elegir foto o PDF";
@@ -29,7 +30,10 @@ export function EvidencePicker({ file, onSelect, needsReselection, error }: Prop
   return (
     <div className="grid min-w-0 gap-2">
       <p className="text-sm font-semibold">Comprobante</p>
-      <p id={helpId} className="text-sm">Adjunta una foto (hasta 16 MiB antes de reducirla) o un PDF de hasta 4 MiB.</p>
+      <p id={helpId} className="text-sm">
+        {DEMO_MODE ? "Demo: adjunta solo comprobantes ficticios de hasta 4 MiB." :
+          `Adjunta una foto (hasta ${MAX_PHOTO_MIB} MiB antes de reducirla) o un PDF de hasta 4 MiB.`}
+      </p>
       {needsReselection && !file && <p className="text-sm font-semibold">Vuelve a elegir el archivo. El navegador no lo conservó; los datos del pago siguen en el formulario.</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         <EvidenceCamera onSelect={onSelect} />

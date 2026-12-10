@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
-import { OracleDatabase } from "../../infrastructure/database/oracle-database.js";
+import { SqlDatabase } from "../../infrastructure/database/sql-database.js";
 import { digest } from "./access-credentials.js";
 
 type OrderView = {
@@ -13,7 +13,7 @@ type OrderView = {
 type ViewRow = {
   CUSTOMER_NAME: string;
   ORDER_ID: string | null;
-  KIND: "account" | "order" | "garment" | "advance";
+  KIND: "order" | "garment" | "advance" | null;
   PREVIOUS_ORDER: number | null;
   CONFIRMED_DATE: string | null;
   AMOUNT: number | null;
@@ -23,7 +23,7 @@ type ViewRow = {
 
 @Injectable()
 export class CustomerOrdersService {
-  constructor(private readonly database: OracleDatabase) {}
+  constructor(private readonly database: SqlDatabase) {}
 
   async view(token: string, orderId: string | null = null) {
     const rows = await this.database.query<ViewRow>(`
@@ -36,18 +36,14 @@ export class CustomerOrdersService {
         SELECT o.id, p.customer_id, o.confirmed_date, ROW_NUMBER() OVER (ORDER BY o.created_at DESC, o.id) AS sort_order,
           CASE WHEN o.id <> p.invited_order_id AND o.created_at < p.activated_at THEN 1 ELSE 0 END AS previous_order
         FROM orders o JOIN principal p ON p.customer_id = o.customer_id
-        WHERE :orderId IS NULL OR o.id = :orderId
+        ${orderId ? "WHERE o.id = :orderId" : ""}
       ), data_rows AS (
-        SELECT 0 AS sort_order, 0 AS kind_order, 0 AS item_order, 'account' AS kind,
-          NULL AS order_id, NULL AS previous_order, NULL AS confirmed_date,
-          NULL AS amount, NULL AS description, NULL AS quantity
-        FROM dual
-        UNION ALL
-        SELECT o.sort_order, 1, 0, 'order', o.id, o.previous_order, o.confirmed_date,
+        SELECT o.sort_order, 1 AS kind_order, 0 AS item_order, 'order' AS kind,
+          o.id AS order_id, o.previous_order, o.confirmed_date,
           (SELECT pub.price_cop FROM quote_acceptances acc JOIN quote_publications pub ON pub.id = acc.publication_id
             JOIN quotes q ON q.id = acc.quote_id AND q.customer_id = o.customer_id
-            WHERE acc.order_id = o.id ORDER BY acc.accepted_at DESC, acc.quote_id FETCH FIRST 1 ROW ONLY),
-          NULL, NULL
+            WHERE acc.order_id = o.id ORDER BY acc.accepted_at DESC, acc.quote_id FETCH FIRST 1 ROW ONLY) AS amount,
+          NULL AS description, NULL AS quantity
         FROM permitted_orders o
         UNION ALL
         SELECT o.sort_order, 2, i.position, 'garment', o.id, NULL, NULL, NULL, i.description, i.quantity
@@ -58,8 +54,8 @@ export class CustomerOrdersService {
         FROM permitted_orders o JOIN order_advances a ON a.order_id = o.id AND a.voided_at IS NULL
       )
       SELECT p.customer_name, d.kind, d.order_id, d.previous_order, d.confirmed_date, d.amount, d.description, d.quantity
-      FROM principal p CROSS JOIN data_rows d ORDER BY d.sort_order, d.kind_order, d.item_order`,
-    { hash: digest(token), orderId });
+      FROM principal p LEFT JOIN data_rows d ON 1 = 1 ORDER BY d.sort_order, d.kind_order, d.item_order`,
+    { hash: digest(token), ...(orderId ? { orderId } : {}) });
     if (rows.length === 0) throw new UnauthorizedException("Sesión no válida.");
 
     const view = groupOrders(rows);

@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from "@nestjs/common";
-import oracledb, { type BindParameters, type Connection } from "oracledb";
-import { OracleDatabase } from "../../infrastructure/database/oracle-database.js";
+import oracledb, { type BindParameters } from "oracledb";
+import { SqlDatabase, type SqlConnection as Connection } from "../../infrastructure/database/sql-database.js";
 import { PasswordHasher } from "../auth/domain/password-hasher.js";
 import { createCode, createToken, digest, digestCode, matchesDigest } from "./access-credentials.js";
 import { CustomerCodeMailer } from "./customer-code-mailer.js";
@@ -21,7 +21,7 @@ const eligibleOrder = `SELECT o.customer_id FROM orders o
 @Injectable()
 export class CustomerAccessService {
   constructor(
-    private readonly database: OracleDatabase,
+    private readonly database: SqlDatabase,
     private readonly mailer: CustomerCodeMailer,
     private readonly passwords: PasswordHasher,
   ) {}
@@ -195,17 +195,20 @@ async function createSession(connection: Connection, customerId: string) {
 }
 
 async function reserveCode(connection: Connection, key: string, hash: string) {
-  const result = await connection.execute(`MERGE INTO customer_access_codes c
-    USING (SELECT :key AS challenge_key FROM dual) incoming ON (c.challenge_key = incoming.challenge_key)
-    WHEN MATCHED THEN UPDATE SET c.code_hash = :hash, c.sent_at = SYSTIMESTAMP,
-      c.expires_at = SYSTIMESTAMP + NUMTODSINTERVAL(10, 'MINUTE'), c.attempts = 0, c.consumed_at = NULL,
-      c.sends = CASE WHEN c.window_started_at <= SYSTIMESTAMP - ${codeWindow} THEN 1 ELSE c.sends + 1 END,
-      c.window_started_at = CASE WHEN c.window_started_at <= SYSTIMESTAMP - ${codeWindow}
-        THEN SYSTIMESTAMP ELSE c.window_started_at END
-    WHERE c.sent_at <= SYSTIMESTAMP - NUMTODSINTERVAL(2, 'MINUTE')
-      AND (c.sends < 5 OR c.window_started_at <= SYSTIMESTAMP - ${codeWindow})
-    WHEN NOT MATCHED THEN INSERT (challenge_key, code_hash, expires_at)
+  // La ficha ya está bloqueada por findLink, incluso cuando el código aún no existe.
+  const existing = await fetchOne(connection, "SELECT 1 FROM customer_access_codes WHERE challenge_key = :key", { key });
+  if (!existing) {
+    await connection.execute(`INSERT INTO customer_access_codes (challenge_key, code_hash, expires_at)
       VALUES (:key, :hash, SYSTIMESTAMP + NUMTODSINTERVAL(10, 'MINUTE'))`, { key, hash });
+    return true;
+  }
+  const result = await connection.execute(`UPDATE customer_access_codes SET code_hash = :hash, sent_at = SYSTIMESTAMP,
+    expires_at = SYSTIMESTAMP + NUMTODSINTERVAL(10, 'MINUTE'), attempts = 0, consumed_at = NULL,
+    sends = CASE WHEN window_started_at <= SYSTIMESTAMP - ${codeWindow} THEN 1 ELSE sends + 1 END,
+    window_started_at = CASE WHEN window_started_at <= SYSTIMESTAMP - ${codeWindow}
+      THEN SYSTIMESTAMP ELSE window_started_at END
+    WHERE challenge_key = :key AND sent_at <= SYSTIMESTAMP - NUMTODSINTERVAL(2, 'MINUTE')
+      AND (sends < 5 OR window_started_at <= SYSTIMESTAMP - ${codeWindow})`, { key, hash });
   return result.rowsAffected === 1;
 }
 
@@ -240,5 +243,6 @@ async function applyLink(connection: Connection, link: LinkRow, passwordHash: st
 }
 
 function isUniqueConflict(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "errorNum" in error && error.errorNum === 1;
+  return typeof error === "object" && error !== null
+    && (("errorNum" in error && error.errorNum === 1) || ("code" in error && error.code === "23505"));
 }

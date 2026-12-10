@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import oracledb, { type Connection } from "oracledb";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import oracledb from "oracledb";
+import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastructure/database/sql-database.js";
 import type {
   AdvanceEvidence,
   AdvanceReportRepository,
@@ -22,7 +22,7 @@ const publicOrder = `SELECT o.id, o.advance_reporting_open
 
 @Injectable()
 export class OracleAdvanceReportRepository implements AdvanceReportRepository {
-  constructor(private readonly database: OracleDatabase) {}
+  constructor(private readonly database: SqlDatabase) {}
 
   publicAccess(publicationId: string): Promise<ReceiptAccess> {
     return this.database.withConnection(async (connection) => {

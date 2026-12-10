@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import oracledb, { type Connection } from "oracledb";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import oracledb from "oracledb";
+import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastructure/database/sql-database.js";
 import { CustomerConflictError } from "../../customers/domain/customer.js";
 import { calendarDateInBogota } from "../../orders/domain/calendar-date.js";
 import { OracleOrderRepository } from "../../orders/infrastructure/oracle-order.repository.js";
@@ -20,7 +20,7 @@ const publicationColumns = `id AS "id", quote_id AS "quoteId", version AS "versi
 
 @Injectable()
 export class OracleQuotePublicationRepository {
-  constructor(private readonly database: OracleDatabase, private readonly orders: OracleOrderRepository) {}
+  constructor(private readonly database: SqlDatabase, private readonly orders: OracleOrderRepository) {}
 
   async latest(quoteId: string): Promise<QuotePublication | null> {
     return this.database.withConnection((connection) => this.readLatest(connection, quoteId));

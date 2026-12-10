@@ -1,9 +1,10 @@
 import { Injectable, OnApplicationShutdown } from "@nestjs/common";
 import oracledb, { type BindParameters, type Connection, type Pool } from "oracledb";
 import { readDatabaseSettings } from "../../configuration/environment.js";
+import type { SqlConnection, SqlDatabase } from "./sql-database.js";
 
 @Injectable()
-export class OracleDatabase implements OnApplicationShutdown {
+export class OracleDatabase implements OnApplicationShutdown, SqlDatabase {
   private pool?: Promise<Pool>;
 
   async query<Row>(sql: string, binds: BindParameters = {}): Promise<Row[]> {
@@ -16,7 +17,7 @@ export class OracleDatabase implements OnApplicationShutdown {
   }
 
   /** Reserva una conexión del pool para leer varias consultas de forma coherente. */
-  async withConnection<T>(work: (connection: Connection) => Promise<T>): Promise<T> {
+  async withConnection<T>(work: (connection: SqlConnection) => Promise<T>): Promise<T> {
     const connection = await this.connection();
     try {
       return await work(connection);
@@ -26,17 +27,18 @@ export class OracleDatabase implements OnApplicationShutdown {
   }
 
   /** Ejecuta el trabajo en una sola conexión: commit si termina, rollback si falla. */
-  async withTransaction<T>(work: (connection: Connection) => Promise<T>): Promise<T> {
-    return this.withConnection(async (connection) => {
-      try {
-        const result = await work(connection);
-        await connection.commit();
-        return result;
-      } catch (error) {
-        await connection.rollback().catch(() => undefined);
-        throw error;
-      }
-    });
+  async withTransaction<T>(work: (connection: SqlConnection) => Promise<T>): Promise<T> {
+    const connection = await this.connection();
+    try {
+      const result = await work(connection);
+      await connection.commit();
+      return result;
+    } catch (error) {
+      await connection.rollback().catch(() => undefined);
+      throw error;
+    } finally {
+      await connection.close();
+    }
   }
 
   async execute(sql: string, binds: BindParameters = {}): Promise<number> {

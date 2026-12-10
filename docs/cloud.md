@@ -1,36 +1,54 @@
 # Cloud — Demo de Margret Ayala
 
-> **Estado:** diseño inicial; no hay URL de demo ni servicios provisionados. Ver [Spec 09](../specs/09-demo-nube.md) para alcance y criterios de aceptación.
+> **Estado:** `main` está en [GitHub](https://github.com/vermen/margretayala). No hay URL de demo ni servicios provisionados. Ver [Spec 09](../specs/09-demo-nube.md) para alcance y criterios de aceptación.
+>
+> **Preparado en la rama de la Spec 09:** adaptador y migraciones PostgreSQL, carga repetible de Luis y Operación, verificación `/health/ready` y límite de archivos de la demo. La suite aislada no necesita cuentas de nube.
 
 ## Cómo se conectan las piezas
 
 ```text
-Navegador → web Next.js → API NestJS → Oracle
-              Vercel      por validar    Always Free
+Navegador → web Next.js → API NestJS → PostgreSQL
+              Vercel      por validar     Neon Free
 ```
 
-La web conserva las cookies de sesión y llama a la API desde el servidor. La API valida permisos y consulta Oracle. Las credenciales de la base no llegan al navegador ni se configuran en el proyecto web.
+La web conserva las cookies de sesión y llama a la API desde el servidor. La API valida permisos y consulta PostgreSQL. Las credenciales de la base no llegan al navegador ni se configuran en el proyecto web. Oracle, su configuración y sus datos locales no se usan en este despliegue.
 
 ## Qué falta configurar
 
 | Pieza | Plan | Verificación pendiente |
 | --- | --- | --- |
-| GitHub | Enlazar el repositorio acordado | La Spec 08 está en un commit local. No hay remoto; falta preparar una publicación que no arrastre el log histórico de Playwright y revisar los permisos del material gráfico antes de subir. |
-| Web | Vercel Hobby, `apps/web` | Configurar `API_URL` y `PUBLIC_WEB_URL`; comprobar compilación y cookies en HTTPS. |
-| API | Evaluar un proyecto Vercel Hobby, `apps/api` | Probar carga del servidor y dependencias, `/health` y una consulta real a Oracle. `/health` por sí solo no prueba la base. |
-| Oracle | Autonomous AI Transaction Processing Always Free | Confirmar disponibilidad, acceso cifrado, usuario de aplicación y migraciones. Guardar credenciales y, si se requiere, wallet fuera de Git. |
-| Datos | Luis y registros ficticios; cuenta de Operación separada | Crear una carga reproducible y entregar credenciales fuera de GitHub. No usar la base local como respaldo conectado a internet. |
+| GitHub | Remoto enlazado; `main` publicada | La versión actual no incluye artefactos de Playwright. Queda revisar el enlace local presente en el historial y los permisos del material gráfico antes de compartir la demo. |
+| Web | Vercel Hobby, `apps/web` | Configurar `API_URL`, `PUBLIC_WEB_URL` y `NEXT_PUBLIC_DEMO_MODE=1`; comprobar compilación y cookies en HTTPS. |
+| API | Evaluar un proyecto Vercel Hobby, `apps/api` | Configurar `DATABASE_PROVIDER=postgres`, `POSTGRES_URL` y un `QUOTE_LINK_SECRET` nuevo. Probar carga del servidor y dependencias, `/health` y `/health/ready`. |
+| PostgreSQL | Proyecto Neon Free, sin tarjeta | Crear una base exclusiva de demo. Copiar la URL directa para administrar y la URL con pooler para el runtime; ambas con `sslmode=verify-full`. |
+| Datos | Luis y registros ficticios; cuenta de Operación separada | La carga es repetible. Guardar contraseñas distintas fuera de GitHub; entregar credenciales por privado. |
+
+## Preparar la base de demo
+
+1. En [Neon](https://console.neon.tech/), iniciar sesión y crear un proyecto Free exclusivo de la demo. No introducir credenciales de Oracle.
+2. Desde `apps/api`, crear `.env.demo.local` (ignorado por Git) con la URL directa `POSTGRES_MIGRATION_URL`, `DEMO_STAFF_PASSWORD` y `DEMO_CUSTOMER_PASSWORD`. Mantener ese archivo separado del `.env` local de Oracle. Copiar las URL y contraseñas solo en el entorno autorizado, no en el chat o en Git.
+3. Compilar, aplicar las migraciones de PostgreSQL y cargar los ejemplos:
+
+   ```sh
+   npm ci
+   npm run build
+   node --env-file=.env.demo.local dist/tools/migrate-postgres.js
+   node --env-file=.env.demo.local dist/tools/seed-postgres-demo.js
+   ```
+
+4. En el proyecto de API usar la URL con pooler (`POSTGRES_URL`) y no subir las variables de migración ni de carga. Comprobar `/health/ready` antes de conectar la web. En la web configurar `API_URL` y `PUBLIC_WEB_URL` con las URL HTTPS correspondientes, y `NEXT_PUBLIC_DEMO_MODE=1` al compilar.
+5. Entrar como `operaciones-demo@example.test` y `luis-demo@example.test` con sus contraseñas privadas. Verificar los dos roles, abrir la cotización de ejemplo y probar un comprobante ficticio pequeño desde la URL pública.
 
 ## Límites de la demo
 
-- **Vercel Hobby:** solo demostración no comercial. Una solicitud a una función admite 4,5 MB por defecto. El flujo local de comprobantes recibe originales de hasta 16 MiB; en la demo se probarán archivos ficticios pequeños y se informará el límite sin cambiar el flujo local.
-- **Oracle Always Free:** hasta 20 GB por base. El volumen de ejemplos no es el riesgo principal; la disponibilidad regional y la inactividad sí pueden afectar la continuidad.
-- **Recuperación:** versionar migraciones y ejemplos sin credenciales. Si se pierde la instancia, crear otra elegible, aplicar migraciones, cargar los ejemplos y actualizar los secretos del despliegue. Verificar después ambos roles y el enlace de cotización.
+- **Vercel Hobby:** solo demostración no comercial. Una solicitud a una función admite 4,5 MB por defecto. El modo demo limita cada foto o PDF a 4 MiB para dejar margen al formulario. El flujo local sigue recibiendo fotos originales de hasta 16 MiB.
+- **Neon:** el cómputo de Free se suspende con inactividad y se reactiva al consultar. La primera visita puede tardar más. No usar el plan gratuito como garantía de disponibilidad permanente.
+- **Recuperación:** las migraciones y los ejemplos están versionados sin contraseñas. Si se pierde el proyecto, crear otro, aplicar migraciones, cargar los ejemplos y actualizar los secretos del despliegue. Verificar después ambos roles y el enlace de cotización.
 - **Correo:** no usar el buzón local en la nube. Las cuentas de demo se prepararán con contraseña; habilitar activación o recuperación por correo requiere un remitente de prueba autorizado.
-- **Repositorio:** no subir capturas ni registros temporales de navegador. `.playwright-mcp/` está ignorado y fuera del árbol actual; una versión anterior incluyó un log de pruebas, y el primer push no debe publicar ese historial sin sanearlo.
+- **Repositorio:** no subir capturas ni registros temporales de navegador. `.playwright-mcp/` está ignorado y fuera del árbol actual, pero un log previo con un enlace local de cotización quedó en el historial del remoto. Verificar si el enlace sigue vigente y si requiere invalidación; no reutilizar en la nube la clave local de firma ni publicar el enlace en documentación.
 
 ## Referencias
 
 - [Vercel: despliegue de NestJS](https://vercel.com/docs/frameworks/backend/nestjs) y [límite de solicitudes](https://vercel.com/docs/functions/limitations#request-body-size).
 - [Vercel: términos del plan Hobby](https://vercel.com/legal/terms#hobby-plan).
-- [Oracle: recursos de base de datos Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm#database).
+- [Neon: planes](https://neon.com/docs/introduction/plans), [conexión con pooler](https://neon.com/docs/connect/connection-pooling) y [pausa automática](https://neon.com/docs/introduction/scale-to-zero).

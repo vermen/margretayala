@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import oracledb, { type Connection } from "oracledb";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import oracledb from "oracledb";
+import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastructure/database/sql-database.js";
 import type { OrderAdvancePayment } from "../../orders/domain/order-advance-draft.js";
 import { OracleOrderAdvanceRepository } from "../../orders/infrastructure/oracle-order-advance.repository.js";
 import type {
@@ -13,7 +13,7 @@ import type { AdvanceReportSummary } from "../domain/advance-report.js";
 
 @Injectable()
 export class OracleAdvanceReportResolutionRepository implements AdvanceReportResolutionRepository {
-  constructor(private readonly database: OracleDatabase, private readonly advances: OracleOrderAdvanceRepository) {}
+  constructor(private readonly database: SqlDatabase, private readonly advances: OracleOrderAdvanceRepository) {}
 
   resolve(
     review: AdvanceReportReview,

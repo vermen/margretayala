@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import oracledb, { type Connection } from "oracledb";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import oracledb from "oracledb";
+import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastructure/database/sql-database.js";
 import { type Customer, CustomerConflictError, type CustomerSelection } from "../domain/customer.js";
 
 const columns = `id AS "id", name AS "name", whatsapp AS "whatsapp", version AS "version",
@@ -9,7 +9,7 @@ const columns = `id AS "id", name AS "name", whatsapp AS "whatsapp", version AS 
 
 @Injectable()
 export class OracleCustomerRepository {
-  constructor(private readonly database: OracleDatabase) {}
+  constructor(private readonly database: SqlDatabase) {}
 
   async findByWhatsApp(whatsapp: string): Promise<Customer | null> {
     const [customer] = await this.database.query<Customer>(
@@ -57,7 +57,8 @@ export class OracleCustomerRepository {
     try {
       return await work();
     } catch (error) {
-      if (error instanceof Error && error.message.includes("CUSTOMERS_WHATSAPP_UQ")) {
+      if (error instanceof Error && (/CUSTOMERS_WHATSAPP_UQ/i.test(error.message)
+        || ("constraint" in error && error.constraint === "customers_whatsapp_uq"))) {
         throw new CustomerConflictError("Ya existe una ficha para este WhatsApp. Búscala y confirma la vinculación.");
       }
       throw error;

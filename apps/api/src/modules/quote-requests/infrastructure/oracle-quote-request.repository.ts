@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { OracleDatabase } from "../../../infrastructure/database/oracle-database.js";
+import { SqlDatabase } from "../../../infrastructure/database/sql-database.js";
 import { type NewQuoteRequest, type QuoteRequest, QuoteRequestRepository, type QuoteRequestSummary } from "../domain/quote-request.js";
 
 const summaryColumns = `
@@ -10,7 +10,7 @@ const summaryColumns = `
 
 @Injectable()
 export class OracleQuoteRequestRepository extends QuoteRequestRepository {
-  constructor(private readonly database: OracleDatabase) {
+  constructor(private readonly database: SqlDatabase) {
     super();
   }
 
