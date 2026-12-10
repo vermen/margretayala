@@ -7,14 +7,14 @@ import type { Quote } from "./types";
 
 export function PublishForm({ id, revision, replacement }: { id: string; revision: number; replacement: boolean }) {
   return (
-    <PublicationAction action={publishQuote.bind(null, id, revision)} label="Publicar y preparar WhatsApp">
+    <PublicationAction action={publishQuote.bind(null, id, revision)} label="Generar enlace de cotización">
       {replacement && <p className="text-sm">Al publicar, el enlace de la versión anterior dejará de mostrar la cotización.</p>}
     </PublicationAction>
   );
 }
 
-export function ShareQuote({ id, version, quoteUrl, chatUrl, wasSent, local }: {
-  id: string; version: number; quoteUrl: string; chatUrl: string; wasSent: boolean; local: boolean;
+export function ShareQuote({ id, version, quoteUrl, chatUrl, wasSent }: {
+  id: string; version: number; quoteUrl: string; chatUrl: string; wasSent: boolean;
 }) {
   const [feedback, setFeedback] = useState("");
 
@@ -34,15 +34,12 @@ export function ShareQuote({ id, version, quoteUrl, chatUrl, wasSent, local }: {
         <input className={orderField} value={quoteUrl} readOnly onFocus={(event) => event.target.select()} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <a href={quoteUrl} target="_blank" rel="noopener noreferrer" className={secondaryButton}>Ver enlace como cliente</a>
         <button type="button" className={secondaryButton} onClick={copy}>Copiar enlace</button>
-        {!local && <a href={chatUrl} target="_blank" rel="noopener noreferrer" className={primaryButton}>Abrir WhatsApp</a>}
+        <a href={chatUrl} target="_blank" rel="noopener noreferrer" className={primaryButton}>Compartir por WhatsApp</a>
       </div>
       {feedback && <p role="status" className="text-sm">{feedback}</p>}
-      {local
-        ? <p className={orderNotice}>Vista local: el enlace solo abre en este equipo. Configura el dominio público para habilitar el envío por WhatsApp.</p>
-        : <p className="text-sm">Abre WhatsApp y pulsa Enviar allí. El panel no comprueba la entrega.</p>}
-      {!local && !wasSent && (
+      <p className="text-sm">Abre WhatsApp y pulsa Enviar allí. El panel no comprueba la entrega.</p>
+      {!wasSent && (
         <PublicationAction action={reportQuoteSent.bind(null, id, version)} label="Marcar como enviado" />
       )}
     </div>
