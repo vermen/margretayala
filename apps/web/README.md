@@ -84,7 +84,7 @@ Referencia obligatoria: [`references/guia-visual.md`](references/guia-visual.md)
 
 ## Demo en la nube
 
-La [guía Cloud](../../docs/cloud.md) documenta el despliegue previsto en Vercel y la conexión con la API. La web usa las mismas rutas y sesiones: que la demo use PostgreSQL y el entorno local use Oracle es una decisión de la API. Aún no hay una URL de demo.
+La [guía Cloud](../../docs/cloud.md) documenta el despliegue y la conexión de la [demo web](https://margretayala-web.vercel.app) con la API. La web usa las mismas rutas y sesiones: que la demo use PostgreSQL y el entorno local use Oracle es una decisión de la API. Las pruebas de comprobantes en la demo deben usar solo archivos ficticios.
 
 ## Verificación
 

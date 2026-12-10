@@ -1,6 +1,6 @@
 # SPEC 09 — Demo de portafolio en la nube
 
-> **Estado:** Aprobada el 10/12/2026. Neon Free migrado y verificado desde la API local; despliegue en Vercel pendiente.
+> **Estado:** Aprobada el 10/12/2026. Web y API en Vercel; verificados los ingresos y la consulta de una cotización sin sesión. Pendiente la prueba de carga y revisión de comprobantes por HTTPS.
 >
 > **Objetivo:** compartir una URL de Margret Ayala que funcione sin depender del computador local y permita a la clienta revisar el producto y dar feedback. Es una demo no comercial, no la puesta en operación del negocio.
 >
@@ -30,8 +30,8 @@
 
 ## Criterios de aceptación
 
-- [ ] La web responde por HTTPS sin depender de procesos ni archivos del computador local.
-- [ ] El equipo entra a Operación y Luis a Mis pedidos; la sesión de Luis no permite acceso al panel ni a pedidos de otra ficha.
+- [x] La web responde por HTTPS sin depender de procesos ni archivos del computador local.
+- [x] El equipo entra a Operación y Luis a Mis pedidos; la sesión de Luis no permite acceso al panel ni a pedidos de otra ficha.
 - [ ] La cotización de ejemplo se puede abrir sin cuenta; la demo permite adjuntar un comprobante ficticio pequeño y revisarlo con una cuenta de equipo.
 - [ ] El repositorio no contiene credenciales, datos personales reales, una exportación de Oracle ni enlaces privados activos.
 - [ ] Se puede recuperar un esquema limpio con migraciones y datos de ejemplo, sin comprar servicios.

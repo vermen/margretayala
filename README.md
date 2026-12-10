@@ -9,4 +9,4 @@ Aplicación de cotizaciones, pedidos y abonos para un atelier de confección. El
 
 ## Demo en la nube
 
-La [Spec 09](specs/09-demo-nube.md) prepara una demo no comercial con Vercel Hobby, PostgreSQL en Neon Free y datos ficticios. Oracle sigue siendo la base de desarrollo local. **La base de Neon ya está preparada; falta desplegar la web y la API en Vercel.** La [guía Cloud](docs/cloud.md) explica la configuración y cómo recuperar los ejemplos.
+La [Spec 09](specs/09-demo-nube.md) prepara una demo no comercial con Vercel Hobby, PostgreSQL en Neon Free y datos ficticios. Oracle sigue siendo la base de desarrollo local. La [demo web](https://margretayala-web.vercel.app) ya está disponible; las cuentas se comparten por privado. La [guía Cloud](docs/cloud.md) explica la configuración y cómo recuperar los ejemplos.
