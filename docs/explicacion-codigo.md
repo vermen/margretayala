@@ -45,6 +45,20 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 - En local, **Ver como cliente** sustituye a **Copiar enlace**. La pantalla privada muestra un regreso a **Pedidos** solo con configuración local y sesión del equipo válida; para el cliente solo hay un regreso a la tienda. Las pantallas internas usan el regreso a **Pedidos** del encabezado común.
 - La regla `workflow-type` refuerza Bodoni en títulos del panel y de las pantallas de cotización sin modificar la portada.
 
+## Spec 08 — Mis pedidos
+
+- [`vista-previa/mis-pedidos/page.tsx`](../apps/web/src/app/vista-previa/mis-pedidos/page.tsx) aporta datos ficticios, sin sesión ni consultas a la API. En producción responde 404.
+- [`customer-orders.tsx`](../apps/web/src/features/customer-orders/customer-orders.tsx) comparte la bienvenida, el monograma original **MA** en la cabecera y el recorte de la vitrina de la página 17 entre la maqueta y la vista privada. Las tarjetas se abren con teclado; el pedido que habilitó la invitación queda en la lista principal.
+- [`customer-access.service.ts`](../apps/api/src/modules/customer-access/customer-access.service.ts) comprueba el abono activo y serializa la activación, recuperación e intentos de ingreso por ficha. Guarda hashes de enlaces, códigos, contraseñas y sesiones. Al recuperar el acceso, sustituye la contraseña, actualiza el correo sin duplicar la ficha y revoca las sesiones anteriores.
+- [`actions.ts`](../apps/web/src/features/auth/actions.ts) gestiona el formulario compartido de correo y contraseña. Según la credencial validada, abre **Operación** o **Mis pedidos** con la cookie de esa área. El ingreso habitual no solicita códigos.
+- [`customer-orders.service.ts`](../apps/api/src/modules/customer-access/customer-orders.service.ts) une cada consulta de pedidos a la sesión de cliente. La proyección solo incluye prendas, fecha acordada, precio de la publicación aceptada y abonos no anulados. [`customer-session.ts`](../apps/web/src/features/customer-orders/customer-session.ts) conserva la sesión en una cookie HTTP-only separada de la del equipo.
+
+## Spec 09 — Cómo pasará de local a la nube
+
+- El navegador seguirá hablando solo con la web. La web usará `API_URL` para hablar con la API; solo la API conectará a Oracle. `PUBLIC_WEB_URL` será el origen visible que la web usa al construir enlaces privados.
+- No se moverá el Oracle local: se creará un esquema independiente, se aplicarán las migraciones y se cargarán ejemplos reproducibles. Así se puede reponer la demo si se pierde la base sin publicar un volcado local ni contraseñas.
+- La comprobación de despliegue tendrá dos niveles: `/health` confirma que la API arrancó; una operación contra Oracle confirma que la conexión, el esquema y los permisos funcionan. El despliegue aún no se ha realizado. Véanse la [Spec 09](../specs/09-demo-nube.md) y la [guía Cloud](cloud.md).
+
 ## Estado de la spec 01
 
 | Paso | Qué construye | Estado |

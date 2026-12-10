@@ -39,6 +39,9 @@ El servidor web omite de los registros de desarrollo las rutas con el token priv
 | `/` | Pública | Portada de Margret Ayala y enlaces de contacto. |
 | `/nosotros` | Pública | Misión, visión y valores de la marca. |
 | `/cotizar` | Pública | Solicitud de cotización sin cuenta, con WhatsApp de contacto y medidas opcionales. |
+| `/mis-pedidos` | Ingreso público; pedidos protegidos | Ingreso con correo y contraseña y consulta privada de los pedidos de la ficha verificada. |
+| `/mis-pedidos/activar` | Invitación o recuperación de un solo uso | Confirma el código del correo acordado y permite definir la contraseña. El equipo comparte el enlace manualmente. |
+| `/vista-previa/mis-pedidos` | Solo desarrollo | Bienvenida del atelier con la vitrina de la página 17 y pedidos ficticios. |
 | `/c/:token` | Enlace privado, sin cuenta | Consulta de la versión publicada y reporte de abono tras aceptar, si la recepción está abierta. |
 | `/c/:token/advance-reports`, `/c/:token/nequi-qr` | Enlace aceptado con recepción abierta | Carga privada al servidor web y consulta opcional del QR configurado. No sirven comprobantes enviados. |
 | `/operacion/acceso` | Pública | Inicio de sesión. Si ya hay sesión, redirige a `/operacion`. |
@@ -67,6 +70,8 @@ El cliente usa **Cotizar** en el menú de la portada sin iniciar sesión. **Coti
 
 El token nunca llega a JavaScript del navegador: la cookie es `HttpOnly`.
 
+Clientes y equipo usan el mismo formulario de correo y contraseña; el servidor envía a cada uno a **Mis pedidos** u **Operación**, respectivamente. La cookie de cliente no concede acceso a `/operacion`. En un pedido vinculado con abono confirmado, el equipo prepara la invitación a **Mis pedidos**. El código por correo se usa solo para activar o recuperar y crear una contraseña. En **Ficha del cliente** el equipo puede preparar la recuperación tras verificar al titular presencialmente, incluso para cuentas creadas sin contraseña. La cotización privada original sigue disponible sin cuenta.
+
 ## Diseño
 
 Referencia obligatoria: [`references/guia-visual.md`](references/guia-visual.md).
@@ -75,6 +80,10 @@ Referencia obligatoria: [`references/guia-visual.md`](references/guia-visual.md)
 - Paleta en `globals.css`: `brand-wine`, `brand-pink`, `brand-raspberry` y `brand-cream`.
 - Etiquetas visibles, foco marcado y errores con texto, no solo color.
 - La apertura de la portada conserva el logo y adelanta una galería editorial de prendas. Las tres fotos temporales se cargan desde sus URL públicas y se identifican como referencias de Pexels. Sus textos, encuadres y enlaces están en `src/features/brand/landing-photos.ts`. Sustituirlas por fotos propias antes de presentar la galería como portafolio de Margret.
+
+## Demo en la nube
+
+La [guía Cloud](../../docs/cloud.md) documenta el despliegue previsto en Vercel y la conexión con la API. Esta sección no sustituye las instrucciones locales; aún no hay una URL de demo.
 
 ## Verificación
 

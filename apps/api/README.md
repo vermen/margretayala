@@ -20,6 +20,8 @@ npm run dev
 
 La API escucha en `http://localhost:3001` y responde en `GET /health` con `{"status":"ok","service":"margret-api"}`. Los puertos `3001` y `3000` no deben coincidir con el `npm run dev` de `apps/web`.
 
+Para la demo de portafolio, consulta la [guía Cloud](../../docs/cloud.md). El despliegue de la API y la conexión a Oracle Always Free aún no se han validado.
+
 ## Variables de entorno
 
 El archivo `apps/api/.env` no se versiona. `apps/api/.env.example` documenta las claves.
@@ -34,6 +36,9 @@ El archivo `apps/api/.env` no se versiona. `apps/api/.env.example` documenta las
 | `SESSION_COOKIE_NAME` | `margret_session` | Nombre de la cookie HTTP-only de sesión. |
 | `SESSION_TTL_HOURS` | `12` | Vigencia de la sesión en horas. |
 | `QUOTE_LINK_SECRET` | — | Clave aleatoria persistente de al menos 32 caracteres, necesaria para habilitar los enlaces privados. No se debe compartir ni versionar; cambiarla invalida los enlaces emitidos. |
+| `CUSTOMER_ACCESS_SECRET` | — | Clave aleatoria persistente e independiente (al menos 32 caracteres) para los códigos de Mis pedidos. |
+| `CUSTOMER_EMAIL_API_KEY`, `CUSTOMER_EMAIL_FROM` | — | Credenciales y remitente con dominio verificado para el correo transaccional. |
+| `CUSTOMER_EMAIL_TEST_OUTBOX` | — | Directorio privado ya creado, fuera del repositorio, para códigos ficticios. Se ignora en producción. |
 | `NODE_ENV` | — | Con `production`, la cookie se marca `Secure`. |
 
 ## Oracle 21c existente
@@ -88,6 +93,16 @@ La `005_quote_requests.sql` crea la tabla de solicitudes de cotización, sin mod
 La `006_customers_and_quote_drafts.sql` agrega las fichas internas y los borradores de cotización. Los pedidos anteriores conservan sus datos y quedan sin ficha hasta que el equipo los vincule.
 La `007_quote_publications.sql` agrega las versiones publicadas, su contenido inmutable y la marca manual de envío.
 La `008_quote_acceptances.sql` guarda una aceptación por cotización y amplía la descripción de las prendas a 800 caracteres para conservar el texto aceptado al crear el pedido.
+La `011_customer_access.sql` agrega cuentas, invitaciones, códigos y sesiones de clientes sin cambiar las cuentas del equipo ni los pedidos existentes.
+La `012_customer_passwords.sql` agrega el hash de contraseña y el control de intentos de ingreso de clientes. Las cuentas previas sin contraseña conservan sus pedidos y pueden configurar una mediante recuperación asistida.
+
+## Mis pedidos
+
+- Para pruebas locales, configura `CUSTOMER_ACCESS_SECRET` y `CUSTOMER_EMAIL_TEST_OUTBOX` y reinicia la API. Usa solo fichas y correos ficticios: el directorio de salida contiene los códigos de prueba y debe mantenerse privado. Bórralos cuando termines.
+- Para correo real, configura un remitente con dominio verificado y la clave correspondiente de [Resend](https://resend.com/docs/knowledge-base/account-quotas-and-limits), después de validar que el plan gratuito cubra el volumen. No se necesitan esas credenciales para las pruebas locales.
+- La invitación o recuperación vence a las 48 horas, el código a los 10 minutos. Hay hasta cinco intentos por código y cinco envíos en 24 horas por acceso, separados por dos minutos. La recuperación confirmada sustituye la contraseña y revoca las sesiones anteriores.
+- `POST /customer-access/codes` recibe el token de activación o recuperación; `POST /customer-access/complete-link` verifica el token y el código, guarda el hash de la nueva contraseña y concede una sesión. `POST /customer-access/session` recibe correo y contraseña y no utiliza el buzón. Se permiten hasta cinco fallos por cuenta en una ventana de 15 minutos.
+- Para ejecutar la prueba de integración con Oracle local ya migrado, usa `TEST_CUSTOMER_ACCESS_ORACLE=1` al ejecutar `npm test`. La prueba usa fichas ficticias, simula el correo y elimina sus registros al terminar.
 
 ## Alta de cuentas internas
 
