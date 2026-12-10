@@ -1,6 +1,6 @@
 # Cloud — Demo de Margret Ayala
 
-> **Estado:** `main` está en [GitHub](https://github.com/vermen/margretayala). Neon Free ya tiene las tablas y datos de demo; todavía no hay despliegue ni URL de Vercel. Ver [Spec 09](../specs/09-demo-nube.md).
+> **Estado:** `main` está en [GitHub](https://github.com/vermen/margretayala). Neon Free ya tiene las tablas y datos de demo. Vercel creó el proyecto de la API, pero el primer despliegue devolvió 500; la web aún no está desplegada. Ver [Spec 09](../specs/09-demo-nube.md).
 >
 > **Preparado en la rama de la Spec 09:** adaptador y migraciones PostgreSQL, carga repetible de Luis y Operación, verificación `/health/ready` y límite de archivos de la demo. La suite aislada no necesita cuentas de nube.
 
@@ -19,7 +19,7 @@ La web conserva las cookies de sesión y llama a la API desde el servidor. La AP
 | --- | --- | --- |
 | GitHub | Remoto enlazado; `main` publicada | La versión actual no incluye artefactos de Playwright. Queda revisar el enlace local presente en el historial y los permisos del material gráfico antes de compartir la demo. |
 | Web | Vercel Hobby, `apps/web` | Configurar `API_URL`, `PUBLIC_WEB_URL` y `NEXT_PUBLIC_DEMO_MODE=1`; comprobar compilación y cookies en HTTPS. |
-| API | Evaluar un proyecto Vercel Hobby, `apps/api` | Neon con pooler ya funciona desde una API local. Falta repetir la verificación desde Vercel con `DATABASE_PROVIDER=postgres`, `POSTGRES_URL` y un `QUOTE_LINK_SECRET` nuevo. |
+| API | Proyecto `margretayala-api`, raíz `apps/api` | Neon con pooler ya funciona desde una API local. El primer despliegue falló con `ERR_REQUIRE_ESM`; la API se cambió a módulos ES nativos. Falta desplegar ese ajuste y verificar `/health` y `/health/ready`. |
 | PostgreSQL | Proyecto Neon Free exclusivo de la demo | Migraciones aplicadas por la URL directa. El runtime usa la URL con pooler; ambas deben verificar el certificado mediante `sslmode=verify-full`. |
 | Datos | Luis y registros ficticios; cuenta de Operación separada | Datos cargados. Verificados los dos ingresos y los rechazos de acceso cruzado por HTTP. Entregar credenciales por privado. |
 

@@ -1,7 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const postgresMigrationsDirectory = path.resolve(__dirname, "../../../migrations/postgres");
+export const postgresMigrationsDirectory = fileURLToPath(new URL("../../../migrations/postgres/", import.meta.url));
 const migrationLockId = 9_041_708;
 
 export interface MigrationConnection {

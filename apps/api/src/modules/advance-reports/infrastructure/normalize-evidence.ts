@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import {
@@ -9,6 +10,8 @@ import {
 const MAX_IMAGE_PIXELS = 50_000_000;
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const HEIF_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1"]);
+const require = createRequire(import.meta.url);
+type Photo = ReturnType<typeof sharp>;
 
 export async function normalizeEvidence(file: Buffer): Promise<AdvanceEvidence> {
   if (!file.length || file.length > MAX_UPLOAD_BYTES) throw new Error("Invalid upload size");
@@ -37,7 +40,7 @@ export async function normalizeEvidence(file: Buffer): Promise<AdvanceEvidence> 
   throw new Error("Normalized image too large");
 }
 
-function resizePhoto(image: sharp.Sharp, dimension: number) {
+function resizePhoto(image: Photo, dimension: number) {
   return image.clone().resize(dimension, dimension, { fit: "inside", withoutEnlargement: true });
 }
 
@@ -66,7 +69,7 @@ interface HeifImage {
   display(target: { data: Uint8ClampedArray }, callback: (result: { data: Uint8ClampedArray } | null) => void): void;
 }
 
-async function decodeHeif(file: Buffer): Promise<sharp.Sharp> {
+async function decodeHeif(file: Buffer): Promise<Photo> {
   const heif: { HeifDecoder: new () => { decode(input: Buffer): HeifImage[] } } = await require("libheif-js/wasm-bundle");
   const [image] = new heif.HeifDecoder().decode(file);
   if (!image) throw new Error("Invalid HEIF image");

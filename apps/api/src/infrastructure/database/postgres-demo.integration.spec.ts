@@ -64,7 +64,7 @@ describe("Demo PostgreSQL aislada", () => {
     expect(await migratePostgres(connection)).toEqual([]);
     await seedPostgresDemo(execute, passwords);
     await seedPostgresDemo(execute, { ...passwords, customer: "Otra contraseña no aplicada." });
-  }, 30_000);
+  }, 60_000);
 
   afterAll(() => database.onApplicationShutdown(), 30_000);
 

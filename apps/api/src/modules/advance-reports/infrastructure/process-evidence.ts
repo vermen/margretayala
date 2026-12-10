@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { OrderValidationError } from "../../orders/domain/order-validation-error.js";
 import { MAX_UPLOAD_BYTES, type AdvanceEvidence } from "../domain/advance-report.js";
@@ -22,7 +21,7 @@ export async function processEvidence(file: Buffer): Promise<AdvanceEvidence> {
 
 async function runWorker(file: Buffer): Promise<AdvanceEvidence> {
   // Procesa archivos no confiables fuera del hilo de la API, con tiempo y concurrencia acotados.
-  const worker = new Worker(join(__dirname, "evidence.worker.js"), {
+  const worker = new Worker(new URL("./evidence.worker.js", import.meta.url), {
     workerData: file,
     resourceLimits: { maxOldGenerationSizeMb: 96 },
     stdout: true,

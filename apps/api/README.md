@@ -22,6 +22,8 @@ La API escucha en `http://localhost:3001` y responde en `GET /health` con `{"sta
 
 Para la demo de portafolio, consulta la [guía Cloud](../../docs/cloud.md). Usa PostgreSQL con `DATABASE_PROVIDER=postgres`, `POSTGRES_URL` y migraciones independientes. El valor predeterminado sigue siendo `oracle`. `/health/ready` comprueba que la API pueda consultar las tablas de pedidos y sesiones sin exponer datos. La conexión real a Neon ya se verificó desde la API local; el despliegue en Vercel sigue pendiente.
 
+La API se compila como módulos ES. Esto evita que Vercel intente cargar NestJS con `require()`; el arranque y la conexión a Neon se comprobaron con Node 24.
+
 ## Variables de entorno
 
 El archivo `apps/api/.env` no se versiona. `apps/api/.env.example` documenta las claves.

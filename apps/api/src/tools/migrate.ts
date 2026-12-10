@@ -1,9 +1,10 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import oracledb, { type Connection } from "oracledb";
 import { loadEnvironment, readDatabaseSettings } from "../configuration/environment.js";
 
-const MIGRATIONS_DIRECTORY = path.resolve(__dirname, "../../migrations");
+const MIGRATIONS_DIRECTORY = fileURLToPath(new URL("../../migrations/", import.meta.url));
 
 async function main(): Promise<void> {
   loadEnvironment();

@@ -61,6 +61,7 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 - `/health` confirma que la API arrancó; `/health/ready` verifica que puede consultar el esquema. La [prueba aislada](../apps/api/src/infrastructure/database/postgres-demo.integration.spec.ts) ejecuta migraciones y recorridos contra PostgreSQL en memoria. Después se aplicó ese mismo esquema en Neon: la API local conectó por el pooler y verificó ambos ingresos y el rechazo de permisos cruzados. No se escribió en Oracle. Falta repetir la prueba desde Vercel; ver la [guía Cloud](cloud.md).
 - Publicar `main` en GitHub sube el código y su historial, pero no inicia ni configura la web, la API o la base. Las credenciales de la demo se configurarán aparte y serán independientes de las de desarrollo.
 - [`upload-limits.ts`](../apps/web/src/features/advance-reports/upload-limits.ts) aplica el tope de 4 MiB a fotos y PDF cuando la web se compila en modo demo. La validación del formulario y el servidor usan ese límite; el recorrido local mantiene el tope original.
+- La API usa ESM (`"type": "module"` en [`apps/api/package.json`](../apps/api/package.json)). En el primer despliegue, Vercel intentó cargar NestJS con `require()` y falló antes de abrir conexiones. Los scripts de migración y el trabajador de comprobantes resuelven archivos respecto a `import.meta.url`; las dependencias CommonJS que lo necesitan mantienen su importación compatible.
 
 ## Estado de la spec 01
 
