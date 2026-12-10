@@ -1,4 +1,4 @@
-import { Body, Controller, Get, NotFoundException, Param, Post, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, NotFoundException, Param, Post, Query, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
 import { SessionAuthGuard } from "../../auth/http/session-auth.guard.js";
 import { rethrowCustomerError } from "../../customers/http/customer-errors.js";
@@ -21,9 +21,13 @@ export class QuotesController {
   }
 
   @Get()
-  list(@Res({ passthrough: true }) response: Response) {
+  list(
+    @Res({ passthrough: true }) response: Response,
+    @Query("orderId") orderId?: string,
+    @Query("requestId") requestId?: string,
+  ) {
     response.setHeader("Cache-Control", "no-store");
-    return this.quotes.list();
+    return this.quotes.list({ orderId, requestId });
   }
 
   @Get(":id")

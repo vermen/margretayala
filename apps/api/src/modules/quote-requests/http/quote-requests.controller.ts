@@ -8,7 +8,7 @@ import { QuoteRequestValidationError } from "../domain/quote-request-draft.js";
 export class QuoteRequestsController {
   constructor(private readonly requests: QuoteRequestsUseCase) {}
 
-  @Post()
+  @Post(["", "with-measurements"])
   async submit(@Body() body: unknown, @Res({ passthrough: true }) response: Response) {
     response.setHeader("Cache-Control", "no-store");
     try {

@@ -6,6 +6,7 @@ it("no incluye contactos ni líneas en el listado incluso si recibe un pedido co
   const now = new Date("2026-12-08T10:00:00.000Z");
   const order: Order = {
     id: "order-1",
+    customerId: "customer-1",
     customerName: "Cliente ficticio",
     customerPhone: "70000000",
     customerEmail: "cliente@example.invalid",
@@ -20,6 +21,7 @@ it("no incluye contactos ni líneas en el listado incluso si recibe un pedido co
 
   expect(toOrderSummaryResponse(order)).toEqual({
     id: order.id,
+    customerId: order.customerId,
     customerName: order.customerName,
     source: order.source,
     confirmedDate: "2026-12-15",

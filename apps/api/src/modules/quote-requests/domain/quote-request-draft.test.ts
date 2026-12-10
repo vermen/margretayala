@@ -9,10 +9,25 @@ describe("quote request draft", () => {
       whatsapp: "+573000000000",
       description: "Vestido de prueba",
       measurementPreference: "share",
+      measurementProfile: null,
       bustCm: null,
       waistCm: null,
       hipCm: null,
     });
+  });
+
+  it.each(["female", "male"] as const)("keeps the %s measurement profile", (measurementProfile) => {
+    expect(parseQuoteRequestDraft({ ...draft, measurementProfile, bustCm: "98" }))
+      .toMatchObject({ measurementProfile, bustCm: 98 });
+  });
+
+  it("allows not disclosing the measurement profile", () => {
+    expect(parseQuoteRequestDraft({ ...draft, measurementProfile: "unspecified" }).measurementProfile).toBeNull();
+  });
+
+  it("uses the chest label for an invalid measurement on a male profile", () => {
+    expect(() => parseQuoteRequestDraft({ ...draft, measurementProfile: "male", bustCm: "inválido" }))
+      .toThrow(/Contorno de pecho:/);
   });
 
   it("accepts an international WhatsApp and individual decimal measurements", () => {
@@ -39,6 +54,7 @@ describe("quote request draft", () => {
     { description: "   " },
     { description: "a".repeat(801) },
     { measurementPreference: null },
+    { measurementProfile: "unknown" },
     { bustCm: "92 cm" },
     { waistCm: -1 },
     { hipCm: "0" },

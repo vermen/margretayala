@@ -17,8 +17,8 @@ export class OracleQuoteRequestRepository extends QuoteRequestRepository {
   async create(request: NewQuoteRequest): Promise<void> {
     await this.database.execute(
       `INSERT INTO quote_requests (
-         id, whatsapp, description, measurement_preference, bust_cm, waist_cm, hip_cm
-       ) VALUES (:id, :whatsapp, :description, :measurementPreference, :bustCm, :waistCm, :hipCm)`,
+         id, whatsapp, description, measurement_preference, measurement_profile, bust_cm, waist_cm, hip_cm
+       ) VALUES (:id, :whatsapp, :description, :measurementPreference, :measurementProfile, :bustCm, :waistCm, :hipCm)`,
       { ...request },
     );
   }
@@ -32,7 +32,8 @@ export class OracleQuoteRequestRepository extends QuoteRequestRepository {
   async findById(id: string): Promise<QuoteRequest | null> {
     const [request] = await this.database.query<QuoteRequest>(
       `SELECT ${summaryColumns},
-              whatsapp AS "whatsapp", bust_cm AS "bustCm", waist_cm AS "waistCm", hip_cm AS "hipCm"
+              whatsapp AS "whatsapp", measurement_profile AS "measurementProfile",
+              bust_cm AS "bustCm", waist_cm AS "waistCm", hip_cm AS "hipCm"
          FROM quote_requests WHERE id = :id`,
       { id },
     );

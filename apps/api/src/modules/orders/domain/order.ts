@@ -34,7 +34,7 @@ export interface Order extends NewOrder {
   updatedAt: Date;
 }
 
-export type OrderSummary = Pick<Order, "id" | "customerName" | "source" | "confirmedDate" | "createdAt">;
+export type OrderSummary = Pick<Order, "id" | "customerId" | "customerName" | "source" | "confirmedDate" | "createdAt">;
 
 export type OrderUpdate = NewOrder & Pick<Order, "version">;
 export type OrderConfirmation = Pick<Order, "id" | "version" | "confirmedDate">;

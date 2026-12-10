@@ -28,6 +28,7 @@ export type OrderSummaryResponse = Pick<OrderResponse, keyof OrderSummary>;
 export function toOrderSummaryResponse(order: OrderSummary): OrderSummaryResponse {
   return {
     id: order.id,
+    customerId: order.customerId ?? null,
     customerName: order.customerName,
     source: order.source,
     confirmedDate: order.confirmedDate,
@@ -76,7 +77,6 @@ function toOrderDraft(record: Record<string, unknown>): OrderDraft {
 export function toOrderResponse(order: Order): OrderResponse {
   return {
     ...toOrderSummaryResponse(order),
-    customerId: order.customerId ?? null,
     customerPhone: order.customerPhone,
     customerEmail: order.customerEmail,
     requestedDate: order.requestedDate,

@@ -1,4 +1,4 @@
-import type { Measurements, QuoteRequestDraft } from "./quote-request.js";
+import type { MeasurementProfile, Measurements, QuoteRequestDraft } from "./quote-request.js";
 
 export class QuoteRequestValidationError extends Error {}
 
@@ -16,11 +16,18 @@ export function parseQuoteRequestDraft(input: unknown): QuoteRequestDraft {
   if (measurementPreference !== "share" && measurementPreference !== "help") {
     throw new QuoteRequestValidationError("Elige si quieres compartir medidas o pedir ayuda.");
   }
+  const measurementProfile = readMeasurementProfile(values.measurementProfile);
   const measurements: Measurements = measurementPreference === "share"
-    ? readMeasurements(values)
+    ? readMeasurements(values, measurementProfile)
     : emptyMeasurements();
 
-  return { whatsapp, description, measurementPreference, ...measurements };
+  return { whatsapp, description, measurementPreference, measurementProfile, ...measurements };
+}
+
+function readMeasurementProfile(value: unknown): MeasurementProfile {
+  if (value == null || value === "unspecified") return null;
+  if (value === "female" || value === "male") return value;
+  throw new QuoteRequestValidationError("Elige el sexo de la persona que usará la prenda o selecciona «Prefiero no indicar».");
 }
 
 export function readWhatsApp(value: unknown): string {
@@ -34,9 +41,11 @@ export function emptyMeasurements(): Measurements {
   return { bustCm: null, waistCm: null, hipCm: null };
 }
 
-export function readMeasurements(values: Record<string, unknown>): Measurements {
+export function readMeasurements(values: Record<string, unknown>, profile: MeasurementProfile = null): Measurements {
+  const upperBodyLabel = profile === "male" ? "Contorno de pecho"
+    : profile === "female" ? "Contorno de busto" : "Contorno de pecho o busto";
   return {
-    bustCm: readMeasurement(values.bustCm, "Busto"),
+    bustCm: readMeasurement(values.bustCm, upperBodyLabel),
     waistCm: readMeasurement(values.waistCm, "Cintura"),
     hipCm: readMeasurement(values.hipCm, "Cadera"),
   };

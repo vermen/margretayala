@@ -4,10 +4,13 @@ export interface Measurements {
   hipCm: number | null;
 }
 
+export type MeasurementProfile = "female" | "male" | null;
+
 export interface QuoteRequestDraft extends Measurements {
   whatsapp: string;
   description: string;
   measurementPreference: "share" | "help";
+  measurementProfile: MeasurementProfile;
 }
 
 export interface NewQuoteRequest extends QuoteRequestDraft {

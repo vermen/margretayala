@@ -19,7 +19,7 @@ export class QuotePublicationsController {
   async latest(@Param("quoteId") quoteId: string, @Res({ passthrough: true }) response: Response) {
     response.setHeader("Cache-Control", "no-store");
     const publication = await this.publications.latest(quoteId);
-    return { publication: publication ? this.toStaffView(publication) : null };
+    return { publication: publication ? this.toStaffView(publication) : null, linkConfigured: this.tokens.configured };
   }
 
   @Post("publication")

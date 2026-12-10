@@ -92,6 +92,7 @@ export class OracleOrderRepository extends OrderRepository {
   listRecent(limit: number): Promise<OrderSummary[]> {
     return this.database.query<OrderSummary>(
       `SELECT id AS "id",
+              customer_id AS "customerId",
               customer_name AS "customerName",
               source AS "source",
               confirmed_date AS "confirmedDate",
