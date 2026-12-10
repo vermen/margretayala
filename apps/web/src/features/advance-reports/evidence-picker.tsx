@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useState, type ChangeEvent } from "react";
 import { secondaryButton } from "@/features/orders/styles";
+import { EvidenceCamera } from "./evidence-camera";
 
 const ACCEPTED_FILES = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf";
 const UPLOAD_LABEL = "Elegir foto o PDF";
@@ -16,7 +17,6 @@ interface Props {
 
 export function EvidencePicker({ file, onSelect, needsReselection, error }: Props) {
   const id = useId();
-  const cameraId = `${id}-camera`;
   const galleryId = `${id}-gallery`;
   const helpId = `${id}-help`;
 
@@ -32,10 +32,7 @@ export function EvidencePicker({ file, onSelect, needsReselection, error }: Prop
       <p id={helpId} className="text-sm">Adjunta una foto (hasta 16 MiB antes de reducirla) o un PDF de hasta 4 MiB.</p>
       {needsReselection && !file && <p className="text-sm font-semibold">Vuelve a elegir el archivo. El navegador no lo conservó; los datos del pago siguen en el formulario.</p>}
       <div className="grid gap-2 sm:grid-cols-2">
-        <div className="grid">
-          <input id={cameraId} type="file" accept="image/*" capture="environment" className="peer sr-only" onChange={select} aria-describedby={helpId} />
-          <label className={`${secondaryButton} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2`} htmlFor={cameraId}>Tomar foto</label>
-        </div>
+        <EvidenceCamera onSelect={onSelect} />
         <div className="grid">
           <input id={galleryId} type="file" accept={ACCEPTED_FILES} className="peer sr-only" onChange={select} aria-describedby={helpId} />
           <label className={`${secondaryButton} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2`} htmlFor={galleryId}>
