@@ -1,6 +1,6 @@
 # SPEC 09 — Demo de portafolio en la nube
 
-> **Estado:** Aprobada el 10/12/2026. Implementación en `spec-09-demo-nube`; todavía no hay recursos provisionados ni despliegue.
+> **Estado:** Aprobada el 10/12/2026. Neon Free migrado y verificado desde la API local; despliegue en Vercel pendiente.
 >
 > **Objetivo:** compartir una URL de Margret Ayala que funcione sin depender del computador local y permita a la clienta revisar el producto y dar feedback. Es una demo no comercial, no la puesta en operación del negocio.
 >

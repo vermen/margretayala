@@ -1,6 +1,6 @@
 # Cloud — Demo de Margret Ayala
 
-> **Estado:** `main` está en [GitHub](https://github.com/vermen/margretayala). No hay URL de demo ni servicios provisionados. Ver [Spec 09](../specs/09-demo-nube.md) para alcance y criterios de aceptación.
+> **Estado:** `main` está en [GitHub](https://github.com/vermen/margretayala). Neon Free ya tiene las tablas y datos de demo; todavía no hay despliegue ni URL de Vercel. Ver [Spec 09](../specs/09-demo-nube.md).
 >
 > **Preparado en la rama de la Spec 09:** adaptador y migraciones PostgreSQL, carga repetible de Luis y Operación, verificación `/health/ready` y límite de archivos de la demo. La suite aislada no necesita cuentas de nube.
 
@@ -19,21 +19,21 @@ La web conserva las cookies de sesión y llama a la API desde el servidor. La AP
 | --- | --- | --- |
 | GitHub | Remoto enlazado; `main` publicada | La versión actual no incluye artefactos de Playwright. Queda revisar el enlace local presente en el historial y los permisos del material gráfico antes de compartir la demo. |
 | Web | Vercel Hobby, `apps/web` | Configurar `API_URL`, `PUBLIC_WEB_URL` y `NEXT_PUBLIC_DEMO_MODE=1`; comprobar compilación y cookies en HTTPS. |
-| API | Evaluar un proyecto Vercel Hobby, `apps/api` | Configurar `DATABASE_PROVIDER=postgres`, `POSTGRES_URL` y un `QUOTE_LINK_SECRET` nuevo. Probar carga del servidor y dependencias, `/health` y `/health/ready`. |
-| PostgreSQL | Proyecto Neon Free, sin tarjeta | Crear una base exclusiva de demo. Copiar la URL directa para administrar y la URL con pooler para el runtime; ambas con `sslmode=verify-full`. |
-| Datos | Luis y registros ficticios; cuenta de Operación separada | La carga es repetible. Guardar contraseñas distintas fuera de GitHub; entregar credenciales por privado. |
+| API | Evaluar un proyecto Vercel Hobby, `apps/api` | Neon con pooler ya funciona desde una API local. Falta repetir la verificación desde Vercel con `DATABASE_PROVIDER=postgres`, `POSTGRES_URL` y un `QUOTE_LINK_SECRET` nuevo. |
+| PostgreSQL | Proyecto Neon Free exclusivo de la demo | Migraciones aplicadas por la URL directa. El runtime usa la URL con pooler; ambas deben verificar el certificado mediante `sslmode=verify-full`. |
+| Datos | Luis y registros ficticios; cuenta de Operación separada | Datos cargados. Verificados los dos ingresos y los rechazos de acceso cruzado por HTTP. Entregar credenciales por privado. |
 
 ## Preparar la base de demo
 
 1. En [Neon](https://console.neon.tech/), iniciar sesión y crear un proyecto Free exclusivo de la demo. No introducir credenciales de Oracle.
-2. Desde `apps/api`, crear `.env.demo.local` (ignorado por Git) con la URL directa `POSTGRES_MIGRATION_URL`, `DEMO_STAFF_PASSWORD` y `DEMO_CUSTOMER_PASSWORD`. Mantener ese archivo separado del `.env` local de Oracle. Copiar las URL y contraseñas solo en el entorno autorizado, no en el chat o en Git.
+2. Desde `apps/api`, guardar la URL directa `POSTGRES_MIGRATION_URL`, `DEMO_STAFF_PASSWORD` y `DEMO_CUSTOMER_PASSWORD` en `.env.local` o `.env.demo.local`. Ambos se ignoran en Git. Mantenerlos separados del `.env` de Oracle y no copiar sus valores al chat ni a Git.
 3. Compilar, aplicar las migraciones de PostgreSQL y cargar los ejemplos:
 
    ```sh
    npm ci
    npm run build
-   node --env-file=.env.demo.local dist/tools/migrate-postgres.js
-   node --env-file=.env.demo.local dist/tools/seed-postgres-demo.js
+   node --env-file=.env.local dist/tools/migrate-postgres.js
+   node --env-file=.env.local dist/tools/seed-postgres-demo.js
    ```
 
 4. En el proyecto de API usar la URL con pooler (`POSTGRES_URL`) y no subir las variables de migración ni de carga. Comprobar `/health/ready` antes de conectar la web. En la web configurar `API_URL` y `PUBLIC_WEB_URL` con las URL HTTPS correspondientes, y `NEXT_PUBLIC_DEMO_MODE=1` al compilar.

@@ -20,7 +20,7 @@ npm run dev
 
 La API escucha en `http://localhost:3001` y responde en `GET /health` con `{"status":"ok","service":"margret-api"}`. Los puertos `3001` y `3000` no deben coincidir con el `npm run dev` de `apps/web`.
 
-Para la demo de portafolio, consulta la [guía Cloud](../../docs/cloud.md). Usa PostgreSQL con `DATABASE_PROVIDER=postgres`, `POSTGRES_URL` y migraciones independientes. El valor predeterminado sigue siendo `oracle`. `/health/ready` comprueba que la API pueda consultar las tablas de pedidos y sesiones sin exponer datos. El despliegue y la conexión real a Neon siguen pendientes.
+Para la demo de portafolio, consulta la [guía Cloud](../../docs/cloud.md). Usa PostgreSQL con `DATABASE_PROVIDER=postgres`, `POSTGRES_URL` y migraciones independientes. El valor predeterminado sigue siendo `oracle`. `/health/ready` comprueba que la API pueda consultar las tablas de pedidos y sesiones sin exponer datos. La conexión real a Neon ya se verificó desde la API local; el despliegue en Vercel sigue pendiente.
 
 ## Variables de entorno
 
