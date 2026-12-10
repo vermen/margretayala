@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { StaffAccessPanel } from "@/features/customer-orders/staff-access-panel";
 import { CustomerForm } from "@/features/customers/customer-form";
 import type { Customer } from "@/features/customers/types";
 import { OrderFeedback, OrderLoading } from "@/features/orders/order-feedback";
@@ -24,5 +25,10 @@ async function CustomerContent({ params }: Pick<Props, "params">) {
   if (result.status === "unauthorized") redirect("/operacion/acceso");
   if (result.status === "not-found") notFound();
   if (result.status !== "ok") return <OrderFeedback error title="No se pudo consultar la ficha" description={result.message} />;
-  return <CustomerForm customer={result.data} />;
+  return (
+    <>
+      <CustomerForm customer={result.data} />
+      <Suspense fallback={null}><StaffAccessPanel customerId={customerId} /></Suspense>
+    </>
+  );
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { endCustomerSession, signInCustomer } from "@/features/customer-orders/customer-session";
 import { signIn, signOut } from "./session";
 import type { LoginState } from "./types";
 
@@ -21,17 +22,24 @@ export async function loginAction(
     return { email, message: MESSAGES.missing };
   }
 
-  const outcome = await signIn(email, password);
-
-  if (!outcome.ok) {
-    return {
-      email,
-      message:
-        outcome.reason === "invalid_credentials" ? MESSAGES.invalid : MESSAGES.unavailable,
-    };
+  const staff = await signIn(email, password);
+  if (staff.ok) {
+    await endCustomerSession();
+    redirect("/operacion");
   }
 
-  redirect("/operacion");
+  const customer = await signInCustomer(email, password);
+  if (customer.ok) {
+    await signOut();
+    redirect("/mis-pedidos");
+  }
+
+  return {
+    email,
+    message: staff.reason === "unavailable" || customer.reason === "unavailable"
+      ? MESSAGES.unavailable
+      : MESSAGES.invalid,
+  };
 }
 
 export async function logoutAction(): Promise<void> {

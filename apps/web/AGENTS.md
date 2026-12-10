@@ -18,6 +18,9 @@
 - El servidor web actúa como BFF: valida la sesión y llama a `apps/api`. El navegador no llama directamente a la API ni a Oracle. No almacenar en caché los pedidos ni incluir teléfono o correo en el listado; esos datos pertenecen al detalle protegido.
 - Los comprobantes se consultan solo desde el detalle protegido del pedido. La ruta de archivo comprueba sesión y pedido en la API y responde sin caché; no incluir archivos en listados ni en la cotización privada.
 - Verificar con datos ficticios acceso, alta, detalle, orden descendente, estados de carga/vacío/error y reintento. Para edición, abrir dos sesiones con la misma versión y comprobar que el segundo guardado no sobrescribe al primero. Revisar foco visible y navegación a 360 px sin desplazamiento horizontal.
+- `/vista-previa/mis-pedidos` es una maqueta solo de desarrollo con datos ficticios. No usarla como ruta real de cuentas ni conectarla a datos de clientes.
+- `/mis-pedidos` usa una sesión de cliente separada de la del equipo. La API limita la consulta a la ficha autenticada. El enlace de activación o recuperación lleva el token en el fragmento, no en la ruta ni en parámetros de consulta.
+- El formulario de correo y contraseña es compartido; la credencial validada determina si se abre `/mis-pedidos` u `/operacion`. Los códigos se reservan para activar o recuperar la cuenta del cliente.
 - Al cerrar cada paso, actualizar `STATUS.md` y [`docs/explicacion-codigo.md`](../../docs/explicacion-codigo.md); ajustar los README y este archivo si cambian rutas, arranque o decisiones.
 
 ## Decisiones para las próximas specs

@@ -30,7 +30,7 @@ import { SystemClock } from "./infrastructure/system-clock.js";
     { provide: Clock, useClass: SystemClock },
     { provide: SessionSettings, useFactory: readSessionSettings },
   ],
-  exports: [SessionAuthGuard, VerifySessionUseCase, SessionSettings],
+  exports: [PasswordHasher, SessionAuthGuard, VerifySessionUseCase, SessionSettings],
 })
 export class AuthModule {}
 

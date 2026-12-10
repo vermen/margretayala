@@ -23,13 +23,13 @@ export default async function AccessPage() {
 
         <div className="max-w-md">
           <p className="text-xs font-semibold tracking-[0.22em] text-brand-pink uppercase">
-            Solo para el equipo
+            Margret Ayala
           </p>
           <p className="mt-5 font-display text-[clamp(2.25rem,4vw,3.5rem)] leading-[0.95] text-balance">
             Viste la mujer que eres
           </p>
           <p className="mt-5 text-sm leading-relaxed text-brand-cream/80">
-            Pedidos, clientes y confección en un mismo lugar, con la atención de siempre.
+            Tu espacio de cliente o del equipo, en un mismo lugar.
           </p>
         </div>
 
@@ -47,16 +47,16 @@ export default async function AccessPage() {
       >
         <div className="w-full max-w-sm">
           <p className="text-xs font-semibold tracking-[0.22em] text-brand-raspberry uppercase">
-            Cuenta interna
+            Área privada
           </p>
           <h1
             id="acceso-titulo"
             className="mt-3 font-display text-4xl leading-tight text-brand-wine"
           >
-            Acceso del equipo
+            Iniciar sesión
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-brand-wine/80">
-            Entra para gestionar pedidos. Los clientes no necesitan iniciar sesión para cotizar.
+            Entra con tu correo y contraseña. Para cotizar no necesitas una cuenta.
           </p>
 
           <div className="mt-8 border-t-2 border-brand-wine bg-white p-6 shadow-sm sm:p-8">

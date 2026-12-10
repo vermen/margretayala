@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { OrderAdvanceReports } from "@/features/advance-reports/order-advance-reports";
 import { getStaffAdvanceReports } from "@/features/advance-reports/staff-reports-api";
+import { StaffAccessPanel } from "@/features/customer-orders/staff-access-panel";
 import { formatAdvanceAmount } from "@/features/orders/advance-format";
 import { getOrder, getOrderAdvances } from "@/features/orders/api";
 import { formatCalendarDate } from "@/features/orders/calendar-date";
@@ -72,6 +73,11 @@ async function OrderContent({ params }: Pick<OrderPageProps, "params">) {
             : <Link href={next.href} className={`${primaryButton} justify-self-start`}>{next.label}</Link>}
         </div>}
       </section>
+      {order.customerId && advances.status === "ok" && advances.data.totalReceivedCop > 0 && (
+        <Suspense fallback={null}>
+          <StaffAccessPanel customerId={order.customerId} orderId={order.id} />
+        </Suspense>
+      )}
       <OrderWorkspace panels={{
         comprobantes: (
           <section className={`${orderCard} grid min-w-0 gap-4`} aria-labelledby="payments-heading">

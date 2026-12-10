@@ -1,0 +1,244 @@
+import { ConflictException, Injectable } from "@nestjs/common";
+import oracledb, { type BindParameters, type Connection } from "oracledb";
+import { OracleDatabase } from "../../infrastructure/database/oracle-database.js";
+import { PasswordHasher } from "../auth/domain/password-hasher.js";
+import { createCode, createToken, digest, digestCode, matchesDigest } from "./access-credentials.js";
+import { CustomerCodeMailer } from "./customer-code-mailer.js";
+
+type LinkKind = "activate" | "recover";
+type LinkRow = { CUSTOMER_ID: string; EMAIL: string; KIND: LinkKind; ORDER_ID: string | null };
+type CodeRow = { CODE_HASH: string; ATTEMPTS: number; USABLE: number };
+type LoginRow = { CUSTOMER_ID: string; PASSWORD_HASH: string | null; RECENT_FAILURES: number };
+
+const codeWindow = "NUMTODSINTERVAL(1, 'DAY')";
+const loginWindow = "NUMTODSINTERVAL(15, 'MINUTE')";
+const maxLoginFailures = 5;
+const clearLoginFailures = "login_failures = 0, login_window_until = NULL";
+const eligibleOrder = `SELECT o.customer_id FROM orders o
+  WHERE o.id = :orderId AND o.customer_id IS NOT NULL
+    AND EXISTS (SELECT 1 FROM order_advances a WHERE a.order_id = o.id AND a.voided_at IS NULL)`;
+
+@Injectable()
+export class CustomerAccessService {
+  constructor(
+    private readonly database: OracleDatabase,
+    private readonly mailer: CustomerCodeMailer,
+    private readonly passwords: PasswordHasher,
+  ) {}
+
+  async status(customerId: string) {
+    const [status] = await this.database.query<{ ACTIVE: number; PENDING: string | null }>(`
+      SELECT CASE WHEN a.customer_id IS NULL THEN 0 ELSE 1 END AS active, l.kind AS pending
+      FROM customers c LEFT JOIN customer_accounts a ON a.customer_id = c.id
+      LEFT JOIN customer_access_links l ON l.customer_id = c.id AND l.expires_at > SYSTIMESTAMP
+      WHERE c.id = :customerId`, { customerId });
+    return { active: status?.ACTIVE === 1, pending: status?.PENDING ?? null };
+  }
+
+  async invite(orderId: string, email: string) {
+    const [order] = await this.database.query<{ CUSTOMER_ID: string }>(eligibleOrder, { orderId });
+    if (!order) throw new ConflictException("El pedido necesita una ficha y un abono confirmado.");
+    return this.issueLink(order.CUSTOMER_ID, email, "activate", orderId);
+  }
+
+  recover(customerId: string, email: string) {
+    return this.issueLink(customerId, email, "recover", null);
+  }
+
+  async revoke(customerId: string): Promise<void> {
+    await this.database.withTransaction(async (connection) => {
+      await lockCustomer(connection, customerId);
+      await deleteLink(connection, customerId);
+    });
+  }
+
+  async requestCode(token: string): Promise<void> {
+    const secret = this.mailer.secret();
+    const code = createCode();
+    const target = await this.database.withTransaction(async (connection) => {
+      const access = await findLink(connection, token);
+      if (!access || !(await reserveCode(connection, access.key, digestCode(secret, access.key, code)))) return null;
+      return access.link.EMAIL;
+    });
+    if (target) void this.mailer.send(target, code).catch(() => undefined);
+  }
+
+  async completeLink(token: string, code: string, password: string) {
+    const secret = this.mailer.secret();
+
+    try {
+      return await this.database.withTransaction(async (connection) => {
+        const access = await findLink(connection, token);
+        if (!access || !(await consumeCode(connection, access.key, digestCode(secret, access.key, code)))) return null;
+        const passwordHash = await this.passwords.hash(password);
+        if (!(await applyLink(connection, access.link, passwordHash))) return null;
+        await deleteLink(connection, access.link.CUSTOMER_ID);
+        return createSession(connection, access.link.CUSTOMER_ID);
+      });
+    } catch (error) {
+      if (isUniqueConflict(error)) return null;
+      throw error;
+    }
+  }
+
+  async signIn(email: string, password: string) {
+    return this.database.withTransaction(async (connection) => {
+      const account = await findLoginAccount(connection, email);
+      if (!account?.PASSWORD_HASH || account.RECENT_FAILURES >= maxLoginFailures) {
+        await this.passwords.hash(password);
+        return null;
+      }
+
+      const customerId = account.CUSTOMER_ID;
+      if (!(await this.passwords.verify(password, account.PASSWORD_HASH))) {
+        await connection.execute(`UPDATE customer_accounts SET login_failures = :failures,
+          login_window_until = CASE WHEN login_window_until > SYSTIMESTAMP THEN login_window_until
+            ELSE SYSTIMESTAMP + ${loginWindow} END WHERE customer_id = :customerId`,
+        { customerId, failures: account.RECENT_FAILURES + 1 });
+        return null;
+      }
+      if (account.RECENT_FAILURES > 0) {
+        await connection.execute(`UPDATE customer_accounts SET ${clearLoginFailures}
+          WHERE customer_id = :customerId`, { customerId });
+      }
+      return createSession(connection, customerId);
+    });
+  }
+
+  async signOut(token: string): Promise<void> {
+    await this.database.execute("DELETE FROM customer_sessions WHERE token_hash = :hash", { hash: digest(token) });
+  }
+
+  private async issueLink(customerId: string, email: string, kind: LinkKind, orderId: string | null) {
+    this.mailer.secret();
+    const token = createToken();
+    return this.database.withTransaction(async (connection) => {
+      const customer = await lockCustomer(connection, customerId);
+      const account = await fetchOne<{ CUSTOMER_ID: string }>(connection,
+        "SELECT customer_id FROM customer_accounts WHERE customer_id = :customerId", { customerId });
+      if ((kind === "activate" && account) || (kind === "recover" && !account)) {
+        throw new ConflictException("La cuenta no está en el estado esperado.");
+      }
+      if (orderId && !(await ownsEligibleOrder(connection, orderId, customerId))) {
+        throw new ConflictException("El pedido necesita una ficha y un abono confirmado.");
+      }
+      if (await emailInUse(connection, email, customerId)) {
+        throw new ConflictException("Este correo ya está vinculado a otra ficha. Revisa el caso antes de continuar.");
+      }
+      await deleteLink(connection, customerId);
+      await connection.execute(`INSERT INTO customer_access_links
+        (customer_id, token_hash, email, kind, order_id, expires_at)
+        VALUES (:customerId, :hash, :email, :kind, :orderId, SYSTIMESTAMP + NUMTODSINTERVAL(48, 'HOUR'))`,
+      { customerId, hash: digest(token), email, kind, orderId });
+      return { token, whatsapp: customer.WHATSAPP };
+    });
+  }
+}
+
+async function fetchOne<Row>(connection: Connection, sql: string, binds: BindParameters): Promise<Row | undefined> {
+  return (await connection.execute<Row>(sql, binds, { outFormat: oracledb.OUT_FORMAT_OBJECT })).rows?.[0];
+}
+
+async function lockCustomer(connection: Connection, customerId: string) {
+  const customer = await fetchOne<{ WHATSAPP: string }>(connection,
+    "SELECT whatsapp FROM customers WHERE id = :customerId FOR UPDATE", { customerId });
+  if (!customer) throw new ConflictException("No se encontró la ficha.");
+  return customer;
+}
+
+async function ownsEligibleOrder(connection: Connection, orderId: string, customerId: string) {
+  const order = await fetchOne<{ CUSTOMER_ID: string }>(connection, eligibleOrder, { orderId });
+  return order?.CUSTOMER_ID === customerId;
+}
+
+function emailInUse(connection: Connection, email: string, customerId: string) {
+  return fetchOne(connection,
+    "SELECT 1 FROM customer_accounts WHERE email = :email AND customer_id <> :customerId", { email, customerId });
+}
+
+async function deleteLink(connection: Connection, customerId: string) {
+  await connection.execute(`DELETE FROM customer_access_codes WHERE challenge_key IN
+    (SELECT token_hash FROM customer_access_links WHERE customer_id = :customerId)`, { customerId });
+  await connection.execute("DELETE FROM customer_access_links WHERE customer_id = :customerId", { customerId });
+}
+
+const openLink = `SELECT customer_id, email, kind, order_id FROM customer_access_links
+  WHERE token_hash = :hash AND expires_at > SYSTIMESTAMP`;
+
+async function findLink(connection: Connection, token: string) {
+  const key = digest(token);
+  const initial = await fetchOne<LinkRow>(connection, openLink, { hash: key });
+  if (!initial) return null;
+  await lockCustomer(connection, initial.CUSTOMER_ID);
+  const link = await fetchOne<LinkRow>(connection, openLink, { hash: key });
+  return link ? { key, link } : null;
+}
+
+async function findLoginAccount(connection: Connection, email: string) {
+  const account = await fetchOne<{ CUSTOMER_ID: string }>(connection,
+    "SELECT customer_id FROM customer_accounts WHERE email = :email", { email });
+  if (!account) return null;
+  await lockCustomer(connection, account.CUSTOMER_ID);
+  return fetchOne<LoginRow>(connection, `SELECT customer_id, password_hash,
+    CASE WHEN login_window_until > SYSTIMESTAMP THEN login_failures ELSE 0 END AS recent_failures
+    FROM customer_accounts WHERE customer_id = :customerId AND email = :email`,
+  { customerId: account.CUSTOMER_ID, email });
+}
+
+async function createSession(connection: Connection, customerId: string) {
+  const token = createToken();
+  const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1_000).toISOString();
+  await connection.execute(`INSERT INTO customer_sessions (token_hash, customer_id, expires_at)
+    VALUES (:hash, :customerId, SYSTIMESTAMP + NUMTODSINTERVAL(12, 'HOUR'))`,
+  { hash: digest(token), customerId });
+  return { token, expiresAt };
+}
+
+async function reserveCode(connection: Connection, key: string, hash: string) {
+  const result = await connection.execute(`MERGE INTO customer_access_codes c
+    USING (SELECT :key AS challenge_key FROM dual) incoming ON (c.challenge_key = incoming.challenge_key)
+    WHEN MATCHED THEN UPDATE SET c.code_hash = :hash, c.sent_at = SYSTIMESTAMP,
+      c.expires_at = SYSTIMESTAMP + NUMTODSINTERVAL(10, 'MINUTE'), c.attempts = 0, c.consumed_at = NULL,
+      c.sends = CASE WHEN c.window_started_at <= SYSTIMESTAMP - ${codeWindow} THEN 1 ELSE c.sends + 1 END,
+      c.window_started_at = CASE WHEN c.window_started_at <= SYSTIMESTAMP - ${codeWindow}
+        THEN SYSTIMESTAMP ELSE c.window_started_at END
+    WHERE c.sent_at <= SYSTIMESTAMP - NUMTODSINTERVAL(2, 'MINUTE')
+      AND (c.sends < 5 OR c.window_started_at <= SYSTIMESTAMP - ${codeWindow})
+    WHEN NOT MATCHED THEN INSERT (challenge_key, code_hash, expires_at)
+      VALUES (:key, :hash, SYSTIMESTAMP + NUMTODSINTERVAL(10, 'MINUTE'))`, { key, hash });
+  return result.rowsAffected === 1;
+}
+
+async function consumeCode(connection: Connection, key: string, expected: string) {
+  const code = await fetchOne<CodeRow>(connection, `SELECT code_hash, attempts,
+    CASE WHEN consumed_at IS NULL AND expires_at > SYSTIMESTAMP THEN 1 ELSE 0 END AS usable
+    FROM customer_access_codes WHERE challenge_key = :key`, { key });
+  if (!code || !code.USABLE || code.ATTEMPTS >= 5) return false;
+  const matches = matchesDigest(code.CODE_HASH, expected);
+  await connection.execute(matches
+    ? "UPDATE customer_access_codes SET consumed_at = SYSTIMESTAMP WHERE challenge_key = :key"
+    : "UPDATE customer_access_codes SET attempts = attempts + 1 WHERE challenge_key = :key", { key });
+  return matches;
+}
+
+async function applyLink(connection: Connection, link: LinkRow, passwordHash: string) {
+  const customerId = link.CUSTOMER_ID;
+  const email = link.EMAIL;
+  if (await emailInUse(connection, email, customerId)) return false;
+  if (link.KIND === "activate") {
+    if (!link.ORDER_ID || !(await ownsEligibleOrder(connection, link.ORDER_ID, customerId))) return false;
+    await connection.execute(`INSERT INTO customer_accounts (customer_id, email, invited_order_id, password_hash)
+      VALUES (:customerId, :email, :orderId, :passwordHash)`, { customerId, email, orderId: link.ORDER_ID, passwordHash });
+  } else {
+    const update = await connection.execute(`UPDATE customer_accounts SET email = :email,
+      password_hash = :passwordHash, ${clearLoginFailures} WHERE customer_id = :customerId`,
+    { customerId, email, passwordHash });
+    if (update.rowsAffected !== 1) return false;
+    await connection.execute("DELETE FROM customer_sessions WHERE customer_id = :customerId", { customerId });
+  }
+  return true;
+}
+
+function isUniqueConflict(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "errorNum" in error && error.errorNum === 1;
+}
