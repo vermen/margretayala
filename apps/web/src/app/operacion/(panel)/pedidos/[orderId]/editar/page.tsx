@@ -6,6 +6,7 @@ import { getOrder } from "@/features/orders/api";
 import { OrderFeedback, OrderLoading } from "@/features/orders/order-feedback";
 import { OrderForm } from "@/features/orders/order-form";
 import { OrderPageHeading } from "@/features/orders/order-page-heading";
+import { registeredOrdersPath } from "@/features/orders/order-paths";
 import { orderContentWidth, orderPage, secondaryButton } from "@/features/orders/styles";
 
 type EditOrderPageProps = PageProps<"/operacion/pedidos/[orderId]/editar">;
@@ -13,7 +14,7 @@ type EditOrderPageProps = PageProps<"/operacion/pedidos/[orderId]/editar">;
 export default function EditOrderPage({ params }: EditOrderPageProps) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Editar pedido" description="Corrige los datos del cliente o las prendas solicitadas." />
+      <OrderPageHeading title="Editar pedido" description="Corrige los datos del cliente o las prendas solicitadas." backHref={registeredOrdersPath} />
       <Suspense fallback={<OrderLoading>Cargando pedido…</OrderLoading>}>
         <EditOrderContent params={params} />
       </Suspense>

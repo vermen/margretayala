@@ -16,13 +16,34 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 
 - [`c/[token]/page.tsx`](../apps/web/src/app/c/%5Btoken%5D/page.tsx) consulta la cotización sin caché. Solo muestra **Reportar abono** tras la aceptación, mientras el pedido admite reportes. La ruta de carga del servidor web transmite el multipart a la API con un límite de tamaño; el pedido se identifica en la API a partir del enlace, no de campos del navegador.
 - [`report-advance-form.tsx`](../apps/web/src/features/advance-reports/report-advance-form.tsx) conserva el monto, la fecha, el medio y la clave de envío en la pestaña para reintentar. La evidencia se mantiene en memoria y la vista previa es local. Si se recarga la pestaña, el formulario pide seleccionar el archivo de nuevo.
+- [`evidence-camera.tsx`](../apps/web/src/features/advance-reports/evidence-camera.tsx) solicita solo video al pulsar **Tomar foto**, captura un JPEG para revisar antes de enviar y libera la cámara al cerrar. Si el dispositivo no tiene cámara o no da permiso, **Elegir foto o PDF** sigue disponible por separado.
 - [`nequi-settings.ts`](../apps/web/src/features/advance-reports/nequi-settings.ts) lee el titular, destino y archivo oficial opcional desde la configuración del servidor web. El QR se sirve sin caché solo tras comprobar que el enlace está aceptado y la recepción abierta. No se usa el teléfono de otros flujos como destino.
 
 ### Revisión en el panel
 
-- [`order-advance-reports.tsx`](../apps/web/src/features/advance-reports/order-advance-reports.tsx) muestra el pago reportado, la evidencia bajo demanda y la resolución, sin confundir reportes con anticipos. El historial de anticipos se consulta una vez para mostrar el total recibido y para ofrecer solo registros activos al vincular.
+- [`order-advance-reports.tsx`](../apps/web/src/features/advance-reports/order-advance-reports.tsx) presenta una tabla de monto, fecha, estado y acción. [`reports-table.tsx`](../apps/web/src/features/advance-reports/reports-table.tsx) abre solo el comprobante seleccionado; los datos de auditoría se consultan aparte. El historial de anticipos se consulta una vez para mostrar el total recibido y para ofrecer solo registros activos al vincular.
 - [`staff-report-actions.ts`](../apps/web/src/features/advance-reports/staff-report-actions.ts) envía la resolución o el cambio de recepción con la sesión interna. Tras guardar, actualiza el detalle para reflejar el resultado y el total. Un reporte confirmado conserva los datos originales aunque se haya corregido el pago al registrar el anticipo.
 - La [ruta de evidencia](../apps/web/src/app/operacion/%28panel%29/pedidos/%5BorderId%5D/comprobantes/%5BreportId%5D/route.ts) transmite solo imágenes o PDF autorizados para el pedido, sin caché. Las imágenes se pueden abrir y los PDF se descargan.
+
+## Spec 06 — Recorridos separados
+
+- [`incoming-orders.tsx`](../apps/web/src/features/orders/incoming-orders.tsx) usa el vínculo entre solicitud, cotización y pedido para que una solicitud cotizada no reaparezca como nueva. La API interna permite filtrar las cotizaciones por pedido o solicitud sin cargar contactos ni medidas.
+- [`recent-orders.tsx`](../apps/web/src/features/orders/recent-orders.tsx) agrupa pedidos por el identificador de ficha incluido en la consulta interna. Conserva el orden de registro, no mezcla homónimos ni fusiona pedidos, y mantiene teléfonos, correos y prendas fuera del listado.
+- [`staff-quotes.ts`](../apps/web/src/features/quotes/staff-quotes.ts) comprueba el identificador del vínculo incluso si la API ignora el filtro. Si el listado antiguo omite los vínculos, consulta los detalles en grupos pequeños y filtra por el identificador exacto. Si no puede verificar alguno, no lo interpreta como un caso nuevo.
+- [`order-workspace.tsx`](../apps/web/src/features/orders/order-workspace.tsx) abre una sola sección según el enlace elegido y conserva el trabajo de los formularios al alternar. El detalle comparte una consulta de abonos y otra de comprobantes entre el resumen y **Pagos**.
+- En el [enlace del cliente](../apps/web/src/app/c/%5Btoken%5D/page.tsx), el formulario de comprobante se abre a demanda después de aceptar. No se muestran menús internos ni se agregan cuentas de clientes.
+
+## Spec 07 — Medidas y legibilidad
+
+- [`quote-request-form.tsx`](../apps/web/src/features/quote-requests/quote-request-form.tsx) usa la opción declarada para nombrar el mismo contorno en centímetros como pecho o busto. La opción «Prefiero no indicar» usa un rótulo neutro.
+- La migración `010_quote_request_measurement_profile.sql` añade un campo opcional solo a la solicitud. El detalle de la cotización vinculada lo lee de esa solicitud; las medidas históricas no se reescriben. Los listados y el enlace público no incluyen esta opción.
+- El formulario usa `/quote-requests/with-measurements` para que un servidor anterior no acepte la solicitud descartando la opción nueva. La ruta anterior sigue disponible para formularios previos.
+
+### Enlace de cotización en local
+
+- La web usa `PUBLIC_WEB_URL` para construir el enlace y la API necesita `QUOTE_LINK_SECRET` para firmarlo. El botón **Generar enlace de cotización** también funciona en `http://localhost:3000`, pero **Compartir por WhatsApp** solo aparece cuando el origen no es local. Para compartir fuera del equipo se necesita el dominio HTTPS real.
+- En local, **Ver como cliente** sustituye a **Copiar enlace**. La pantalla privada muestra un regreso a **Pedidos** solo con configuración local y sesión del equipo válida; para el cliente solo hay un regreso a la tienda. Las pantallas internas usan el regreso a **Pedidos** del encabezado común.
+- La regla `workflow-type` refuerza Bodoni en títulos del panel y de las pantallas de cotización sin modificar la portada.
 
 ## Estado de la spec 01
 

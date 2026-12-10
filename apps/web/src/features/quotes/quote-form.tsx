@@ -4,16 +4,20 @@ import { useActionState, useState } from "react";
 import { CustomerPicker, type ProfileChoice } from "@/features/customers/customer-picker";
 import { orderCard, orderField, orderNotice, primaryButton } from "@/features/orders/styles";
 import type { OrderSummary } from "@/features/orders/types";
-import { measurementFields } from "@/features/quote-requests/types";
+import { getMeasurementFields, type MeasurementProfile } from "@/features/quote-requests/types";
 import { saveQuote } from "./actions";
 
 export interface QuoteFormProps {
   origin: { requestId?: string; orderId?: string };
-  defaults?: { customerName?: string; whatsapp?: string; description?: string; bustCm?: number | null; waistCm?: number | null; hipCm?: number | null };
+  defaults?: {
+    customerName?: string; whatsapp?: string; description?: string; measurementProfile?: MeasurementProfile | null;
+    bustCm?: number | null; waistCm?: number | null; hipCm?: number | null;
+  };
   orders?: OrderSummary[];
 }
 
 export function QuoteForm({ origin, defaults, orders = [] }: QuoteFormProps) {
+  const measurementFields = getMeasurementFields(defaults?.measurementProfile);
   const [message, action, pending] = useActionState(saveQuote.bind(null, origin), "");
   const [choice, setChoice] = useState<ProfileChoice>(null);
   const [draft, setDraft] = useState({
@@ -47,6 +51,23 @@ export function QuoteForm({ origin, defaults, orders = [] }: QuoteFormProps) {
   return (
     <form action={action} className={`${orderCard} grid gap-4`}>
       <label className="grid gap-1 text-sm font-semibold">
+        Descripción de la prenda
+        <textarea name="description" required maxLength={800} rows={3} className={orderField}
+          value={draft.description} onChange={(event) => update("description", event.target.value)} />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-1 text-sm font-semibold">
+          Precio final en COP
+          <input name="priceCop" required inputMode="numeric" maxLength={12} className={orderField}
+            value={draft.priceCop} onChange={(event) => update("priceCop", event.target.value)} />
+        </label>
+        <label className="grid gap-1 text-sm font-semibold">
+          Vigente hasta (fecha de Colombia)
+          <input name="validUntil" required type="date" className={orderField}
+            value={draft.validUntil} onChange={(event) => update("validUntil", event.target.value)} />
+        </label>
+      </div>
+      <label className="grid gap-1 text-sm font-semibold">
         WhatsApp
         <input name="whatsapp" type="tel" required readOnly={!!origin.requestId} maxLength={50} className={orderField}
           value={draft.whatsapp} onChange={(event) => { update("whatsapp", event.target.value); choose(null); }} />
@@ -66,23 +87,6 @@ export function QuoteForm({ origin, defaults, orders = [] }: QuoteFormProps) {
           </select>
         </label>
       )}
-      <label className="grid gap-1 text-sm font-semibold">
-        Descripción de la prenda
-        <textarea name="description" required maxLength={800} rows={4} className={orderField}
-          value={draft.description} onChange={(event) => update("description", event.target.value)} />
-      </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm font-semibold">
-          Precio final en COP
-          <input name="priceCop" required inputMode="numeric" maxLength={12} className={orderField}
-            value={draft.priceCop} onChange={(event) => update("priceCop", event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm font-semibold">
-          Vigente hasta (fecha de Colombia)
-          <input name="validUntil" required type="date" className={orderField}
-            value={draft.validUntil} onChange={(event) => update("validUntil", event.target.value)} />
-        </label>
-      </div>
       <label className="grid gap-1 text-sm font-semibold">
         Medidas de la cotización
         <select name="measurementSource" className={orderField} value={draft.measurementSource}
@@ -107,7 +111,7 @@ export function QuoteForm({ origin, defaults, orders = [] }: QuoteFormProps) {
         <p className="text-sm">{measurementFields.flatMap(({ name, label }) => verified[name] === null ? [] : [`${label}: ${verified[name]} cm`]).join(" · ")}</p>
       )}
       {message && <p role="alert" className={orderNotice}>{message}</p>}
-      <button type="submit" className={`${primaryButton} justify-self-start`} disabled={pending}>{pending ? "Guardando…" : "Guardar borrador"}</button>
+      <button type="submit" className={`${primaryButton} justify-self-start`} disabled={pending}>{pending ? "Guardando…" : "Guardar precio y continuar"}</button>
     </form>
   );
 }

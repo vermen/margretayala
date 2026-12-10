@@ -11,5 +11,7 @@ export const orderCard = "rounded-sm border border-brand-wine/20 bg-white p-4 sm
 export const orderHeading = "font-display text-2xl leading-tight";
 export const orderLabel = "text-xs font-semibold tracking-wider uppercase";
 export const orderNotice = "rounded-sm border-l-4 border-brand-raspberry bg-brand-pink/30 p-4 text-sm";
+export const orderDisclosure =
+  "min-h-11 cursor-pointer rounded-sm px-3 py-3 text-sm font-semibold hover:bg-brand-pink/25 focus-visible:outline-2 focus-visible:outline-brand-wine";
 export const orderPage = "grid min-w-0 gap-6 text-brand-wine";
 export const orderContentWidth = "mx-auto w-full max-w-2xl";

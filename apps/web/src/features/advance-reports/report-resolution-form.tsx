@@ -4,15 +4,20 @@ import { useActionState, useState } from "react";
 import { formatAdvanceAmount, formatAdvanceTimestamp } from "@/features/orders/advance-format";
 import { ADVANCE_METHODS, type OrderAdvance } from "@/features/orders/advance-types";
 import { formatCalendarDate } from "@/features/orders/calendar-date";
-import { orderField, primaryButton, secondaryButton } from "@/features/orders/styles";
+import { orderField, primaryButton } from "@/features/orders/styles";
 import { resolveAdvanceReportAction } from "./staff-report-actions";
 import { StaffReportNotice } from "./staff-report-notice";
 import type { ReportResolution, StaffAdvanceReport, StaffReportFeedback } from "./staff-report-types";
 
 const ACTIONS = {
-  record: "Registrar anticipo",
-  link: "Vincular anticipo existente",
-  reject: "Rechazar reporte",
+  record: "Registrar este abono",
+  link: "Adjuntar al abono registrado",
+  reject: "Rechazar comprobante",
+};
+const OPTIONS = {
+  record: "Recibí el dinero y aún no lo registré",
+  link: "Este pago ya está registrado",
+  reject: "No puedo confirmar este pago",
 };
 type Action = ReportResolution["action"];
 
@@ -24,24 +29,23 @@ export function ReportResolutionForm({ orderId, report, activeAdvances, today }:
 }) {
   const [selected, setSelected] = useState<Action | "">("");
   return (
-    <details>
-      <summary className={`${secondaryButton} cursor-pointer`}>Resolver reporte</summary>
-      <div className="mt-3 grid min-w-0 gap-3">
-        <label className="grid min-w-0 gap-1 text-sm font-semibold">
-          Acción de revisión
-          <select className={`${orderField} font-normal`} value={selected} onChange={(event) => setSelected(event.target.value as Action | "")}>
-            <option value="">Selecciona una acción</option>
-            {Object.entries(ACTIONS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </label>
-        {selected && (
-          <ResolutionFields
-            key={selected} action={selected} orderId={orderId} report={report}
-            activeAdvances={activeAdvances} today={today}
-          />
-        )}
-      </div>
-    </details>
+    <div className="grid min-w-0 gap-3">
+      <label className="grid min-w-0 gap-1 text-sm font-semibold">
+        ¿Qué pasó con este pago?
+        <select className={`${orderField} font-normal`} value={selected} onChange={(event) => setSelected(event.target.value as Action | "")}>
+          <option value="">Selecciona una acción</option>
+          <option value="record">{OPTIONS.record}</option>
+          {!!activeAdvances?.length && <option value="link">{OPTIONS.link}</option>}
+          <option value="reject">{OPTIONS.reject}</option>
+        </select>
+      </label>
+      {selected && (
+        <ResolutionFields
+          key={selected} action={selected} orderId={orderId} report={report}
+          activeAdvances={activeAdvances} today={today}
+        />
+      )}
+    </div>
   );
 }
 
@@ -73,7 +77,7 @@ function ResolutionFields({ action, orderId, report, activeAdvances, today }: {
       <fieldset className="grid min-w-0 gap-3" disabled={pending}>
         {action === "record" && (
           <>
-            <p className="text-sm">Registra el anticipo solo si confirmaste que el dinero llegó. Puedes corregir los datos sin modificar el reporte original.</p>
+            <p className="text-sm">Si ya recibiste este dinero y no lo has registrado, al guardar se suma al total recibido.</p>
             <label className="grid min-w-0 gap-1 text-sm font-semibold">
               Monto a registrar (COP)
               <input
@@ -101,16 +105,16 @@ function ResolutionFields({ action, orderId, report, activeAdvances, today }: {
         )}
         {action === "link" && (
           <label className="grid min-w-0 gap-1 text-sm font-semibold">
-            Anticipo activo del pedido
+            Abono ya registrado en este pedido
             <select className={`${orderField} font-normal`} name="advanceId" value={advanceId} required onChange={(event) => setAdvanceId(event.target.value)}>
-              <option value="">Selecciona el anticipo</option>
+              <option value="">Selecciona el abono que corresponde a este comprobante</option>
               {activeAdvances?.map((advance) => (
                 <option key={advance.id} value={advance.id}>
                   {formatAdvanceAmount(advance.amountCop)} · {formatCalendarDate(advance.paidDate)} · {ADVANCE_METHODS[advance.method]} · Registro: {formatAdvanceTimestamp(advance.createdAt)}
                 </option>
               ))}
             </select>
-            <span className="font-normal">Vincular no suma otro pago al total recibido.</span>
+            <span className="font-normal">Solo adjunta el comprobante. El total recibido no cambia.</span>
           </label>
         )}
         {action === "reject" && (

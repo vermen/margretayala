@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { Customer } from "@/features/customers/types";
 import { getOrder, getRecentOrders } from "@/features/orders/api";
 import { OrderFeedback, OrderLoading } from "@/features/orders/order-feedback";
 import { OrderPageHeading } from "@/features/orders/order-page-heading";
-import { orderContentWidth, orderPage, secondaryButton } from "@/features/orders/styles";
+import { orderContentWidth, orderPage } from "@/features/orders/styles";
 import { getQuoteRequest } from "@/features/quote-requests/api";
 import { callStaffApi } from "@/lib/staff-api";
 import { QuoteForm, type QuoteFormProps } from "./quote-form";
@@ -13,9 +12,7 @@ import { QuoteForm, type QuoteFormProps } from "./quote-form";
 export function QuotePreparation({ params }: { params?: Promise<{ requestId?: string; orderId?: string }> }) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Preparar cotización" description="Guarda un borrador con el precio final y la vigencia. Todavía no se envía al cliente.">
-        <Link href="/operacion/cotizaciones" className={secondaryButton}>Ver cotizaciones</Link>
-      </OrderPageHeading>
+      <OrderPageHeading title="Poner precio" description="Guarda el precio para continuar al enlace de la cotización. No se envía nada automáticamente." />
       <Suspense fallback={<OrderLoading>Cargando datos…</OrderLoading>}>
         <PreparationContent params={params} />
       </Suspense>
@@ -43,15 +40,16 @@ async function PreparationContent({ params }: { params?: Promise<QuoteFormProps[
     );
   }
 
-  const orders = await getRecentOrders();
-  if (orders.status === "unauthorized") redirect("/operacion/acceso");
-  const recent = orders.status === "ok" ? orders.data : [];
-  if (!origin.requestId) return <QuoteForm origin={origin} orders={recent} />;
+  if (!origin.requestId) {
+    const orders = await getRecentOrders();
+    if (orders.status === "unauthorized") redirect("/operacion/acceso");
+    return <QuoteForm origin={origin} orders={orders.status === "ok" ? orders.data : []} />;
+  }
   const request = await getQuoteRequest(origin.requestId);
   if (request.status === "unauthorized") redirect("/operacion/acceso");
   if (request.status === "not-found") notFound();
   if (request.status !== "ok") return <PreparationError />;
-  return <QuoteForm origin={origin} defaults={request.data} orders={recent} />;
+  return <QuoteForm origin={origin} defaults={request.data} />;
 }
 
 function PreparationError() {

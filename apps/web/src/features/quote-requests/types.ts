@@ -7,16 +7,29 @@ export interface QuoteRequestSummary {
 
 export interface QuoteRequest extends QuoteRequestSummary {
   whatsapp: string;
+  measurementProfile?: MeasurementProfile | null;
   bustCm: number | null;
   waistCm: number | null;
   hipCm: number | null;
 }
 
-export const measurementFields = [
-  { name: "bustCm", label: "Busto" },
-  { name: "waistCm", label: "Cintura" },
-  { name: "hipCm", label: "Cadera" },
-] as const;
+export type MeasurementProfile = "female" | "male";
+
+export const measurementProfileLabels = {
+  female: "Mujer",
+  male: "Hombre",
+  unspecified: "Prefiero no indicar",
+};
+
+export function getMeasurementFields(profile?: string | null) {
+  const upperBodyLabel = profile === "male" ? "Contorno de pecho"
+    : profile === "female" ? "Contorno de busto" : "Contorno de pecho o busto";
+  return [
+    { name: "bustCm", label: upperBodyLabel },
+    { name: "waistCm", label: "Cintura" },
+    { name: "hipCm", label: "Cadera" },
+  ] as const;
+}
 
 export const preferenceLabels = {
   share: "Prefiere compartir medidas",

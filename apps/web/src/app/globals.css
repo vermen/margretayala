@@ -20,6 +20,7 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -38,6 +39,10 @@ body {
 }
 
 @layer components {
+  .workflow-type .font-display {
+    font-variation-settings: "opsz" 18, "wght" 500;
+  }
+
   .editorial-type {
     font-family: var(--font-bodoni), Georgia, serif;
     /* Un tamaño óptico menor conserva los trazos finos sobre las fotos. */

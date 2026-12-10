@@ -3,13 +3,14 @@
 import { useActionState, useState } from "react";
 import { orderCard, orderField, orderNotice, primaryButton } from "@/features/orders/styles";
 import { submitQuoteRequest } from "./actions";
-import { measurementFields } from "./types";
+import { getMeasurementFields, measurementProfileLabels } from "./types";
 
 export function QuoteRequestForm() {
   const [state, action, pending] = useActionState(submitQuoteRequest, { status: "idle" });
   const [whatsapp, setWhatsApp] = useState("");
   const [description, setDescription] = useState("");
   const [preference, setPreference] = useState("");
+  const [profile, setProfile] = useState("");
   const [measurements, setMeasurements] = useState({ bustCm: "", waistCm: "", hipCm: "" });
 
   if (state.status === "success") {
@@ -17,7 +18,7 @@ export function QuoteRequestForm() {
   }
 
   return (
-    <form action={action} className={`${orderCard} grid gap-5`}>
+    <form action={action} onReset={(event) => event.preventDefault()} className={`${orderCard} grid gap-5`}>
       <label className="grid gap-1 text-sm font-semibold">
         WhatsApp (obligatorio)
         <input
@@ -45,6 +46,15 @@ export function QuoteRequestForm() {
           onChange={(event) => setDescription(event.target.value)}
         />
       </label>
+      <label className="grid gap-1 text-sm font-semibold">
+        Sexo de la persona que usará la prenda
+        <select name="measurementProfile" className={orderField} value={profile} required aria-describedby="measurement-profile-hint"
+          onChange={(event) => setProfile(event.target.value)}>
+          <option value="" disabled>Selecciona una opción</option>
+          {Object.entries(measurementProfileLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <span id="measurement-profile-hint" className="font-normal">Se usa para mostrar las medidas. Puedes elegir no indicarlo.</span>
+      </label>
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-semibold">¿Cómo prefieres compartir tus medidas?</legend>
         {[
@@ -60,7 +70,7 @@ export function QuoteRequestForm() {
       {preference === "share" && (
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-3">
           <legend className="mb-2 text-sm font-semibold">Medidas en centímetros (todas opcionales)</legend>
-          {measurementFields.map(({ name, label }) => (
+          {getMeasurementFields(profile).map(({ name, label }) => (
             <label key={name} className="grid gap-1 text-sm">
               {label}
               <input

@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { formatCalendarDate } from "@/features/orders/calendar-date";
 import { OrderFeedback, OrderLoading } from "@/features/orders/order-feedback";
 import { OrderPageHeading } from "@/features/orders/order-page-heading";
-import { orderCard, orderContentWidth, orderPage, secondaryButton } from "@/features/orders/styles";
-import { measurementFields } from "@/features/quote-requests/types";
+import { orderCard, orderContentWidth, orderPage, primaryButton } from "@/features/orders/styles";
+import { orderDetailPath } from "@/features/orders/order-paths";
+import { getMeasurementFields } from "@/features/quote-requests/types";
 import { EditQuoteDraft } from "@/features/quotes/publication-controls";
 import { QuoteSharing } from "@/features/quotes/quote-sharing";
 import { quotePrice, type Quote } from "@/features/quotes/types";
@@ -16,9 +17,7 @@ type Props = PageProps<"/operacion/cotizaciones/[quoteId]">;
 export default function QuotePage({ params }: Props) {
   return (
     <section className={`${orderPage} ${orderContentWidth}`}>
-      <OrderPageHeading title="Detalle de la cotización" description="Revisa el borrador, publica una versión y comparte el enlace privado.">
-        <Link href="/operacion/cotizaciones" className={secondaryButton}>Volver a cotizaciones</Link>
-      </OrderPageHeading>
+      <OrderPageHeading title="Cotización" description="Desde aquí preparas el enlace que verá el cliente." />
       <Suspense fallback={<OrderLoading>Cargando cotización…</OrderLoading>}><QuoteDetails params={params} /></Suspense>
     </section>
   );
@@ -31,12 +30,16 @@ async function QuoteDetails({ params }: Pick<Props, "params">) {
   if (result.status === "not-found") notFound();
   if (result.status !== "ok") return <OrderFeedback error title="No se pudo consultar la cotización" description={result.message} />;
   const quote = result.data;
-  const measures = measurementFields.flatMap(({ name, label }) => {
+  const measures = getMeasurementFields(quote.measurementProfile).flatMap(({ name, label }) => {
     const value = quote[name];
     return value === null ? [] : [`${label}: ${quotePrice.format(value)} cm`];
   });
   return (
     <>
+      {quote.acceptedAt && quote.orderId && (
+        <Link href={orderDetailPath(quote.orderId)} className={`${primaryButton} justify-self-start`}>Abrir pedido aceptado</Link>
+      )}
+      <QuoteSharing quote={quote} />
       <article className={`${orderCard} grid gap-3`}>
         <Link className="justify-self-start font-semibold underline" href={`/operacion/clientes/${quote.customerId}`}>{quote.customerName} · {quote.whatsapp}</Link>
         {!quote.acceptedAt && (
@@ -49,10 +52,9 @@ async function QuoteDetails({ params }: Pick<Props, "params">) {
         )}
         <p><strong>{quote.measurementSource === "verified" ? "Copia de medidas verificadas" : "Medidas"}:</strong> {measures.join(" · ") || "No se incluyeron"}</p>
         {quote.requestId && <Link className="justify-self-start underline" href={`/operacion/solicitudes/${quote.requestId}`}>Ver solicitud</Link>}
-        {quote.orderId && <Link className="justify-self-start underline" href={`/operacion/pedidos/${quote.orderId}`}>Ver pedido asociado</Link>}
+        {quote.orderId && !quote.acceptedAt && <Link className="justify-self-start underline" href={orderDetailPath(quote.orderId)}>Ver pedido asociado</Link>}
       </article>
       {!quote.acceptedAt && <EditQuoteDraft key={quote.revision} quote={quote} />}
-      <QuoteSharing quote={quote} />
     </>
   );
 }

@@ -8,6 +8,7 @@ export const ORDER_CHANNELS = {
 
 export interface OrderSummary {
   id: string;
+  customerId?: string | null;
   customerName: string;
   source: keyof typeof ORDER_CHANNELS;
   confirmedDate: string | null;
@@ -15,7 +16,6 @@ export interface OrderSummary {
 }
 
 export interface Order extends OrderSummary {
-  customerId?: string | null;
   customerPhone: string | null;
   customerEmail: string | null;
   requestedDate: string | null;

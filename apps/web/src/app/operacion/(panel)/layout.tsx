@@ -15,7 +15,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/operacion"
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-brand-cream">
+    <div className="workflow-type flex min-h-full flex-1 flex-col bg-brand-cream">
       <header className="sticky top-0 z-30 border-b border-brand-wine/15 bg-white">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
@@ -27,7 +27,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/operacion"
                 Margret Ayala
               </span>
               <span className="hidden text-[0.65rem] font-semibold tracking-[0.18em] text-brand-raspberry uppercase sm:inline">
-                Panel
+                Equipo
               </span>
             </Link>
 

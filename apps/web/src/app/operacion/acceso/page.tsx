@@ -12,7 +12,7 @@ export default async function AccessPage() {
   }
 
   return (
-    <main className="flex flex-1 flex-col md:grid md:grid-cols-2">
+    <main className="workflow-type flex flex-1 flex-col md:grid md:grid-cols-2">
       <section className="flex flex-col justify-between gap-10 bg-brand-wine px-6 py-10 text-brand-cream sm:px-10 md:py-16">
         <Link
           href="/"
@@ -23,7 +23,7 @@ export default async function AccessPage() {
 
         <div className="max-w-md">
           <p className="text-xs font-semibold tracking-[0.22em] text-brand-pink uppercase">
-            Panel operativo
+            Solo para el equipo
           </p>
           <p className="mt-5 font-display text-[clamp(2.25rem,4vw,3.5rem)] leading-[0.95] text-balance">
             Viste la mujer que eres
@@ -53,10 +53,10 @@ export default async function AccessPage() {
             id="acceso-titulo"
             className="mt-3 font-display text-4xl leading-tight text-brand-wine"
           >
-            Acceso al panel
+            Acceso del equipo
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-brand-wine/80">
-            Entra con la cuenta interna asignada al equipo.
+            Entra para gestionar pedidos. Los clientes no necesitan iniciar sesión para cotizar.
           </p>
 
           <div className="mt-8 border-t-2 border-brand-wine bg-white p-6 shadow-sm sm:p-8">

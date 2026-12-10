@@ -6,7 +6,7 @@ import { formatCalendarDate } from "./calendar-date";
 import { RecordAdvanceForm, VoidAdvanceForm } from "./order-advance-forms";
 import { OrderFeedback } from "./order-feedback";
 import { orderDetailPath } from "./order-paths";
-import { orderCard, orderHeading, secondaryButton } from "./styles";
+import { orderDisclosure, orderLabel, secondaryButton } from "./styles";
 
 export async function OrderAdvances({ orderId, history }: { orderId: string; history: ReturnType<typeof getOrderAdvances> }) {
   const result = await history;
@@ -14,7 +14,7 @@ export async function OrderAdvances({ orderId, history }: { orderId: string; his
   if (result.status !== "ok") {
     return (
       <OrderFeedback error title="No se pudieron cargar los anticipos" description="Vuelve a intentar para consultar el historial.">
-        <form action={orderDetailPath(orderId)}>
+        <form action={`${orderDetailPath(orderId)}#comprobantes`}>
           <button type="submit" className={secondaryButton}>Volver a cargar anticipos</button>
         </form>
       </OrderFeedback>
@@ -23,20 +23,29 @@ export async function OrderAdvances({ orderId, history }: { orderId: string; his
 
   const { advances, totalReceivedCop } = result.data;
   return (
-    <section className={`${orderCard} grid min-w-0 gap-4`} aria-labelledby="order-advances">
-      <h2 id="order-advances" className={orderHeading}>Anticipos</h2>
-      <p role="status" className="rounded-sm bg-brand-cream px-3 py-2 text-sm font-semibold tabular-nums wrap-anywhere">
-        Total recibido: <span>{formatAdvanceAmount(totalReceivedCop)}</span>
-      </p>
-      <RecordAdvanceForm orderId={orderId} key={orderId} />
-      <h3 className="font-semibold">Historial de anticipos</h3>
-      {advances.length > 0 ? (
-        <ol aria-label="Historial de anticipos" className="divide-y divide-brand-wine/15">
-          {advances.map((advance) => <AdvanceEntry key={advance.id} advance={advance} />)}
-        </ol>
-      ) : (
-        <p className="text-sm">Aún no hay anticipos registrados.</p>
-      )}
+    <section className="grid min-w-0 gap-3 rounded-sm border border-brand-wine/15 bg-brand-cream/30 p-3 sm:p-4" aria-labelledby="order-advances">
+      <h3 id="order-advances" className="grid gap-1 border-b border-brand-wine/15 pb-3">
+        <span className={orderLabel}>Dinero recibido</span>
+        <span className="text-2xl font-semibold tabular-nums wrap-anywhere">{formatAdvanceAmount(totalReceivedCop)}</span>
+      </h3>
+      <div className="divide-y divide-brand-wine/15 rounded-sm border border-brand-wine/15 bg-white">
+        <details>
+          <summary className={orderDisclosure}>Registrar un abono sin comprobante</summary>
+          <div className="px-3 pb-3"><RecordAdvanceForm orderId={orderId} key={orderId} /></div>
+        </details>
+        <details>
+          <summary className={orderDisclosure}>Ver historial de abonos</summary>
+          <div className="px-3 pb-3">
+            {advances.length > 0 ? (
+              <ol aria-label="Historial de abonos" className="divide-y divide-brand-wine/15">
+                {advances.map((advance) => <AdvanceEntry key={advance.id} advance={advance} />)}
+              </ol>
+            ) : (
+              <p className="text-sm">Aún no hay abonos registrados.</p>
+            )}
+          </div>
+        </details>
+      </div>
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import type { MeasurementProfile } from "@/features/quote-requests/types";
+
 export interface QuoteSummary {
   id: string;
   customerId: string;
@@ -5,15 +7,16 @@ export interface QuoteSummary {
   description: string;
   priceCop: number;
   validUntil: string;
+  requestId: string | null;
+  orderId: string | null;
   publishedVersion?: number | null;
   acceptedAt?: string | null;
 }
 
 export interface Quote extends QuoteSummary {
+  measurementProfile?: MeasurementProfile | null;
   revision: number;
   whatsapp: string;
-  requestId: string | null;
-  orderId: string | null;
   measurementSource: "none" | "entered" | "verified";
   bustCm: number | null;
   waistCm: number | null;
