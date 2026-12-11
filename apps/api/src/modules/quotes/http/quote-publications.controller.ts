@@ -1,6 +1,7 @@
 import { Body, Controller, Get, NotFoundException, Param, Post, Put, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
 import { SessionAuthGuard } from "../../auth/http/session-auth.guard.js";
+import { normalizeEmail } from "../../customer-access/access-credentials.js";
 import { readRecord } from "../../customers/domain/customer.js";
 import { rethrowCustomerError } from "../../customers/http/customer-errors.js";
 import { calendarDateInBogota } from "../../orders/domain/calendar-date.js";
@@ -79,8 +80,31 @@ export class PublicQuotesController {
     if (!publication) throw new NotFoundException("No encontramos esta cotización.");
     const status = getPublicationStatus(publication, new Date());
     const { version, validUntil, description, priceCop, advanceReportingOpen } = publication;
-    if (status === "accepted") return { status, version, validUntil, description, priceCop, advanceReportingOpen };
+    if (status === "accepted") return {
+      status, version, validUntil, description, priceCop, advanceReportingOpen, emailSaved: publication.emailSaved,
+    };
     if (status === "available") return { status, version, validUntil, description, priceCop };
+    return { status };
+  }
+
+  @Post(":token/acceptance-email")
+  async saveAcceptanceEmail(
+    @Param("token") token: string, @Body() body: unknown, @Res({ passthrough: true }) response: Response,
+  ) {
+    this.setPrivateHeaders(response);
+    const id = this.requireToken(token);
+    const fields = body !== null && typeof body === "object" ? body as Record<string, unknown> : {};
+    const email = normalizeEmail(fields.email);
+    if (!email) {
+      response.status(400);
+      return { status: "invalid-email" };
+    }
+    const status = await this.publications.saveInvitationEmail(id, email);
+    if (status === "missing") throw new NotFoundException("No encontramos esta cotización.");
+    if (status === "already-saved") {
+      response.status(409);
+      return { status };
+    }
     return { status };
   }
 
@@ -88,12 +112,22 @@ export class PublicQuotesController {
   async accept(@Param("token") token: string, @Body() body: unknown, @Res({ passthrough: true }) response: Response) {
     this.setPrivateHeaders(response);
     const id = this.requireToken(token);
+    let email: string | null = null;
     try {
-      if (readRecord(body).confirm !== true) throw new QuoteRequestValidationError("Confirma explícitamente que aceptas la cotización.");
+      const fields = readRecord(body);
+      if (fields.confirm !== true) throw new QuoteRequestValidationError("Confirma explícitamente que aceptas la cotización.");
+      const provided = fields.email;
+      if (provided != null && !(typeof provided === "string" && provided.trim() === "")) {
+        email = normalizeEmail(provided);
+        if (!email) {
+          response.status(400);
+          return { status: "invalid-email" };
+        }
+      }
     } catch (error) {
       rethrowCustomerError(error);
     }
-    const status = await this.publications.accept(id);
+    const status = await this.publications.accept(id, email);
     if (status === "missing") throw new NotFoundException("No encontramos esta cotización.");
     response.status(status === "accepted" ? 200 : 409);
     return { status };

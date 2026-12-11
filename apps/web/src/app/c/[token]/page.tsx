@@ -9,6 +9,7 @@ import { getSessionAccount } from "@/features/auth/session";
 import { formatCalendarDate, todayInBogota } from "@/features/orders/calendar-date";
 import { orderCard, orderHeading, orderNotice, primaryButton, secondaryButton } from "@/features/orders/styles";
 import { AcceptanceForm } from "@/features/quotes/acceptance-form";
+import { AcceptanceEmailForm } from "@/features/quotes/acceptance-email-form";
 import { readPublicQuote } from "@/features/quotes/public-quote-api";
 import { getQuoteWebOrigin, isLoopback } from "@/features/quotes/share-link";
 import { quoteAcceptedMessage, quotePrice } from "@/features/quotes/types";
@@ -65,7 +66,10 @@ async function PrivateQuote({ params }: Pick<Props, "params">) {
         <p><strong>Precio final:</strong> {quotePrice.format(quote.priceCop)} COP</p>
         {quote.status === "available" && <p><strong>Válida hasta:</strong> {formatCalendarDate(quote.validUntil)}</p>}
         {quote.status === "accepted"
-          ? <p className={orderNotice} role="status">{quoteAcceptedMessage}</p>
+          ? <>
+              <p className={orderNotice} role="status">{quoteAcceptedMessage}</p>
+              {!quote.emailSaved && <AcceptanceEmailForm token={token} />}
+            </>
           : <AcceptanceForm token={token} />}
       </article>
       {quote.status === "accepted" && (quote.advanceReportingOpen

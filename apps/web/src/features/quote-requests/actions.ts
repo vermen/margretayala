@@ -11,8 +11,12 @@ export async function submitQuoteRequest(_previous: FormState, formData: FormDat
   if (measurementProfile !== "female" && measurementProfile !== "male" && measurementProfile !== "unspecified") {
     return { status: "error", message: "Elige una opción para las medidas o selecciona «Prefiero no indicar»." };
   }
+  const garmentType = formData.get("garmentType");
+  if (garmentType !== "upper" && garmentType !== "lower" && garmentType !== "dress" && garmentType !== "other") {
+    return { status: "error", message: "Elige el tipo de prenda." };
+  }
   const measurements = measurementPreference === "share"
-    ? Object.fromEntries(getMeasurementFields(measurementProfile).map(({ name }) => [name, formData.get(name)]))
+    ? Object.fromEntries(getMeasurementFields(measurementProfile, garmentType).map(({ name }) => [name, formData.get(name)]))
     : {};
 
   try {
@@ -24,6 +28,7 @@ export async function submitQuoteRequest(_previous: FormState, formData: FormDat
         description: formData.get("description"),
         measurementPreference,
         measurementProfile,
+        garmentType,
         ...measurements,
       }),
     });

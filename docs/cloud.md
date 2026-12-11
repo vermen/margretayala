@@ -1,6 +1,6 @@
 # Cloud — Demo de Margret Ayala
 
-> **Estado:** la [web](https://margretayala-web.vercel.app) y la [API](https://margretayala-api.vercel.app/health/ready) están en Vercel con Neon Free. Se verificaron ambos ingresos, los pedidos de Luis y la consulta de una cotización sin sesión. Falta comprobar la carga y revisión de un comprobante por HTTPS. Ver [Spec 09](../specs/09-demo-nube.md).
+> **Estado:** la [web](https://margretayala-web.vercel.app) y la [API](https://margretayala-api.vercel.app/health/ready) están en Vercel con Neon Free. Se verificaron ambos ingresos, los pedidos de Luis, la cotización sin sesión, la carga y apertura de comprobantes por HTTPS y la aceptación con correo e invitación desde ese correo. Ver [Spec 09](../specs/09-demo-nube.md).
 >
 > **Preparado en la rama de la Spec 09:** adaptador y migraciones PostgreSQL, carga repetible de Luis y Operación, verificación `/health/ready` y límite de archivos de la demo. La suite aislada no necesita cuentas de nube.
 
@@ -21,7 +21,7 @@ La web conserva las cookies de sesión y llama a la API desde el servidor. La AP
 | Web | `margretayala-web` en Vercel Hobby, `apps/web` | Ingresos verificados en HTTPS. Operación abre «Por atender» por defecto; el pedido ficticio de Luis está en «Registrados». |
 | API | Proyecto `margretayala-api`, raíz `apps/api` | Corregido `ERR_REQUIRE_ESM`. `/health` y `/health/ready` responden 200 desde Vercel; los dos roles consultan sus pedidos y los accesos cruzados se rechazan. |
 | PostgreSQL | Proyecto Neon Free exclusivo de la demo | Migraciones aplicadas por la URL directa. El runtime usa la URL con pooler; ambas deben verificar el certificado mediante `sslmode=verify-full`. |
-| Datos | Luis y registros ficticios; cuenta de Operación separada | Datos cargados. Verificados los dos ingresos y los rechazos de acceso cruzado por HTTP. Entregar credenciales por privado. |
+| Datos | Luis y registros de ejemplo; cuenta de Operación separada | Datos cargados. Verificados los dos ingresos y los rechazos de acceso cruzado por HTTP. Entregar credenciales por privado. |
 
 ## Preparar la base de demo
 
@@ -42,10 +42,10 @@ La web conserva las cookies de sesión y llama a la API desde el servidor. La AP
 ## Límites de la demo
 
 - **Vercel Hobby:** solo demostración no comercial. Una solicitud a una función admite 4,5 MB por defecto. El modo demo limita cada foto o PDF a 4 MiB para dejar margen al formulario. El flujo local sigue recibiendo fotos originales de hasta 16 MiB.
-- **Comprobantes en HTTPS:** un JPEG ficticio de 293 bytes reprodujo el fallo de procesamiento en Vercel. El trabajador pasa a arrancar desde el propio módulo que ya empaqueta la API, sin depender de otro archivo. El ajuste se debe volver a probar en el despliegue antes de marcar completo este recorrido.
+- **Comprobantes en HTTPS:** después de desplegar `e9daeec`, un JPEG y un PDF ficticios devolvieron 200. Al usar la misma clave de envío quedó un solo reporte pendiente, y Operación pudo abrir el JPEG desde la web. La prueba no confirmó dinero recibido.
 - **Neon:** el cómputo de Free se suspende con inactividad y se reactiva al consultar. La primera visita puede tardar más. No usar el plan gratuito como garantía de disponibilidad permanente.
 - **Recuperación:** las migraciones y los ejemplos están versionados sin contraseñas. Si se pierde el proyecto, crear otro, aplicar migraciones, cargar los ejemplos y actualizar los secretos del despliegue. Verificar después ambos roles y el enlace de cotización.
-- **Correo:** no usar el buzón local en la nube. Las cuentas de demo se prepararán con contraseña; habilitar activación o recuperación por correo requiere un remitente de prueba autorizado.
+- **Correo:** no usar el buzón local en la nube. La aceptación de una cotización puede guardar el correo que escribe el cliente, y la invitación de Operación usa ese dato sin volver a digitarlo. Enviar el código de activación todavía requiere un remitente autorizado; mientras no esté configurado, el panel prepara el enlace pero advierte que no se puede completar la activación.
 - **Repositorio:** no subir capturas ni registros temporales de navegador. `.playwright-mcp/` está ignorado y fuera del árbol actual, pero un log previo con un enlace local de cotización quedó en el historial del remoto. Verificar si el enlace sigue vigente y si requiere invalidación; no reutilizar en la nube la clave local de firma ni publicar el enlace en documentación.
 
 ## Referencias

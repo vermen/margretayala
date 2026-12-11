@@ -3,12 +3,13 @@
 import { useActionState, useState } from "react";
 import { orderCard, orderField, orderNotice, primaryButton } from "@/features/orders/styles";
 import { submitQuoteRequest } from "./actions";
-import { getMeasurementFields, measurementProfileLabels } from "./types";
+import { garmentTypeLabels, getMeasurementFields, measurementProfileLabels, type GarmentType } from "./types";
 
 export function QuoteRequestForm() {
   const [state, action, pending] = useActionState(submitQuoteRequest, { status: "idle" });
   const [whatsapp, setWhatsApp] = useState("");
   const [description, setDescription] = useState("");
+  const [garmentType, setGarmentType] = useState<GarmentType | "">("");
   const [preference, setPreference] = useState("");
   const [profile, setProfile] = useState("");
   const [measurements, setMeasurements] = useState({ bustCm: "", waistCm: "", hipCm: "" });
@@ -47,13 +48,22 @@ export function QuoteRequestForm() {
         />
       </label>
       <label className="grid gap-1 text-sm font-semibold">
-        Sexo de la persona que usará la prenda
+        Tipo de prenda (obligatorio)
+        <select name="garmentType" className={orderField} value={garmentType} required aria-describedby="garment-type-hint"
+          onChange={(event) => setGarmentType(event.target.value as GarmentType | "")}>
+          <option value="" disabled>Selecciona una opción</option>
+          {Object.entries(garmentTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <span id="garment-type-hint" className="font-normal">Así te pedimos solo las medidas que corresponden.</span>
+      </label>
+      <label className="grid gap-1 text-sm font-semibold">
+        ¿Para quién es la prenda?
         <select name="measurementProfile" className={orderField} value={profile} required aria-describedby="measurement-profile-hint"
           onChange={(event) => setProfile(event.target.value)}>
           <option value="" disabled>Selecciona una opción</option>
           {Object.entries(measurementProfileLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <span id="measurement-profile-hint" className="font-normal">Se usa para mostrar las medidas. Puedes elegir no indicarlo.</span>
+        <span id="measurement-profile-hint" className="font-normal">Se usa para nombrar las medidas. Puedes elegir no indicarlo.</span>
       </label>
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-semibold">¿Cómo prefieres compartir tus medidas?</legend>
@@ -70,7 +80,10 @@ export function QuoteRequestForm() {
       {preference === "share" && (
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-3">
           <legend className="mb-2 text-sm font-semibold">Medidas en centímetros (todas opcionales)</legend>
-          {getMeasurementFields(profile).map(({ name, label }) => (
+          {garmentType === "lower" && <p className="text-sm sm:col-span-3">
+            Para pantalones, faldas y shorts solo pedimos cintura y cadera.
+          </p>}
+          {getMeasurementFields(profile, garmentType || null).map(({ name, label }) => (
             <label key={name} className="grid gap-1 text-sm">
               {label}
               <input

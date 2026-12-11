@@ -18,13 +18,13 @@ export function LandingIntro() {
             id="lema"
             className="editorial-type mt-6 text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.92] text-balance"
           >
-            Viste la mujer que eres
+            Viste a tu medida
           </h1>
         </div>
 
         <div className="md:col-span-5 md:mt-16 md:border-l md:border-brand-wine/25 md:pl-10">
           <p className="text-base leading-relaxed text-pretty sm:text-lg">
-            Diseñamos y confeccionamos prendas femeninas a tu medida, pensadas para tu cuerpo, tus
+            Diseñamos y confeccionamos prendas a tu medida, para mujer y hombre, pensadas para tu cuerpo, tus
             gustos y tus necesidades.
           </p>
           <p className="mt-4 text-base leading-relaxed text-pretty sm:text-lg">

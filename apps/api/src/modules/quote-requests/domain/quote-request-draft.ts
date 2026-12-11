@@ -1,4 +1,4 @@
-import type { MeasurementProfile, Measurements, QuoteRequestDraft } from "./quote-request.js";
+import type { GarmentType, MeasurementProfile, Measurements, QuoteRequestDraft } from "./quote-request.js";
 
 export class QuoteRequestValidationError extends Error {}
 
@@ -17,17 +17,24 @@ export function parseQuoteRequestDraft(input: unknown): QuoteRequestDraft {
     throw new QuoteRequestValidationError("Elige si quieres compartir medidas o pedir ayuda.");
   }
   const measurementProfile = readMeasurementProfile(values.measurementProfile);
+  const garmentType = readGarmentType(values.garmentType);
   const measurements: Measurements = measurementPreference === "share"
-    ? readMeasurements(values, measurementProfile)
+    ? readMeasurements(values, measurementProfile, garmentType)
     : emptyMeasurements();
 
-  return { whatsapp, description, measurementPreference, measurementProfile, ...measurements };
+  return { whatsapp, description, measurementPreference, measurementProfile, garmentType, ...measurements };
 }
 
 function readMeasurementProfile(value: unknown): MeasurementProfile {
   if (value == null || value === "unspecified") return null;
   if (value === "female" || value === "male") return value;
   throw new QuoteRequestValidationError("Elige el sexo de la persona que usará la prenda o selecciona «Prefiero no indicar».");
+}
+
+function readGarmentType(value: unknown): GarmentType {
+  if (value == null || value === "") return null;
+  if (value === "upper" || value === "lower" || value === "dress" || value === "other") return value;
+  throw new QuoteRequestValidationError("Elige el tipo de prenda.");
 }
 
 export function readWhatsApp(value: unknown): string {
@@ -41,13 +48,15 @@ export function emptyMeasurements(): Measurements {
   return { bustCm: null, waistCm: null, hipCm: null };
 }
 
-export function readMeasurements(values: Record<string, unknown>, profile: MeasurementProfile = null): Measurements {
+export function readMeasurements(
+  values: Record<string, unknown>, profile: MeasurementProfile = null, garmentType: GarmentType = null,
+): Measurements {
   const upperBodyLabel = profile === "male" ? "Contorno de pecho"
     : profile === "female" ? "Contorno de busto" : "Contorno de pecho o busto";
   return {
-    bustCm: readMeasurement(values.bustCm, upperBodyLabel),
+    bustCm: garmentType === "lower" ? null : readMeasurement(values.bustCm, upperBodyLabel),
     waistCm: readMeasurement(values.waistCm, "Cintura"),
-    hipCm: readMeasurement(values.hipCm, "Cadera"),
+    hipCm: garmentType === "upper" ? null : readMeasurement(values.hipCm, "Cadera"),
   };
 }
 

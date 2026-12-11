@@ -8,6 +8,7 @@ export interface QuoteRequestSummary {
 export interface QuoteRequest extends QuoteRequestSummary {
   whatsapp: string;
   measurementProfile?: MeasurementProfile | null;
+  garmentType?: GarmentType | null;
   bustCm: number | null;
   waistCm: number | null;
   hipCm: number | null;
@@ -15,20 +16,31 @@ export interface QuoteRequest extends QuoteRequestSummary {
 
 export type MeasurementProfile = "female" | "male";
 
+export type GarmentType = "upper" | "lower" | "dress" | "other";
+
+export type MeasurementField = "bustCm" | "waistCm" | "hipCm";
+
 export const measurementProfileLabels = {
   female: "Mujer",
   male: "Hombre",
   unspecified: "Prefiero no indicar",
 };
 
-export function getMeasurementFields(profile?: string | null) {
+export const garmentTypeLabels: Record<GarmentType, string> = {
+  upper: "Blusa, camisa o chaqueta",
+  lower: "Pantalón, falda o short",
+  dress: "Vestido o enterizo",
+  other: "Otra prenda",
+};
+
+export function getMeasurementFields(profile?: string | null, garmentType?: GarmentType | null) {
   const upperBodyLabel = profile === "male" ? "Contorno de pecho"
     : profile === "female" ? "Contorno de busto" : "Contorno de pecho o busto";
-  return [
-    { name: "bustCm", label: upperBodyLabel },
-    { name: "waistCm", label: "Cintura" },
-    { name: "hipCm", label: "Cadera" },
-  ] as const;
+  const fields: { name: MeasurementField; label: string }[] = [];
+  if (garmentType !== "lower") fields.push({ name: "bustCm", label: upperBodyLabel });
+  fields.push({ name: "waistCm", label: "Cintura" });
+  if (garmentType !== "upper") fields.push({ name: "hipCm", label: "Cadera" });
+  return fields;
 }
 
 export const preferenceLabels = {

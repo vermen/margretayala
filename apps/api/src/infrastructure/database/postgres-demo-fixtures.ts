@@ -31,25 +31,26 @@ export async function seedPostgresDemo(
   try {
     await execute(`INSERT INTO staff_accounts (id, email, password_hash)
       VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING`, [ids.staff, demoAccounts.staff, staffHash]);
-    await execute(`INSERT INTO customers (id, name, whatsapp) VALUES ($1, 'Luis Demo', '+573000000000')
+    await execute(`INSERT INTO customers (id, name, whatsapp) VALUES ($1, 'Luis', '+573000000000')
       ON CONFLICT (id) DO NOTHING`, [ids.customer]);
     await execute(`INSERT INTO orders (id, customer_id, customer_name, customer_email, source, confirmed_date)
-      VALUES ($1, $2, 'Luis Demo', $3, 'other', to_char(CURRENT_DATE + 14, 'YYYY-MM-DD'))
+      VALUES ($1, $2, 'Luis', $3, 'other', to_char(CURRENT_DATE + 14, 'YYYY-MM-DD'))
       ON CONFLICT (id) DO NOTHING`, [ids.order, ids.customer, demoAccounts.customer]);
     await execute(`INSERT INTO order_items (order_id, position, description, quantity)
-      VALUES ($1, 1, 'Camisa a medida de ejemplo', 1) ON CONFLICT (order_id, position) DO NOTHING`, [ids.order]);
+      VALUES ($1, 1, 'Camisa a medida', 1) ON CONFLICT (order_id, position) DO NOTHING`, [ids.order]);
     await execute(`INSERT INTO order_advances (id, order_id, amount_cop, paid_date, method)
       VALUES ($1, $2, 40000, to_char(CURRENT_DATE, 'YYYY-MM-DD'), 'cash')
       ON CONFLICT (id) DO NOTHING`, [ids.advance, ids.order]);
     await execute(`INSERT INTO quotes (id, customer_id, order_id, description, price_cop, valid_until, measurement_source)
-      VALUES ($1, $2, $3, 'Camisa a medida de ejemplo', 150000, '2099-12-31', 'none')
+      VALUES ($1, $2, $3, 'Camisa a medida', 150000, '2099-12-31', 'none')
       ON CONFLICT (id) DO NOTHING`, [ids.quote, ids.customer, ids.order]);
     await execute(`INSERT INTO quote_publications (id, quote_id, version, draft_version, whatsapp,
       description, price_cop, valid_until, measurement_source)
-      VALUES ($1, $2, 1, 1, '+573000000000', 'Camisa a medida de ejemplo', 150000, '2099-12-31', 'none')
+      VALUES ($1, $2, 1, 1, '+573000000000', 'Camisa a medida', 150000, '2099-12-31', 'none')
       ON CONFLICT (id) DO NOTHING`, [ids.publication, ids.quote]);
-    await execute(`INSERT INTO quote_acceptances (quote_id, publication_id, order_id)
-      VALUES ($1, $2, $3) ON CONFLICT (quote_id) DO NOTHING`, [ids.quote, ids.publication, ids.order]);
+    await execute(`INSERT INTO quote_acceptances (quote_id, publication_id, order_id, invitation_email)
+      VALUES ($1, $2, $3, $4) ON CONFLICT (quote_id) DO NOTHING`,
+    [ids.quote, ids.publication, ids.order, demoAccounts.customer]);
     await execute(`INSERT INTO customer_accounts (customer_id, email, invited_order_id, password_hash)
       VALUES ($1, $2, $3, $4) ON CONFLICT (customer_id) DO NOTHING`,
     [ids.customer, demoAccounts.customer, ids.order, customerHash]);

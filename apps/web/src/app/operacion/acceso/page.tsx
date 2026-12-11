@@ -26,7 +26,7 @@ export default async function AccessPage() {
             Margret Ayala
           </p>
           <p className="mt-5 font-display text-[clamp(2.25rem,4vw,3.5rem)] leading-[0.95] text-balance">
-            Viste la mujer que eres
+            Viste a tu medida
           </p>
           <p className="mt-5 text-sm leading-relaxed text-brand-cream/80">
             Tu espacio de cliente o del equipo, en un mismo lugar.

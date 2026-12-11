@@ -8,7 +8,7 @@ import { SiteHeader } from "@/features/brand/site-header";
 export const metadata: Metadata = {
   title: "Nosotros — Margret Ayala",
   description:
-    "Misión, visión y valores de Margret Ayala: confección femenina a medida con calidad, responsabilidad, personalización y versatilidad.",
+    "Misión, visión y valores de Margret Ayala: confección a medida para mujer y hombre con calidad, responsabilidad, personalización y versatilidad.",
 };
 
 const VALUES = [
@@ -59,8 +59,8 @@ export default function AboutPage() {
 
             <div className="mt-10 grid gap-6 md:grid-cols-12 md:gap-12">
               <p className="text-base leading-relaxed text-pretty sm:text-lg md:col-span-7">
-                Margret Ayala es una marca santandereana de diseño y confección femenina a medida.
-                Busca que la mujer latina se sienta cómoda, segura y auténtica con prendas que se
+                Margret Ayala es una marca santandereana de diseño y confección a medida para mujer y hombre.
+                Busca que cada persona se sienta cómoda, segura y auténtica con prendas que se
                 adapten a su cuerpo, sus gustos y sus necesidades.
               </p>
               <p className="text-base leading-relaxed text-pretty sm:text-lg md:col-span-4 md:col-start-9 md:mt-12">

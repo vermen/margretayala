@@ -9,7 +9,7 @@ import { primaryButton } from "@/features/orders/styles";
 
 export const metadata: Metadata = {
   title: "Margret Ayala — Confección a medida",
-  description: "Diseño y confección femenina a medida. Viste la mujer que eres.",
+  description: "Diseño y confección a medida para mujer y hombre.",
 };
 
 export default function Home() {

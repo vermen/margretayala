@@ -18,10 +18,10 @@ interface SiteHeaderProps {
 export function SiteHeader({ current }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-brand-wine/15 bg-brand-pink">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-4">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-4 px-4 py-4 sm:flex-nowrap sm:gap-4 sm:gap-y-1 sm:px-6 sm:py-4">
         <Link
           href="/"
-          className="editorial-type text-lg leading-none text-brand-wine sm:text-2xl"
+          className="editorial-type mx-auto text-center text-lg leading-none text-brand-wine sm:mx-0 sm:text-left sm:text-2xl"
         >
           Margret Ayala
         </Link>

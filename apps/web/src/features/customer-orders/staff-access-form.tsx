@@ -4,30 +4,35 @@ import { useActionState } from "react";
 import { primaryButton, secondaryButton } from "@/features/orders/styles";
 import { manageCustomerAccess } from "./staff-access-actions";
 
-export function StaffAccessForm({ customerId, orderId, pendingLink, revokeOnly = false }: {
+export function StaffAccessForm({ customerId, orderId, invitationEmail, pendingLink, revokeOnly = false }: {
   customerId: string;
   orderId?: string;
+  invitationEmail?: string | null;
   pendingLink: boolean;
   revokeOnly?: boolean;
 }) {
   const [state, submit, pending] = useActionState(manageCustomerAccess.bind(null, { customerId, orderId }), {});
   const hasLink = Boolean(state.link || (pendingLink && !state.revoked));
+  const canPrepare = !revokeOnly && (!orderId || Boolean(invitationEmail));
 
   return (
     <div className="grid gap-3">
-      <form action={submit} className="grid gap-3">
-        {!revokeOnly && <label className="grid gap-1">
-          Correo personal acordado
+      {orderId && (invitationEmail ? (
+        <p className="break-all"><strong>Correo compartido por el cliente:</strong> {invitationEmail}</p>
+      ) : <p className="text-sm">No hay un correo disponible para invitar desde este pedido. El cliente puede seguir usando su enlace de cotización.</p>)}
+      {(canPrepare || hasLink) && <form action={submit} className="grid gap-3">
+        {canPrepare && !orderId && <label className="grid gap-1">
+          Correo para recuperar el acceso
           <input name="email" type="email" autoComplete="off" required maxLength={320}
             className="rounded border border-brand-wine/40 p-2" />
         </label>}
-        {!revokeOnly && <label className="flex items-start gap-2">
+        {canPrepare && <label className="flex items-start gap-2">
           <input name="confirmed" type="checkbox" required className="mt-1" />
-          {orderId ? "Confirmé la ficha y acordé este correo con el titular."
-            : "Verifiqué al titular presencialmente, acordé este correo y confirmé su WhatsApp en la ficha."}
+          {orderId ? "Verifiqué que este correo corresponde al titular de la ficha."
+            : "Verifiqué al titular presencialmente y confirmé que controla este correo."}
         </label>}
         <div className="flex flex-wrap gap-2">
-          {!revokeOnly && <button type="submit" disabled={pending} className={primaryButton}>
+          {canPrepare && <button type="submit" disabled={pending} className={primaryButton}>
             {hasLink ? "Reemplazar enlace" : orderId ? "Preparar invitación" : "Preparar recuperación"}
           </button>}
           {hasLink && (
@@ -36,7 +41,7 @@ export function StaffAccessForm({ customerId, orderId, pendingLink, revokeOnly =
             </button>
           )}
         </div>
-      </form>
+      </form>}
       {state.message && <p role={state.error ? "alert" : "status"}>{state.message}</p>}
       {state.link && (
         <div className="grid gap-2" role="status">
@@ -49,7 +54,7 @@ export function StaffAccessForm({ customerId, orderId, pendingLink, revokeOnly =
             <a href={state.whatsapp} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} w-fit`}>
               Abrir WhatsApp para enviar
             </a>
-          ) : <p>Enlace local para pruebas; no lo envíes a clientes.</p>}
+          ) : null}
         </div>
       )}
     </div>

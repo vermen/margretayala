@@ -10,6 +10,7 @@ describe("quote request draft", () => {
       description: "Vestido de prueba",
       measurementPreference: "share",
       measurementProfile: null,
+      garmentType: null,
       bustCm: null,
       waistCm: null,
       hipCm: null,
@@ -23,6 +24,17 @@ describe("quote request draft", () => {
 
   it("allows not disclosing the measurement profile", () => {
     expect(parseQuoteRequestDraft({ ...draft, measurementProfile: "unspecified" }).measurementProfile).toBeNull();
+  });
+
+  it("asks only for waist and hip on a lower-body garment", () => {
+    expect(parseQuoteRequestDraft({
+      ...draft, garmentType: "lower", bustCm: "90", waistCm: "70", hipCm: "95",
+    })).toMatchObject({ garmentType: "lower", bustCm: null, waistCm: 70, hipCm: 95 });
+  });
+
+  it("ignores hip on an upper-body garment", () => {
+    expect(parseQuoteRequestDraft({ ...draft, garmentType: "upper", bustCm: "90", hipCm: "95" }))
+      .toMatchObject({ garmentType: "upper", bustCm: 90, hipCm: null });
   });
 
   it("uses the chest label for an invalid measurement on a male profile", () => {
@@ -55,6 +67,7 @@ describe("quote request draft", () => {
     { description: "a".repeat(801) },
     { measurementPreference: null },
     { measurementProfile: "unknown" },
+    { garmentType: "unknown" },
     { bustCm: "92 cm" },
     { waistCm: -1 },
     { hipCm: "0" },

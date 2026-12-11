@@ -13,6 +13,10 @@ export class CustomerCodeMailer {
     return secret;
   }
 
+  deliveryReady(): boolean {
+    return (process.env.CUSTOMER_ACCESS_SECRET?.length ?? 0) >= 32 && this.isAvailable();
+  }
+
   async send(email: string, code: string): Promise<void> {
     const directory = this.localOutbox();
     if (directory) {

@@ -1,5 +1,7 @@
 import { orderCard, orderHeading, orderLabel } from "@/features/orders/styles";
-import { getMeasurementFields, measurementProfileLabels, preferenceLabels, type QuoteRequest } from "./types";
+import {
+  garmentTypeLabels, getMeasurementFields, measurementProfileLabels, preferenceLabels, type QuoteRequest,
+} from "./types";
 
 const dateFormatter = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium",
@@ -13,7 +15,7 @@ export function RequestDate({ createdAt }: { createdAt: string }) {
 }
 
 export function RequestDetails({ request }: { request: QuoteRequest }) {
-  const measurements = getMeasurementFields(request.measurementProfile).flatMap(({ name, label }) => {
+  const measurements = getMeasurementFields(request.measurementProfile, request.garmentType).flatMap(({ name, label }) => {
     const value = request[name];
     return value == null ? [] : [{ name, label, value }];
   });
@@ -42,7 +44,8 @@ export function RequestDetails({ request }: { request: QuoteRequest }) {
           )}
         </div>
         <div className="grid gap-1 text-sm">
-          {request.measurementProfile && <p><strong>Sexo declarado:</strong> {measurementProfileLabels[request.measurementProfile]}.</p>}
+          {request.garmentType && <p><strong>Tipo de prenda:</strong> {garmentTypeLabels[request.garmentType]}.</p>}
+          {request.measurementProfile && <p><strong>Prenda para:</strong> {measurementProfileLabels[request.measurementProfile]}.</p>}
           <p>{preferenceLabels[request.measurementPreference]}.</p>
         </div>
         {measurements.length === 0 ? <p className="text-sm font-medium">No compartió medidas.</p> : (

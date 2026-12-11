@@ -29,14 +29,18 @@ export async function manageCustomerAccess(
   const path = target.orderId
     ? `/staff/customer-access/invite/${encodeURIComponent(target.orderId)}`
     : `/staff/customer-access/recover/${customerId}`;
-  const result = await callStaffApi<{ token: string; whatsapp: string }>(path, {
+  const result = await callStaffApi<{ token: string; whatsapp: string; deliveryReady: boolean }>(path, {
     method: "POST",
-    body: JSON.stringify({ email: form.get("email"), confirmed: form.get("confirmed") === "on" }),
+    body: JSON.stringify({
+      confirmed: form.get("confirmed") === "on",
+      ...(target.orderId ? {} : { email: form.get("email") }),
+    }),
   });
   if (result.status !== "ok") return { error: true, message: result.message };
 
   const link = new URL("/mis-pedidos/activar", origin);
   link.hash = result.data.token;
+  if (!result.data.deliveryReady) return { link: link.href, message: "Enlace preparado. No lo compartas todavía: el envío de códigos por correo no está configurado." };
   if (isLoopback(origin)) return { link: link.href };
 
   const chat = new URL(`https://wa.me/${result.data.whatsapp.replace(/^\+/, "")}`);

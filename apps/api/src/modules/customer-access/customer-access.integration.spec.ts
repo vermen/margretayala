@@ -51,8 +51,8 @@ describe.skipIf(!enabled)("Mis pedidos con Oracle", () => {
         description, price_cop, valid_until, measurement_source)
         VALUES (:publicationId, :quoteId, 1, 1, '+573001234567', 'Vestido ficticio', 250000, '2099-01-01', 'none')`,
       { publicationId, quoteId });
-      await connection.execute(`INSERT INTO quote_acceptances (quote_id, publication_id, order_id)
-        VALUES (:quoteId, :publicationId, :orderId)`, { quoteId, publicationId, orderId: current });
+      await connection.execute(`INSERT INTO quote_acceptances (quote_id, publication_id, order_id, invitation_email)
+        VALUES (:quoteId, :publicationId, :orderId, :email)`, { quoteId, publicationId, orderId: current, email: originalEmail });
     });
   }, 30_000);
 
@@ -77,22 +77,22 @@ describe.skipIf(!enabled)("Mis pedidos con Oracle", () => {
   }, 30_000);
 
   it("vincula una sola vez, aísla pedidos y recupera el mismo historial con otro correo", async () => {
-    await expect(access.invite(current, originalEmail)).rejects.toThrow("abono confirmado");
+    await expect(access.invite(current)).rejects.toThrow("abono confirmado");
     await database.execute(`INSERT INTO order_advances (id, order_id, amount_cop, paid_date, method)
       VALUES (:id, :orderId, 120000, '2026-12-10', 'cash')`, { id: randomUUID(), orderId: current });
 
-    const expired = await access.invite(current, originalEmail);
+    const expired = await access.invite(current);
     await database.execute("UPDATE customer_access_links SET expires_at = SYSTIMESTAMP WHERE token_hash = :hash",
       { hash: digest(expired.token) });
     await access.requestCode(expired.token);
     expect(inbox.size).toBe(0);
 
-    const revoked = await access.invite(current, originalEmail);
+    const revoked = await access.invite(current);
     await access.revoke(first);
     await access.requestCode(revoked.token);
     expect(inbox.size).toBe(0);
 
-    const invitation = await access.invite(current, originalEmail);
+    const invitation = await access.invite(current);
     await access.requestCode(invitation.token);
     expect(inbox.has(replacementEmail)).toBe(false);
     const activationCode = inbox.get(originalEmail)!;

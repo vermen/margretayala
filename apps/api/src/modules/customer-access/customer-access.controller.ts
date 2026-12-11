@@ -78,10 +78,19 @@ export class StaffCustomerAccessController {
     return this.access.status(readId(customerId));
   }
 
+  @Get("invite/:orderId")
+  @Header("Cache-Control", "private, no-store")
+  invitationStatus(@Param("orderId") orderId: string) {
+    return this.access.invitationStatus(readId(orderId));
+  }
+
   @Post("invite/:orderId")
   @Header("Cache-Control", "private, no-store")
   invite(@Param("orderId") orderId: string, @Body() body: unknown) {
-    return this.access.invite(readId(orderId), confirmedEmail(body));
+    if (readFields(body).confirmed !== true) {
+      throw new BadRequestException("Verifica que el correo registrado corresponda al titular antes de continuar.");
+    }
+    return this.access.invite(readId(orderId));
   }
 
   @Post("recover/:customerId")

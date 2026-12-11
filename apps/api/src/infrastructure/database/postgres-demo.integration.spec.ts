@@ -60,7 +60,7 @@ describe("Demo PostgreSQL aislada", () => {
       execute,
       async list(sql: string) { return (await engine.query<{ filename: string }>(sql)).rows; },
     };
-    expect(await migratePostgres(connection)).toHaveLength(2);
+    expect(await migratePostgres(connection)).toHaveLength(5);
     expect(await migratePostgres(connection)).toEqual([]);
     await seedPostgresDemo(execute, passwords);
     await seedPostgresDemo(execute, { ...passwords, customer: "Otra contraseña no aplicada." });
@@ -83,7 +83,7 @@ describe("Demo PostgreSQL aislada", () => {
     expect(await access.signIn(demoAccounts.staff, passwords.staff)).toBeNull();
     expect(await customerOrders.view(session!.token)).toMatchObject({
       firstName: "Luis",
-      orders: [{ garments: ["Camisa a medida de ejemplo"], acceptedPriceCop: 150000, confirmedAdvancesCop: [40000] }],
+      orders: [{ garments: ["Camisa a medida"], acceptedPriceCop: 150000, confirmedAdvancesCop: [40000] }],
       previousOrders: [],
     });
     await expect(customerOrders.view(session!.token, randomUUID())).rejects.toThrow("No se encontró el pedido");
@@ -124,7 +124,8 @@ describe("Demo PostgreSQL aislada", () => {
     const requestId = randomUUID();
     await requests.create({
       id: requestId, whatsapp: "+573000000001", description: "Falda ficticia",
-      measurementPreference: "help", measurementProfile: null, bustCm: null, waistCm: null, hipCm: null,
+      measurementPreference: "help", measurementProfile: null, garmentType: "lower",
+      bustCm: null, waistCm: null, hipCm: null,
     });
     expect(await requests.findById(requestId)).toMatchObject({ description: "Falda ficticia" });
     const [order] = await orders.listRecent(50);
@@ -154,8 +155,53 @@ describe("Demo PostgreSQL aislada", () => {
     expect(await publications.findPublic(publication!.id)).toMatchObject({ accepted: false });
     expect(await publications.accept(publication!.id)).toBe("accepted");
     expect(await publications.accept(publication!.id)).toBe("accepted");
+    expect(await publications.findPublic(publication!.id)).toMatchObject({ emailSaved: false });
+    expect(await publications.saveInvitationEmail(publication!.id, "Cliente@Example.test")).toBe("saved");
+    expect(await publications.saveInvitationEmail(publication!.id, "otro@example.test")).toBe("already-saved");
+    expect(await publications.saveInvitationEmail(randomUUID(), "otro@example.test")).toBe("missing");
+    expect(await publications.findPublic(publication!.id)).toMatchObject({ emailSaved: true });
     expect(await reports.publicAccess(publication!.id)).toBe("open");
     expect(await orders.listRecent(50)).toHaveLength(2);
+  });
+
+  it("invita con el correo que el cliente dejó al aceptar la cotización", async () => {
+    const customerId = randomUUID();
+    const orderId = randomUUID();
+    const quoteId = randomUUID();
+    const publicationId = randomUUID();
+    const invitationEmail = "Titular@Example.test";
+    await database.execute("INSERT INTO customers (id, name, whatsapp) VALUES (:customerId, 'Titular', :phone)",
+      { customerId, phone: "+573000000099" });
+    await database.execute(`INSERT INTO orders (id, customer_id, customer_name, customer_email, source)
+      VALUES (:orderId, :customerId, 'Titular', :email, 'other')`, { orderId, customerId, email: invitationEmail });
+    await database.execute(`INSERT INTO order_advances (id, order_id, amount_cop, paid_date, method)
+      VALUES (:id, :orderId, 50000, '2026-12-01', 'cash')`, { id: randomUUID(), orderId });
+    await database.execute(`INSERT INTO quotes (id, customer_id, order_id, description, price_cop, valid_until, measurement_source)
+      VALUES (:quoteId, :customerId, :orderId, 'Vestido', 300000, '2099-12-31', 'none')`, { quoteId, customerId, orderId });
+    await database.execute(`INSERT INTO quote_publications (id, quote_id, version, draft_version, whatsapp,
+      description, price_cop, valid_until, measurement_source)
+      VALUES (:publicationId, :quoteId, 1, 1, '+573000000004', 'Vestido', 300000, '2099-12-31', 'none')`,
+    { publicationId, quoteId });
+    await database.execute(`INSERT INTO quote_acceptances (quote_id, publication_id, order_id, invitation_email)
+      VALUES (:quoteId, :publicationId, :orderId, :email)`, { quoteId, publicationId, orderId, email: invitationEmail });
+
+    expect(await access.invitationStatus(orderId)).toMatchObject({ active: false, email: "titular@example.test" });
+    const invitation = await access.invite(orderId);
+    expect(invitation).toMatchObject({ deliveryReady: false });
+    expect(await access.invitationStatus(orderId)).toMatchObject({ pending: "activate" });
+
+    vi.spyOn(mailer, "secret").mockReturnValue("only-a-demo-secret-never-used-in-production");
+    const send = vi.spyOn(mailer, "send").mockResolvedValue(undefined);
+    await database.execute("UPDATE customer_access_links SET email = :other WHERE customer_id = :customerId",
+      { other: "otro@example.test", customerId });
+    await access.requestCode(invitation.token);
+    expect(send).not.toHaveBeenCalled();
+
+    await database.execute("UPDATE customer_access_links SET email = :email WHERE customer_id = :customerId",
+      { email: "titular@example.test", customerId });
+    await access.requestCode(invitation.token);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toBe("titular@example.test");
   });
 });
 

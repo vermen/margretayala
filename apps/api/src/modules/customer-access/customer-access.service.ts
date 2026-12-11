@@ -1,14 +1,15 @@
-import { ConflictException, Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import oracledb, { type BindParameters } from "oracledb";
 import { SqlDatabase, type SqlConnection as Connection } from "../../infrastructure/database/sql-database.js";
 import { PasswordHasher } from "../auth/domain/password-hasher.js";
-import { createCode, createToken, digest, digestCode, matchesDigest } from "./access-credentials.js";
+import { createCode, createToken, digest, digestCode, matchesDigest, normalizeEmail } from "./access-credentials.js";
 import { CustomerCodeMailer } from "./customer-code-mailer.js";
 
 type LinkKind = "activate" | "recover";
 type LinkRow = { CUSTOMER_ID: string; EMAIL: string; KIND: LinkKind; ORDER_ID: string | null };
 type CodeRow = { CODE_HASH: string; ATTEMPTS: number; USABLE: number };
 type LoginRow = { CUSTOMER_ID: string; PASSWORD_HASH: string | null; RECENT_FAILURES: number };
+type LinkTarget = { kind: "activate"; orderId: string } | { kind: "recover"; email: string };
 
 const codeWindow = "NUMTODSINTERVAL(1, 'DAY')";
 const loginWindow = "NUMTODSINTERVAL(15, 'MINUTE')";
@@ -32,17 +33,25 @@ export class CustomerAccessService {
       FROM customers c LEFT JOIN customer_accounts a ON a.customer_id = c.id
       LEFT JOIN customer_access_links l ON l.customer_id = c.id AND l.expires_at > SYSTIMESTAMP
       WHERE c.id = :customerId`, { customerId });
-    return { active: status?.ACTIVE === 1, pending: status?.PENDING ?? null };
+    return { active: status?.ACTIVE === 1, pending: status?.PENDING ?? null, deliveryReady: this.mailer.deliveryReady() };
   }
 
-  async invite(orderId: string, email: string) {
-    const [order] = await this.database.query<{ CUSTOMER_ID: string }>(eligibleOrder, { orderId });
-    if (!order) throw new ConflictException("El pedido necesita una ficha y un abono confirmado.");
-    return this.issueLink(order.CUSTOMER_ID, email, "activate", orderId);
+  async invitationStatus(orderId: string) {
+    const customerId = await this.eligibleCustomerId(orderId);
+    const status = await this.status(customerId);
+    const email = status.active ? null : await this.database.withConnection(
+      (connection) => readInvitationEmail(connection, orderId, customerId),
+    );
+    return { ...status, email };
+  }
+
+  async invite(orderId: string) {
+    const customerId = await this.eligibleCustomerId(orderId);
+    return this.issueLink(customerId, { kind: "activate", orderId });
   }
 
   recover(customerId: string, email: string) {
-    return this.issueLink(customerId, email, "recover", null);
+    return this.issueLink(customerId, { kind: "recover", email });
   }
 
   async revoke(customerId: string): Promise<void> {
@@ -57,10 +66,17 @@ export class CustomerAccessService {
     const code = createCode();
     const target = await this.database.withTransaction(async (connection) => {
       const access = await findLink(connection, token);
-      if (!access || !(await reserveCode(connection, access.key, digestCode(secret, access.key, code)))) return null;
+      if (!access || (access.link.KIND === "activate" && !(await canActivate(connection, access.link)))) return null;
+      if (!(await reserveCode(connection, access.key, digestCode(secret, access.key, code)))) return null;
       return access.link.EMAIL;
     });
-    if (target) void this.mailer.send(target, code).catch(() => undefined);
+    if (target) {
+      try {
+        await this.mailer.send(target, code);
+      } catch {
+        throw new ServiceUnavailableException("No pudimos enviar el código. Inténtalo de nuevo en unos minutos.");
+      }
+    }
   }
 
   async completeLink(token: string, code: string, password: string) {
@@ -109,8 +125,15 @@ export class CustomerAccessService {
     await this.database.execute("DELETE FROM customer_sessions WHERE token_hash = :hash", { hash: digest(token) });
   }
 
-  private async issueLink(customerId: string, email: string, kind: LinkKind, orderId: string | null) {
-    this.mailer.secret();
+  private async eligibleCustomerId(orderId: string): Promise<string> {
+    const [order] = await this.database.query<{ CUSTOMER_ID: string }>(eligibleOrder, { orderId });
+    if (!order) throw new ConflictException("El pedido necesita una ficha y un abono confirmado.");
+    return order.CUSTOMER_ID;
+  }
+
+  private async issueLink(customerId: string, target: LinkTarget) {
+    const { kind } = target;
+    const orderId = kind === "activate" ? target.orderId : null;
     const token = createToken();
     return this.database.withTransaction(async (connection) => {
       const customer = await lockCustomer(connection, customerId);
@@ -122,6 +145,10 @@ export class CustomerAccessService {
       if (orderId && !(await ownsEligibleOrder(connection, orderId, customerId))) {
         throw new ConflictException("El pedido necesita una ficha y un abono confirmado.");
       }
+      const email = kind === "activate"
+        ? await readInvitationEmail(connection, target.orderId, customerId)
+        : target.email;
+      if (!email) throw new ConflictException("No hay un único correo compartido al aceptar esta cotización.");
       if (await emailInUse(connection, email, customerId)) {
         throw new ConflictException("Este correo ya está vinculado a otra ficha. Revisa el caso antes de continuar.");
       }
@@ -130,7 +157,7 @@ export class CustomerAccessService {
         (customer_id, token_hash, email, kind, order_id, expires_at)
         VALUES (:customerId, :hash, :email, :kind, :orderId, SYSTIMESTAMP + NUMTODSINTERVAL(48, 'HOUR'))`,
       { customerId, hash: digest(token), email, kind, orderId });
-      return { token, whatsapp: customer.WHATSAPP };
+      return { token, whatsapp: customer.WHATSAPP, deliveryReady: this.mailer.deliveryReady() };
     });
   }
 }
@@ -149,6 +176,21 @@ async function lockCustomer(connection: Connection, customerId: string) {
 async function ownsEligibleOrder(connection: Connection, orderId: string, customerId: string) {
   const order = await fetchOne<{ CUSTOMER_ID: string }>(connection, eligibleOrder, { orderId });
   return order?.CUSTOMER_ID === customerId;
+}
+
+async function readInvitationEmail(connection: Connection, orderId: string, customerId: string) {
+  const { rows } = await connection.execute<{ INVITATION_EMAIL: string }>(`
+    SELECT DISTINCT a.invitation_email
+    FROM quote_acceptances a JOIN quotes q ON q.id = a.quote_id
+    WHERE a.order_id = :orderId AND q.customer_id = :customerId AND a.invitation_email IS NOT NULL`,
+  { orderId, customerId }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+  return rows?.length === 1 ? normalizeEmail(rows[0].INVITATION_EMAIL) : null;
+}
+
+async function canActivate(connection: Connection, link: LinkRow) {
+  const { ORDER_ID: orderId, CUSTOMER_ID: customerId } = link;
+  if (!orderId || !(await ownsEligibleOrder(connection, orderId, customerId))) return false;
+  return (await readInvitationEmail(connection, orderId, customerId)) === link.EMAIL;
 }
 
 function emailInUse(connection: Connection, email: string, customerId: string) {
@@ -229,7 +271,7 @@ async function applyLink(connection: Connection, link: LinkRow, passwordHash: st
   const email = link.EMAIL;
   if (await emailInUse(connection, email, customerId)) return false;
   if (link.KIND === "activate") {
-    if (!link.ORDER_ID || !(await ownsEligibleOrder(connection, link.ORDER_ID, customerId))) return false;
+    if (!(await canActivate(connection, link))) return false;
     await connection.execute(`INSERT INTO customer_accounts (customer_id, email, invited_order_id, password_hash)
       VALUES (:customerId, :email, :orderId, :passwordHash)`, { customerId, email, orderId: link.ORDER_ID, passwordHash });
   } else {

@@ -29,11 +29,13 @@ export class OracleQuotePublicationRepository {
   async findPublic(id: string) {
     const [publication] = await this.database.query<QuoteTerms & {
       version: number; latestVersion: number; accepted: number; advanceReportingOpen: number | null;
+      emailSaved: number;
     }>(
       `SELECT p.description AS "description", p.price_cop AS "priceCop", p.valid_until AS "validUntil",
               p.version AS "version",
                CASE WHEN a.publication_id = p.id THEN 1 ELSE 0 END AS "accepted",
                o.advance_reporting_open AS "advanceReportingOpen",
+               CASE WHEN a.invitation_email IS NOT NULL THEN 1 ELSE 0 END AS "emailSaved",
               (SELECT MAX(r.version) FROM quote_publications r WHERE r.quote_id = p.quote_id) AS "latestVersion"
          FROM quote_publications p
           LEFT JOIN quote_acceptances a ON a.quote_id = p.quote_id
@@ -42,11 +44,27 @@ export class OracleQuotePublicationRepository {
       { id },
     );
     return publication ? {
-      ...publication, accepted: publication.accepted === 1, advanceReportingOpen: publication.advanceReportingOpen === 1,
+      ...publication, accepted: publication.accepted === 1,
+      advanceReportingOpen: publication.advanceReportingOpen === 1, emailSaved: publication.emailSaved === 1,
     } : null;
   }
 
-  accept(publicationId: string) {
+  async saveInvitationEmail(publicationId: string, email: string) {
+    return this.database.withConnection(async (connection) => {
+      const update = await connection.execute(
+        `UPDATE quote_acceptances SET invitation_email = :email
+          WHERE publication_id = :publicationId AND invitation_email IS NULL`,
+        { publicationId, email },
+      );
+      if (update.rowsAffected === 1) return "saved";
+      const [existing] = (await connection.execute<[string]>(
+        "SELECT quote_id FROM quote_acceptances WHERE publication_id = :publicationId", { publicationId },
+      )).rows?.[0] ?? [];
+      return existing ? "already-saved" : "missing";
+    });
+  }
+
+  accept(publicationId: string, invitationEmail: string | null = null) {
     return this.database.withTransaction(async (connection) => {
       const [quoteId] = (await connection.execute<[string]>(
         "SELECT quote_id FROM quote_publications WHERE id = :publicationId", { publicationId },
@@ -63,9 +81,9 @@ export class OracleQuotePublicationRepository {
 
       const orderId = await this.resolveOrder(connection, latest);
       await connection.execute(
-        `INSERT INTO quote_acceptances (quote_id, publication_id, order_id)
-         VALUES (:quoteId, :publicationId, :orderId)`,
-        { quoteId, publicationId, orderId },
+        `INSERT INTO quote_acceptances (quote_id, publication_id, order_id, invitation_email)
+         VALUES (:quoteId, :publicationId, :orderId, :invitationEmail)`,
+        { quoteId, publicationId, orderId, invitationEmail },
       );
       return "accepted";
     });

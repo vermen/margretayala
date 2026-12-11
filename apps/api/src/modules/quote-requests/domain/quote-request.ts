@@ -6,11 +6,14 @@ export interface Measurements {
 
 export type MeasurementProfile = "female" | "male" | null;
 
+export type GarmentType = "upper" | "lower" | "dress" | "other" | null;
+
 export interface QuoteRequestDraft extends Measurements {
   whatsapp: string;
   description: string;
   measurementPreference: "share" | "help";
   measurementProfile: MeasurementProfile;
+  garmentType: GarmentType;
 }
 
 export interface NewQuoteRequest extends QuoteRequestDraft {
