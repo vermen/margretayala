@@ -63,7 +63,7 @@ export function QuoteRequestForm() {
           <option value="" disabled>Selecciona una opción</option>
           {Object.entries(measurementProfileLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <span id="measurement-profile-hint" className="font-normal">Se usa para nombrar las medidas. Puedes elegir no indicarlo.</span>
+        <span id="measurement-profile-hint" className="font-normal">Se usa para nombrar las medidas.</span>
       </label>
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-semibold">¿Cómo prefieres compartir tus medidas?</legend>

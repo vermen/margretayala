@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { NequiInstructions } from "@/features/advance-reports/nequi-instructions";
+import { CustomerPaymentPanel } from "@/features/advance-reports/customer-payment-panel";
 import { hasNequiQr, readNequiSettings } from "@/features/advance-reports/nequi-settings";
-import { ReportAdvanceForm } from "@/features/advance-reports/report-advance-form";
 import { getSessionAccount } from "@/features/auth/session";
 import { formatCalendarDate, todayInBogota } from "@/features/orders/calendar-date";
-import { orderCard, orderHeading, orderNotice, primaryButton, secondaryButton } from "@/features/orders/styles";
+import { orderCard, orderHeading, orderNotice, secondaryButton } from "@/features/orders/styles";
 import { AcceptanceAccountForm } from "@/features/quotes/acceptance-account-form";
 import { AcceptanceForm } from "@/features/quotes/acceptance-form";
 import { readPublicQuote } from "@/features/quotes/public-quote-api";
@@ -74,27 +73,24 @@ async function PrivateQuote({ params }: Pick<Props, "params">) {
             </>
           : <AcceptanceForm token={token} />}
       </article>
-      {quote.status === "accepted" && (quote.advanceReportingOpen
-        ? <AcceptedQuotePayment token={token} />
-        : <p className={orderCard}>La recepción de comprobantes está cerrada para este pedido.</p>)}
+      {quote.status === "accepted" && <AcceptedQuotePayment token={token} open={quote.advanceReportingOpen} />}
     </>
   );
 }
 
-async function AcceptedQuotePayment({ token }: { token: string }) {
+async function AcceptedQuotePayment({ token, open }: { token: string; open: boolean }) {
   const path = `/c/${encodeURIComponent(token)}`;
   const settings = readNequiSettings();
   const qrUrl = settings && await hasNequiQr(settings.qrPath) ? `${path}/nequi-qr` : null;
   await io();
 
   return (
-    <details className={`${orderCard} min-w-0`}>
-      <summary className={`${primaryButton} cursor-pointer`}>Enviar comprobante de abono</summary>
-      <div className="mt-4 grid min-w-0 gap-4">
-        <p className="text-sm">Si ya hiciste el pago, adjunta tu comprobante. El equipo lo verificará.</p>
-      {settings && <NequiInstructions holder={settings.holder} paymentKey={settings.paymentKey} qrUrl={qrUrl} />}
-      <ReportAdvanceForm key={path} uploadUrl={`${path}/advance-reports`} draftKey={`advance-report:${token.slice(0, 36)}`} today={todayInBogota()} />
-      </div>
-    </details>
+    <CustomerPaymentPanel
+      uploadUrl={`${path}/advance-reports`}
+      draftKey={`advance-report:${token.slice(0, 36)}`}
+      today={todayInBogota()}
+      advanceReportingOpen={open}
+      nequi={settings ? { holder: settings.holder, paymentKey: settings.paymentKey, qrUrl } : null}
+    />
   );
 }

@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ReceiveAdvanceReportUseCase } from "../../modules/advance-reports/application/receive-advance-report.use-case.js";
+import { CustomerAdvanceReportGuard, type CustomerAdvanceReportRequest } from "../../modules/advance-reports/http/customer-advance-report.guard.js";
+import { CustomerAdvanceReportsController } from "../../modules/advance-reports/http/advance-reports.controller.js";
+import type { ExecutionContext } from "@nestjs/common";
 import { OracleAdvanceReportRepository } from "../../modules/advance-reports/infrastructure/oracle-advance-report.repository.js";
 import { OracleAdvanceReportResolutionRepository } from "../../modules/advance-reports/infrastructure/oracle-advance-report-resolution.repository.js";
 import { OracleStaffAccountRepository } from "../../modules/auth/infrastructure/oracle-staff-account.repository.js";
@@ -83,7 +87,10 @@ describe("Demo PostgreSQL aislada", () => {
     expect(await access.signIn(demoAccounts.staff, passwords.staff)).toBeNull();
     expect(await customerOrders.view(session!.token)).toMatchObject({
       firstName: "Luis",
-      orders: [{ garments: ["Camisa a medida"], acceptedPriceCop: 150000, confirmedAdvancesCop: [40000] }],
+      orders: [{
+        garments: ["Camisa a medida"], acceptedDescription: "Camisa a medida",
+        acceptedPriceCop: 150000, confirmedAdvancesCop: [40000], advanceReportingOpen: true,
+      }],
       previousOrders: [],
     });
     await expect(customerOrders.view(session!.token, randomUUID())).rejects.toThrow("No se encontró el pedido");
@@ -248,6 +255,67 @@ describe("Demo PostgreSQL aislada", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toBe("titular@example.test");
   });
+
+  it("protege comprobantes y cambios de cuenta con la sesión de la ficha", async () => {
+    const customerId = randomUUID();
+    const orderId = randomUUID();
+    const email = "portal@example.test";
+    const password = "Contraseña ficticia de portal.";
+    await database.execute("INSERT INTO customers (id, name, whatsapp) VALUES (:customerId, 'Portal', '+573000000077')", { customerId });
+    await database.execute(`INSERT INTO orders (id, customer_id, customer_name, customer_email, source)
+      VALUES (:orderId, :customerId, 'Portal', :email, 'other')`, { orderId, customerId, email });
+    await database.execute(`INSERT INTO customer_accounts (customer_id, email, invited_order_id, password_hash)
+      VALUES (:customerId, :email, :orderId, :passwordHash)`,
+    { customerId, email, orderId, passwordHash: await hasher.hash(password) });
+    const own = (await access.signIn(email, password))!;
+    const otherSession = (await access.signIn(email, password))!;
+    const [foreign] = await database.query<{ id: string }>(`SELECT id AS "id" FROM orders
+      WHERE customer_id <> :customerId FETCH FIRST 1 ROW ONLY`, { customerId });
+    const requestFor = (id: string, token = own.token): CustomerAdvanceReportRequest => ({
+      params: { orderId: id }, headers: { authorization: `Bearer ${token}` }, customerId: "",
+    });
+    const guard = new CustomerAdvanceReportGuard(customerOrders, reports);
+    const check = (request: CustomerAdvanceReportRequest) => guard.canActivate({
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as ExecutionContext);
+    const receive = new ReceiveAdvanceReportUseCase(reports, async (content) => ({
+      content, mediaType: "application/pdf",
+    }), () => new Date("2026-12-10T15:00:00Z"));
+    const controller = new CustomerAdvanceReportsController(customerOrders, reports, receive);
+    await expect(check(requestFor(foreign.id))).rejects.toThrow("Pedido no encontrado");
+    await expect(controller.list(requestFor(foreign.id), foreign.id)).rejects.toThrow("Pedido no encontrado");
+    const request = requestFor(orderId);
+    expect(await check(request)).toBe(true);
+    const body = { amountCop: "50000", paidDate: "2026-12-09", method: "digital_wallet", submissionKey: randomUUID() };
+    const file = { buffer: Buffer.from("%PDF-1.7\nComprobante ficticio") };
+    await expect(controller.create(request, orderId, body, file)).resolves.toEqual({ received: true });
+    await expect(controller.create(request, orderId, body, file)).resolves.toEqual({ received: true });
+    const history = await controller.list(request, orderId);
+    expect(history.reports).toHaveLength(1);
+    expect(history.reports[0]).toMatchObject({ amountCop: 50000, status: "pending" });
+    expect(history.reports[0]).not.toHaveProperty("reviewedByStaffId");
+    expect(await customerOrders.view(own.token)).toMatchObject({ orders: [{ confirmedAdvancesCop: [] }] });
+    await reports.setReception(orderId, false);
+    await expect(check(requestFor(orderId))).rejects.toThrow("recepción de comprobantes está cerrada");
+    await expect(controller.create(request, orderId, body, file)).rejects.toThrow("recepción de comprobantes está cerrada");
+
+    const profile = await access.profile(own.token);
+    const contact = { ...profile, name: "Portal Demo", whatsapp: "3000000078" };
+    await expect(access.updateProfile(own.token, { ...contact, whatsapp: "+573000000000" }))
+      .resolves.toEqual({ status: "whatsapp-in-use" });
+    await expect(access.updateProfile(own.token, contact)).resolves.toMatchObject({
+      status: "updated", profile: { name: "Portal Demo", whatsapp: "+573000000078", version: profile.version + 1 },
+    });
+    await expect(access.updateProfile(otherSession.token, contact)).resolves.toEqual({ status: "conflict" });
+    const newPassword = "Nueva contraseña ficticia de portal.";
+    await expect(access.changePassword(own.token, "Credencial ficticia incorrecta.", newPassword))
+      .resolves.toEqual({ status: "invalid-current" });
+    await expect(access.changePassword(own.token, password, newPassword)).resolves.toEqual({ status: "updated" });
+    await expect(access.profile(own.token)).resolves.toMatchObject({ name: "Portal Demo" });
+    await expect(check(requestFor(orderId, otherSession.token))).rejects.toThrow("Sesión no válida");
+    await expect(controller.list(requestFor(orderId, otherSession.token), orderId)).rejects.toThrow("Sesión no válida");
+    await expect(access.signIn(email, newPassword)).resolves.not.toBeNull();
+  }, 30_000);
 });
 
 it("traduce solo SQL estático y entrega los valores por separado", () => {

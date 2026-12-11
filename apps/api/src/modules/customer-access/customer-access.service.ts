@@ -1,8 +1,10 @@
-import { ConflictException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import oracledb, { type BindParameters } from "oracledb";
 import { SqlDatabase, type SqlConnection as Connection } from "../../infrastructure/database/sql-database.js";
 import { PasswordHasher } from "../auth/domain/password-hasher.js";
-import { createCode, createToken, digest, digestCode, matchesDigest, normalizeEmail } from "./access-credentials.js";
+import type { CustomerContact } from "../customers/domain/customer.js";
+import { QuoteRequestValidationError, readWhatsApp } from "../quote-requests/domain/quote-request-draft.js";
+import { createCode, createToken, digest, digestCode, isCustomerPassword, matchesDigest, normalizeEmail } from "./access-credentials.js";
 import { CustomerCodeMailer } from "./customer-code-mailer.js";
 
 type LinkKind = "activate" | "recover";
@@ -161,6 +163,71 @@ export class CustomerAccessService {
     await this.database.execute("DELETE FROM customer_sessions WHERE token_hash = :hash", { hash: digest(token) });
   }
 
+  async profile(token: string) {
+    const profile = await this.database.withConnection((connection) => readSessionProfile(connection, token));
+    if (!profile) throw new UnauthorizedException("Sesión no válida.");
+    return profile;
+  }
+
+  async updateProfile(token: string, input: Record<string, unknown>) {
+    const contact = parseOwnContact(input.name, input.whatsapp);
+    const version = input.version;
+    if (typeof version !== "number" || !Number.isSafeInteger(version) || version < 1) {
+      throw new BadRequestException("No se pudo identificar la versión de tus datos. Recarga la página.");
+    }
+
+    return this.database.withTransaction(async (connection) => {
+      const customerId = await findSessionCustomer(connection, token);
+      if (!customerId) return { status: "unauthorized" as const };
+      await lockCustomer(connection, customerId);
+      const current = await fetchOne<{ VERSION: number }>(connection,
+        'SELECT version AS "VERSION" FROM customers WHERE id = :customerId', { customerId });
+      if (!current || current.VERSION !== version) return { status: "conflict" as const };
+
+      try {
+        const updated = await connection.execute(
+          `UPDATE customers SET name = :name, whatsapp = :whatsapp, version = version + 1
+            WHERE id = :customerId AND version = :version`,
+          { ...contact, customerId, version },
+        );
+        if (updated.rowsAffected !== 1) return { status: "conflict" as const };
+      } catch (error) {
+        if (isUniqueConflict(error)) return { status: "whatsapp-in-use" as const };
+        throw error;
+      }
+      return { status: "updated" as const, profile: { ...contact, version: version + 1 } };
+    });
+  }
+
+  async changePassword(token: string, currentPassword: unknown, nextPassword: unknown) {
+    if (!isCustomerPassword(nextPassword)) {
+      throw new BadRequestException("La contraseña nueva debe tener entre 12 y 128 caracteres.");
+    }
+    if (!isCustomerPassword(currentPassword)) {
+      return { status: "invalid-current" as const };
+    }
+    return this.database.withTransaction(async (connection) => {
+      const customerId = await findSessionCustomer(connection, token);
+      if (!customerId) return { status: "unauthorized" as const };
+      await lockCustomer(connection, customerId);
+      if (!(await findSessionCustomer(connection, token))) return { status: "unauthorized" as const };
+      const account = await fetchOne<{ PASSWORD_HASH: string | null }>(connection,
+        'SELECT password_hash AS "PASSWORD_HASH" FROM customer_accounts WHERE customer_id = :customerId', { customerId });
+      if (!account?.PASSWORD_HASH || !(await this.passwords.verify(currentPassword, account.PASSWORD_HASH))) {
+        return { status: "invalid-current" as const };
+      }
+      const nextHash = await this.passwords.hash(nextPassword);
+      await connection.execute(`UPDATE customer_accounts SET password_hash = :nextHash,
+        ${clearLoginFailures} WHERE customer_id = :customerId`, { customerId, nextHash });
+      // La sesión actual sigue abierta; las demás se cierran.
+      await connection.execute(
+        "DELETE FROM customer_sessions WHERE customer_id = :customerId AND token_hash <> :hash",
+        { customerId, hash: digest(token) },
+      );
+      return { status: "updated" as const };
+    });
+  }
+
   private async eligibleCustomerId(orderId: string): Promise<string> {
     const [order] = await this.database.query<{ CUSTOMER_ID: string }>(eligibleOrder, { orderId });
     if (!order) throw new ConflictException("El pedido necesita una ficha y un abono confirmado.");
@@ -207,6 +274,33 @@ async function lockCustomer(connection: Connection, customerId: string) {
     "SELECT whatsapp FROM customers WHERE id = :customerId FOR UPDATE", { customerId });
   if (!customer) throw new ConflictException("No se encontró la ficha.");
   return customer;
+}
+
+function parseOwnContact(name: unknown, whatsapp: unknown): CustomerContact {
+  const cleanName = typeof name === "string" ? name.trim() : "";
+  if (!cleanName || cleanName.length > 200) {
+    throw new BadRequestException("Escribe tu nombre (máximo 200 caracteres).");
+  }
+  try {
+    return { name: cleanName, whatsapp: readWhatsApp(whatsapp) };
+  } catch (error) {
+    if (error instanceof QuoteRequestValidationError) throw new BadRequestException(error.message);
+    throw error;
+  }
+}
+
+async function findSessionCustomer(connection: Connection, token: string): Promise<string | null> {
+  const session = await fetchOne<{ CUSTOMER_ID: string }>(connection, `SELECT customer_id AS "CUSTOMER_ID"
+    FROM customer_sessions WHERE token_hash = :hash AND expires_at > SYSTIMESTAMP`, { hash: digest(token) });
+  return session?.CUSTOMER_ID ?? null;
+}
+
+async function readSessionProfile(connection: Connection, token: string) {
+  const profile = await fetchOne<{ NAME: string; WHATSAPP: string; VERSION: number }>(connection, `
+    SELECT c.name AS "NAME", c.whatsapp AS "WHATSAPP", c.version AS "VERSION"
+      FROM customer_sessions s JOIN customers c ON c.id = s.customer_id
+     WHERE s.token_hash = :hash AND s.expires_at > SYSTIMESTAMP`, { hash: digest(token) });
+  return profile ? { name: profile.NAME, whatsapp: profile.WHATSAPP, version: profile.VERSION } : null;
 }
 
 async function ownsEligibleOrder(connection: Connection, orderId: string, customerId: string) {

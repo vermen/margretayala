@@ -6,8 +6,10 @@ type OrderView = {
   id: string;
   garments: string[];
   confirmedDate: string | null;
+  acceptedDescription: string | null;
   acceptedPriceCop: number | null;
   confirmedAdvancesCop: number[];
+  advanceReportingOpen: boolean;
 };
 
 type ViewRow = {
@@ -16,6 +18,8 @@ type ViewRow = {
   KIND: "order" | "garment" | "advance" | null;
   PREVIOUS_ORDER: number | null;
   CONFIRMED_DATE: string | null;
+  QUOTE_DESCRIPTION: string | null;
+  ADVANCE_REPORTING_OPEN: number | null;
   AMOUNT: number | null;
   DESCRIPTION: string | null;
   QUANTITY: number | null;
@@ -33,27 +37,32 @@ export class CustomerOrdersService {
         JOIN customers c ON c.id = a.customer_id
         WHERE s.token_hash = :hash AND s.expires_at > SYSTIMESTAMP
       ), permitted_orders AS (
-        SELECT o.id, p.customer_id, o.confirmed_date, ROW_NUMBER() OVER (ORDER BY o.created_at DESC, o.id) AS sort_order,
+        SELECT o.id, p.customer_id, o.confirmed_date, o.advance_reporting_open,
+          ROW_NUMBER() OVER (ORDER BY o.created_at DESC, o.id) AS sort_order,
           CASE WHEN o.id <> p.invited_order_id AND o.created_at < p.activated_at THEN 1 ELSE 0 END AS previous_order
         FROM orders o JOIN principal p ON p.customer_id = o.customer_id
         ${orderId ? "WHERE o.id = :orderId" : ""}
       ), data_rows AS (
         SELECT o.sort_order, 1 AS kind_order, 0 AS item_order, 'order' AS kind,
-          o.id AS order_id, o.previous_order, o.confirmed_date,
+          o.id AS order_id, o.previous_order, o.confirmed_date, o.advance_reporting_open,
           (SELECT pub.price_cop FROM quote_acceptances acc JOIN quote_publications pub ON pub.id = acc.publication_id
             JOIN quotes q ON q.id = acc.quote_id AND q.customer_id = o.customer_id
             WHERE acc.order_id = o.id ORDER BY acc.accepted_at DESC, acc.quote_id FETCH FIRST 1 ROW ONLY) AS amount,
+          (SELECT pub.description FROM quote_acceptances acc JOIN quote_publications pub ON pub.id = acc.publication_id
+            JOIN quotes q ON q.id = acc.quote_id AND q.customer_id = o.customer_id
+            WHERE acc.order_id = o.id ORDER BY acc.accepted_at DESC, acc.quote_id FETCH FIRST 1 ROW ONLY) AS quote_description,
           NULL AS description, NULL AS quantity
         FROM permitted_orders o
         UNION ALL
-        SELECT o.sort_order, 2, i.position, 'garment', o.id, NULL, NULL, NULL, i.description, i.quantity
+        SELECT o.sort_order, 2, i.position, 'garment', o.id, NULL, NULL, NULL, NULL, NULL, i.description, i.quantity
         FROM permitted_orders o JOIN order_items i ON i.order_id = o.id
         UNION ALL
         SELECT o.sort_order, 3, ROW_NUMBER() OVER (PARTITION BY a.order_id ORDER BY a.paid_date DESC, a.id),
-          'advance', o.id, NULL, NULL, a.amount_cop, NULL, NULL
+          'advance', o.id, NULL, NULL, NULL, a.amount_cop, NULL, NULL, NULL
         FROM permitted_orders o JOIN order_advances a ON a.order_id = o.id AND a.voided_at IS NULL
       )
-      SELECT p.customer_name, d.kind, d.order_id, d.previous_order, d.confirmed_date, d.amount, d.description, d.quantity
+      SELECT p.customer_name, d.kind, d.order_id, d.previous_order, d.confirmed_date, d.advance_reporting_open,
+        d.quote_description, d.amount, d.description, d.quantity
       FROM principal p LEFT JOIN data_rows d ON 1 = 1 ORDER BY d.sort_order, d.kind_order, d.item_order`,
     { hash: digest(token), ...(orderId ? { orderId } : {}) });
     if (rows.length === 0) throw new UnauthorizedException("Sesión no válida.");
@@ -63,6 +72,15 @@ export class CustomerOrdersService {
       throw new NotFoundException("No se encontró el pedido.");
     }
     return view;
+  }
+
+  /** Devuelve la ficha autenticada o falla; se usa también para alcance de comprobantes. */
+  async sessionCustomerId(token: string): Promise<string> {
+    const [session] = await this.database.query<{ CUSTOMER_ID: string }>(`
+      SELECT customer_id AS "CUSTOMER_ID" FROM customer_sessions
+      WHERE token_hash = :hash AND expires_at > SYSTIMESTAMP`, { hash: digest(token) });
+    if (!session) throw new UnauthorizedException("Sesión no válida.");
+    return session.CUSTOMER_ID;
   }
 }
 
@@ -76,7 +94,8 @@ function groupOrders(rows: ViewRow[]) {
     if (row.KIND === "order") {
       const order: OrderView = {
         id: row.ORDER_ID, garments: [], confirmedDate: row.CONFIRMED_DATE,
-        acceptedPriceCop: row.AMOUNT, confirmedAdvancesCop: [],
+        acceptedDescription: row.QUOTE_DESCRIPTION, acceptedPriceCop: row.AMOUNT,
+        confirmedAdvancesCop: [], advanceReportingOpen: row.ADVANCE_REPORTING_OPEN === 1,
       };
       byId.set(order.id, order);
       (row.PREVIOUS_ORDER ? previousOrders : orders).push(order);

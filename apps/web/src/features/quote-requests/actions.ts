@@ -8,8 +8,8 @@ type FormState = { status: "idle" | "error" | "success"; message?: string };
 export async function submitQuoteRequest(_previous: FormState, formData: FormData): Promise<FormState> {
   const measurementPreference = formData.get("measurementPreference");
   const measurementProfile = formData.get("measurementProfile");
-  if (measurementProfile !== "female" && measurementProfile !== "male" && measurementProfile !== "unspecified") {
-    return { status: "error", message: "Elige una opción para las medidas o selecciona «Prefiero no indicar»." };
+  if (measurementProfile !== "female" && measurementProfile !== "male") {
+    return { status: "error", message: "Elige si la prenda es para mujer o para hombre." };
   }
   const garmentType = formData.get("garmentType");
   if (garmentType !== "upper" && garmentType !== "lower" && garmentType !== "dress" && garmentType !== "other") {

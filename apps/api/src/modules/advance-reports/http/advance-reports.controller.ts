@@ -2,9 +2,11 @@ import {
   BadRequestException, Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Patch, Post,
   Req, StreamableFile, UploadedFile, UseGuards,
 } from "@nestjs/common";
+import type { Request } from "express";
 import type { AuthenticatedStaff } from "../../auth/application/login.use-case.js";
 import { CurrentStaff } from "../../auth/http/current-staff.decorator.js";
 import { SessionAuthGuard } from "../../auth/http/session-auth.guard.js";
+import { CustomerOrdersService } from "../../customer-access/customer-orders.service.js";
 import { ReceiveAdvanceReportUseCase } from "../application/receive-advance-report.use-case.js";
 import { ResolveAdvanceReportUseCase } from "../application/resolve-advance-report.use-case.js";
 import type { EvidenceMediaType } from "../domain/advance-report.js";
@@ -12,6 +14,7 @@ import { OracleAdvanceReportRepository } from "../infrastructure/oracle-advance-
 import { readResolutionDraft, resolutionResponse, rethrowResolutionError } from "./advance-report-resolution-http.js";
 import { EvidenceUpload, readReportDraft, requirePublicReception, rethrowUploadError } from "./advance-report-upload.js";
 import { PublicAdvanceReportGuard, type PublicAdvanceReportRequest } from "./public-advance-report.guard.js";
+import { CustomerAdvanceReportGuard, readCustomerToken, type CustomerAdvanceReportRequest } from "./customer-advance-report.guard.js";
 
 const FILE_DETAILS: Record<EvidenceMediaType, { name: string; disposition: "inline" | "attachment" }> = {
   "image/jpeg": { name: "comprobante.jpg", disposition: "inline" },
@@ -36,6 +39,53 @@ export class PublicAdvanceReportsController {
       const result = await this.receive.execute(
         { source: "client_link", publicationId: request.publicationId }, readReportDraft(body, file),
       );
+      requirePublicReception(result);
+      return { received: true };
+    } catch (error) {
+      rethrowUploadError(error);
+    }
+  }
+}
+
+@Controller("customer-access/orders/:orderId/advance-reports")
+export class CustomerAdvanceReportsController {
+  constructor(
+    private readonly orders: CustomerOrdersService,
+    private readonly reports: OracleAdvanceReportRepository,
+    private readonly receive: ReceiveAdvanceReportUseCase,
+  ) {}
+
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  async list(@Req() request: Pick<Request, "headers">, @Param("orderId") orderId: string) {
+    const customerId = await this.orders.sessionCustomerId(readCustomerToken(request));
+    if (orderId.length > 36) throw new NotFoundException("Pedido no encontrado.");
+    const history = await this.reports.listForCustomer(orderId, customerId);
+    if (!history) throw new NotFoundException("Pedido no encontrado.");
+    return {
+      advanceReportingOpen: history.advanceReportingOpen,
+      reports: history.reports.map(({ id, amountCop, paidDate, method, createdAt, status, rejectionReason, mediaType }) => ({
+        id, amountCop, paidDate, method, createdAt, status, rejectionReason, mediaType,
+      })),
+    };
+  }
+
+  @Post()
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  @UseGuards(CustomerAdvanceReportGuard)
+  @EvidenceUpload
+  async create(
+    @Req() request: CustomerAdvanceReportRequest,
+    @Param("orderId") orderId: string,
+    @Body() body: Record<string, unknown> | undefined,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
+    try {
+      const result = await this.receive.execute(
+        { source: "customer", orderId, customerId: request.customerId }, readReportDraft(body, file),
+      );
+      if (result === "not-found") throw new NotFoundException("Pedido no encontrado.");
       requirePublicReception(result);
       return { received: true };
     } catch (error) {

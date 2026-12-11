@@ -23,7 +23,6 @@ export type MeasurementField = "bustCm" | "waistCm" | "hipCm";
 export const measurementProfileLabels = {
   female: "Mujer",
   male: "Hombre",
-  unspecified: "Prefiero no indicar",
 };
 
 export const garmentTypeLabels: Record<GarmentType, string> = {

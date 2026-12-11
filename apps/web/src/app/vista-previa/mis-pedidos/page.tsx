@@ -13,13 +13,20 @@ export default function CustomerOrdersPreviewPage() {
   return (
     <CustomerOrders
       firstName="Ana"
+      profile={null}
+      reports={{ current: { advanceReportingOpen: false, reports: [] }, previous: { advanceReportingOpen: false, reports: [] } }}
+      nequi={null}
+      today="2026-12-10"
+      accountAction={<button disabled>Cerrar sesión</button>}
       orders={[
         {
           id: "current",
           garments: ["Vestido de lino rosa"],
           confirmedDate: "2026-12-18",
+          acceptedDescription: "Vestido de lino rosa con cintura marcada.",
           acceptedPriceCop: 280_000,
           confirmedAdvancesCop: [120_000],
+          advanceReportingOpen: false,
         },
       ]}
       previousOrders={[
@@ -27,8 +34,10 @@ export default function CustomerOrdersPreviewPage() {
           id: "previous",
           garments: ["Blusa crema a medida"],
           confirmedDate: null,
+          acceptedDescription: null,
           acceptedPriceCop: null,
           confirmedAdvancesCop: [],
+          advanceReportingOpen: false,
         },
       ]}
     />

@@ -28,7 +28,7 @@ export function parseQuoteRequestDraft(input: unknown): QuoteRequestDraft {
 function readMeasurementProfile(value: unknown): MeasurementProfile {
   if (value == null || value === "unspecified") return null;
   if (value === "female" || value === "male") return value;
-  throw new QuoteRequestValidationError("Elige el sexo de la persona que usará la prenda o selecciona «Prefiero no indicar».");
+  throw new QuoteRequestValidationError("Elige la persona que usará la prenda: mujer u hombre.");
 }
 
 function readGarmentType(value: unknown): GarmentType {

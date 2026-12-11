@@ -9,6 +9,6 @@ import { CustomerOrdersService } from "./customer-orders.service.js";
   imports: [AuthModule],
   controllers: [CustomerAccessController, StaffCustomerAccessController],
   providers: [CustomerAccessService, CustomerCodeMailer, CustomerOrdersService],
-  exports: [CustomerAccessService],
+  exports: [CustomerAccessService, CustomerOrdersService],
 })
 export class CustomerAccessModule {}

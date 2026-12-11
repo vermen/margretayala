@@ -10,8 +10,10 @@ export interface AdvanceEvidence {
   content: Buffer;
 }
 
+export type AdvanceReportSource = "client_link" | "staff";
 export type AdvanceReportTarget =
   | { source: "client_link"; publicationId: string }
+  | { source: "customer"; orderId: string; customerId: string }
   | { source: "staff"; orderId: string; staffId: string };
 
 export interface NewAdvanceReport extends OrderAdvancePayment {
@@ -22,7 +24,7 @@ export interface NewAdvanceReport extends OrderAdvancePayment {
 
 export interface AdvanceReportSummary extends OrderAdvancePayment {
   id: string;
-  source: AdvanceReportTarget["source"];
+  source: AdvanceReportSource;
   createdByStaffId: string | null;
   createdAt: Date;
   status: "pending" | "confirmed" | "rejected";

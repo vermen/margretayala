@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { orderCard, orderField, orderHeading, secondaryButton } from "@/features/orders/styles";
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export function NequiInstructions({ holder, paymentKey, qrUrl }: Props) {
+  const headingId = useId();
   const keyField = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState("");
 
@@ -26,8 +27,8 @@ export function NequiInstructions({ holder, paymentKey, qrUrl }: Props) {
   }
 
   return (
-    <section aria-labelledby="nequi-heading" className={`${orderCard} grid min-w-0 gap-3`}>
-      <h2 id="nequi-heading" className={orderHeading}>Cómo pagar con Nequi</h2>
+    <section aria-labelledby={headingId} className={`${orderCard} grid min-w-0 gap-3`}>
+      <h2 id={headingId} className={orderHeading}>Cómo pagar con Nequi</h2>
       <p className="text-sm">Haz el pago desde tu app de Nequi. Antes de enviarlo, verifica el titular.</p>
       <p className="wrap-anywhere text-sm"><strong>Titular:</strong> {holder}</p>
       <label className="grid min-w-0 gap-1 text-sm font-semibold">

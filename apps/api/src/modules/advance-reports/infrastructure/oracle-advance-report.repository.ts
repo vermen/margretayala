@@ -4,6 +4,7 @@ import { SqlDatabase, type SqlConnection as Connection } from "../../../infrastr
 import type {
   AdvanceEvidence,
   AdvanceReportRepository,
+  AdvanceReportSource,
   AdvanceReportSummary,
   AdvanceReportTarget,
   NewAdvanceReport,
@@ -34,18 +35,22 @@ export class OracleAdvanceReportRepository implements AdvanceReportRepository {
 
   receive(target: AdvanceReportTarget, draft: NewAdvanceReport): Promise<ReportReceipt> {
     return this.database.withTransaction(async (connection) => {
-      const orderId = target.source === "staff" ? target.orderId : await this.findAcceptedOrder(connection, target.publicationId);
-      if (!orderId || !(await this.lockOrder(connection, orderId))) return "not-found";
+      const orderId = target.source === "client_link"
+        ? await this.findAcceptedOrder(connection, target.publicationId) : target.orderId;
+      const customerId = target.source === "customer" ? target.customerId : null;
+      if (!orderId || !(await this.lockOrder(connection, orderId, customerId))) return "not-found";
 
-      if (target.source === "client_link" && !(await this.readReception(connection, orderId))) return "closed";
-      if (await this.alreadyReceived(connection, orderId, target.source, draft.submissionKey)) return "received";
+      if (target.source !== "staff" && !(await this.readReception(connection, orderId))) return "closed";
+      // El portal de la clienta se registra como enlace del cliente: comparte origen y deduplicación.
+      const source: AdvanceReportSource = target.source === "staff" ? "staff" : "client_link";
+      if (await this.alreadyReceived(connection, orderId, source, draft.submissionKey)) return "received";
 
       const { evidence, ...report } = draft;
       await connection.execute(
         `INSERT INTO order_advance_reports (
            id, order_id, source, created_by_staff_id, amount_cop, paid_date, method, submission_key
          ) VALUES (:id, :orderId, :source, :staffId, :amountCop, :paidDate, :method, :submissionKey)`,
-        { ...report, orderId, source: target.source, staffId: target.source === "staff" ? target.staffId : null },
+        { ...report, orderId, source, staffId: target.source === "staff" ? target.staffId : null },
       );
       await connection.execute(
         `INSERT INTO order_advance_evidence (report_id, media_type, size_bytes, file_content)
@@ -65,19 +70,21 @@ export class OracleAdvanceReportRepository implements AdvanceReportRepository {
     return this.database.withConnection(async (connection) => {
       const advanceReportingOpen = await this.readReception(connection, orderId);
       if (advanceReportingOpen === null) return null;
-
-      const result = await connection.execute<AdvanceReportSummary>(
-        `SELECT r.id AS "id", r.source AS "source", r.created_by_staff_id AS "createdByStaffId",
-                r.amount_cop AS "amountCop", r.paid_date AS "paidDate", r.method AS "method",
-                r.created_at AS "createdAt", r.status AS "status", r.reviewed_by_staff_id AS "reviewedByStaffId",
-                r.reviewed_at AS "reviewedAt", r.rejection_reason AS "rejectionReason", r.advance_id AS "advanceId",
-                e.media_type AS "mediaType", e.size_bytes AS "sizeBytes"
-           FROM order_advance_reports r JOIN order_advance_evidence e ON e.report_id = r.id
-          WHERE r.order_id = :orderId ORDER BY r.created_at DESC, r.id DESC`,
-        { orderId }, { outFormat: oracledb.OUT_FORMAT_OBJECT },
-      );
-      return { advanceReportingOpen, reports: result.rows ?? [] };
+      return { advanceReportingOpen, reports: await this.readReports(connection, orderId) };
     });
+  }
+
+  async listForCustomer(orderId: string, customerId: string) {
+    return this.database.withConnection(async (connection) => {
+      const advanceReportingOpen = await this.readReception(connection, orderId, customerId);
+      if (advanceReportingOpen === null) return null;
+      return { advanceReportingOpen, reports: await this.readReports(connection, orderId, customerId) };
+    });
+  }
+
+  async customerAccess(orderId: string, customerId: string): Promise<ReceiptAccess> {
+    const open = await this.database.withConnection((connection) => this.readReception(connection, orderId, customerId));
+    return open === null ? "not-found" : open ? "open" : "closed";
   }
 
   findEvidence(orderId: string, reportId: string): Promise<AdvanceEvidence | null> {
@@ -109,21 +116,45 @@ export class OracleAdvanceReportRepository implements AdvanceReportRepository {
     return rows?.[0]?.[0];
   }
 
-  private async lockOrder(connection: Connection, orderId: string): Promise<boolean> {
+  private async lockOrder(connection: Connection, orderId: string, customerId: string | null = null): Promise<boolean> {
     // Usa la misma fila que actualiza el cierre de recepción.
-    const result = await connection.execute("SELECT id FROM orders WHERE id = :orderId FOR UPDATE", { orderId });
+    const result = customerId
+      ? await connection.execute("SELECT id FROM orders WHERE id = :orderId AND customer_id = :customerId FOR UPDATE",
+        { orderId, customerId })
+      : await connection.execute("SELECT id FROM orders WHERE id = :orderId FOR UPDATE", { orderId });
     return !!result.rows?.length;
   }
 
-  private async readReception(connection: Connection, orderId: string): Promise<boolean | null> {
-    const { rows } = await connection.execute<[number]>(
-      "SELECT advance_reporting_open FROM orders WHERE id = :orderId", { orderId },
+  private async readReports(connection: Connection, orderId: string, customerId?: string): Promise<AdvanceReportSummary[]> {
+    const scope = customerId ? `AND r.source = 'client_link'
+      AND EXISTS (SELECT 1 FROM orders o WHERE o.id = r.order_id AND o.customer_id = :customerId)` : "";
+    const result = await connection.execute<AdvanceReportSummary>(
+      `SELECT r.id AS "id", r.source AS "source", r.created_by_staff_id AS "createdByStaffId",
+              r.amount_cop AS "amountCop", r.paid_date AS "paidDate", r.method AS "method",
+              r.created_at AS "createdAt", r.status AS "status", r.reviewed_by_staff_id AS "reviewedByStaffId",
+              r.reviewed_at AS "reviewedAt", r.rejection_reason AS "rejectionReason", r.advance_id AS "advanceId",
+              e.media_type AS "mediaType", e.size_bytes AS "sizeBytes"
+         FROM order_advance_reports r JOIN order_advance_evidence e ON e.report_id = r.id
+        WHERE r.order_id = :orderId ${scope} ORDER BY r.created_at DESC, r.id DESC`,
+      { orderId, ...(customerId ? { customerId } : {}) }, { outFormat: oracledb.OUT_FORMAT_OBJECT },
     );
+    return result.rows ?? [];
+  }
+
+  private async readReception(
+    connection: Connection, orderId: string, customerId: string | null = null,
+  ): Promise<boolean | null> {
+    const { rows } = customerId
+      ? await connection.execute<[number]>(
+        "SELECT advance_reporting_open FROM orders WHERE id = :orderId AND customer_id = :customerId",
+        { orderId, customerId })
+      : await connection.execute<[number]>(
+        "SELECT advance_reporting_open FROM orders WHERE id = :orderId", { orderId });
     return rows?.length ? rows[0][0] === 1 : null;
   }
 
   private async alreadyReceived(
-    connection: Connection, orderId: string, source: AdvanceReportTarget["source"], submissionKey: string,
+    connection: Connection, orderId: string, source: AdvanceReportSource, submissionKey: string,
   ): Promise<boolean> {
     const result = await connection.execute(
       `SELECT 1 FROM order_advance_reports WHERE order_id = :orderId AND source = :source AND submission_key = :submissionKey`,

@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, Post, Req,
+  BadRequestException, Body, ConflictException, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, Req,
   UnauthorizedException, UseGuards,
 } from "@nestjs/common";
 import type { Request } from "express";
@@ -64,6 +64,37 @@ export class CustomerAccessController {
   @Header("Cache-Control", "private, no-store")
   detail(@Req() request: Request, @Param("orderId") orderId: string) {
     return this.orders.view(readBearer(request), readId(orderId));
+  }
+
+  @Get("profile")
+  @Header("Cache-Control", "private, no-store")
+  profile(@Req() request: Request) {
+    return this.access.profile(readBearer(request));
+  }
+
+  @Patch("profile")
+  @Header("Cache-Control", "private, no-store")
+  async updateProfile(@Req() request: Request, @Body() body: unknown) {
+    const result = await this.access.updateProfile(readBearer(request), readFields(body));
+    if (result.status === "unauthorized") throw new UnauthorizedException("Sesión no válida.");
+    if (result.status === "conflict") {
+      throw new ConflictException("Tus datos cambiaron en otra pestaña. Recarga antes de guardar.");
+    }
+    if (result.status === "whatsapp-in-use") {
+      throw new ConflictException("Ese WhatsApp ya está registrado en otra ficha. Escríbenos si necesitas corregirlo.");
+    }
+    return result.profile;
+  }
+
+  @Post("password")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async changePassword(@Req() request: Request, @Body() body: unknown) {
+    const fields = readFields(body);
+    const result = await this.access.changePassword(readBearer(request), fields.currentPassword, fields.password);
+    if (result.status === "unauthorized") throw new UnauthorizedException("Sesión no válida.");
+    if (result.status === "invalid-current") throw new BadRequestException("La contraseña actual no es correcta.");
+    return { updated: true };
   }
 }
 

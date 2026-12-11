@@ -119,7 +119,8 @@ export function ReportAdvanceForm({ uploadUrl, draftKey, today, audience = "clie
       setDraft(EMPTY_REPORT_DRAFT);
       setFile(null);
       setStatus("received");
-      if (audience === "staff") router.refresh();
+      // Refresca los datos del servidor para mostrar el comprobante pendiente sin recargar la página.
+      router.refresh();
     } catch {
       setError({ message: FAILED_MESSAGE });
       setStatus("idle");

@@ -12,6 +12,13 @@ La spec de pedidos manuales define **qué** se construye y **por qué**. Este do
 - Los fragmentos numerados son una fotografía del paso explicado. Para ver la versión vigente, abre el archivo del repositorio.
 - Cuando un archivo lo genera una herramienta (`package-lock.json`), se explica qué es y por qué no se edita a mano.
 
+## Spec 10 — Mis pedidos
+
+- [`customer-orders.service.ts`](../apps/api/src/modules/customer-access/customer-orders.service.ts) parte de la ficha asociada a la sesión y lee precio y descripción de la publicación aceptada. Los comprobantes pendientes no cuentan como dinero recibido.
+- Las rutas de comprobantes verifican sesión y propiedad antes de procesar el archivo y vuelven a verificar propiedad y recepción dentro de la transacción. El historial de la clienta no incluye archivos ni identificadores internos del equipo.
+- [`CustomerPaymentPanel`](../apps/web/src/features/advance-reports/customer-payment-panel.tsx) comparte Nequi y el formulario entre el enlace y el portal. Tras un envío, la vista refresca el historial sin volver al enlace.
+- La ficha se actualiza con control de versión y WhatsApp único. El cambio de contraseña verifica la actual y revoca las otras sesiones sin cerrar esta.
+
 ## Spec 05 — Enlace del cliente
 
 - [`c/[token]/page.tsx`](../apps/web/src/app/c/%5Btoken%5D/page.tsx) consulta la cotización sin caché. Solo muestra **Reportar abono** tras la aceptación, mientras el pedido admite reportes. La ruta de carga del servidor web transmite el multipart a la API con un límite de tamaño; el pedido se identifica en la API a partir del enlace, no de campos del navegador.
