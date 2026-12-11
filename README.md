@@ -1,6 +1,6 @@
 # Margret Ayala
 
-Aplicación de cotizaciones, pedidos y abonos para un atelier de confección. El equipo gestiona la operación y los clientes pueden consultar sus pedidos en un espacio privado. Cotizar, aceptar y reportar un abono no requiere cuenta.
+Aplicación de cotizaciones, pedidos y abonos para un atelier de confección. El equipo gestiona la operación y los clientes pueden consultar sus pedidos en un espacio privado. Cotizar, aceptar y reportar un abono no requiere cuenta; la cuenta de **Mis pedidos** se crea desde la cotización aceptada con correo y contraseña.
 
 - [Web: arranque local y rutas](apps/web/README.md)
 - [API: arranque local y migraciones](apps/api/README.md)

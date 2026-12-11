@@ -43,7 +43,7 @@ El servidor web omite de los registros de desarrollo las rutas con el token priv
 | `/mis-pedidos` | Ingreso público; pedidos protegidos | Ingreso con correo y contraseña y consulta privada de los pedidos de la ficha verificada. |
 | `/mis-pedidos/activar` | Invitación o recuperación de un solo uso | Confirma el código del correo acordado y permite definir la contraseña. El equipo comparte el enlace manualmente. |
 | `/vista-previa/mis-pedidos` | Solo desarrollo | Bienvenida del atelier con la vitrina de la página 17 y pedidos ficticios. |
-| `/c/:token` | Enlace privado, sin cuenta | Consulta de la versión publicada y reporte de abono tras aceptar, si la recepción está abierta. |
+| `/c/:token` | Enlace privado, sin cuenta | Consulta de la versión publicada y reporte de abono tras aceptar, si la recepción está abierta. Tras aceptar, permite crear la cuenta de **Mis pedidos** con correo y contraseña. |
 | `/c/:token/advance-reports`, `/c/:token/nequi-qr` | Enlace aceptado con recepción abierta | Carga privada al servidor web y consulta opcional del QR configurado. No sirven comprobantes enviados. |
 | `/operacion/acceso` | Pública | Inicio de sesión. Si ya hay sesión, redirige a `/operacion`. |
 | `/operacion` | Protegida | Entrada al panel; redirige a `/operacion/pedidos`. |
@@ -71,7 +71,7 @@ El cliente usa **Cotizar** en el menú de la portada sin iniciar sesión. **Coti
 
 El token nunca llega a JavaScript del navegador: la cookie es `HttpOnly`.
 
-Clientes y equipo usan el mismo formulario de correo y contraseña; el servidor envía a cada uno a **Mis pedidos** u **Operación**, respectivamente. La cookie de cliente no concede acceso a `/operacion`. En un pedido vinculado con abono confirmado, el equipo prepara la invitación a **Mis pedidos**. El código por correo se usa solo para activar o recuperar y crear una contraseña. En **Ficha del cliente** el equipo puede preparar la recuperación tras verificar al titular presencialmente, incluso para cuentas creadas sin contraseña. La cotización privada original sigue disponible sin cuenta.
+Clientes y equipo usan el mismo formulario de correo y contraseña; el servidor envía a cada uno a **Mis pedidos** u **Operación**, respectivamente. La cookie de cliente no concede acceso a `/operacion`. Desde una cotización aceptada, el cliente crea su cuenta con correo y contraseña y entra a **Mis pedidos** sin códigos. El equipo puede preparar una invitación o recuperación asistida; el código por correo se usa solo cuando hay un remitente autorizado. En **Ficha del cliente** el equipo puede preparar la recuperación tras verificar al titular presencialmente, incluso para cuentas creadas sin contraseña. La cotización privada original sigue disponible sin cuenta.
 
 ## Diseño
 

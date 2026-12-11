@@ -97,9 +97,12 @@ La `007_quote_publications.sql` agrega las versiones publicadas, su contenido in
 La `008_quote_acceptances.sql` guarda una aceptación por cotización y amplía la descripción de las prendas a 800 caracteres para conservar el texto aceptado al crear el pedido.
 La `011_customer_access.sql` agrega cuentas, invitaciones, códigos y sesiones de clientes sin cambiar las cuentas del equipo ni los pedidos existentes.
 La `012_customer_passwords.sql` agrega el hash de contraseña y el control de intentos de ingreso de clientes. Las cuentas previas sin contraseña conservan sus pedidos y pueden configurar una mediante recuperación asistida.
+La `013_quote_acceptance_invitation_email.sql` guarda en la aceptación el correo que el cliente comparte; es opcional y no crea cuenta por sí solo.
+La `014_quote_request_garment_type.sql` agrega el tipo de prenda a las solicitudes para pedir solo las medidas que corresponden; las solicitudes anteriores conservan sus tres medidas.
 
 ## Mis pedidos
 
+- Desde el enlace privado de una cotización aceptada, `POST /public/quotes/:token/acceptance-account` recibe `email` y `password`, crea la cuenta de la ficha dueña de la aceptación y devuelve una sesión. Rechaza cuentas existentes, correos de otra ficha y correos distintos al compartido en la aceptación. La web guarda la sesión y abre **Mis pedidos**.
 - Para pruebas locales, configura `CUSTOMER_ACCESS_SECRET` y `CUSTOMER_EMAIL_TEST_OUTBOX` y reinicia la API. Usa solo fichas y correos ficticios: el directorio de salida contiene los códigos de prueba y debe mantenerse privado. Bórralos cuando termines.
 - Para correo real, configura un remitente con dominio verificado y la clave correspondiente de [Resend](https://resend.com/docs/knowledge-base/account-quotas-and-limits), después de validar que el plan gratuito cubra el volumen. No se necesitan esas credenciales para las pruebas locales.
 - La invitación o recuperación vence a las 48 horas, el código a los 10 minutos. Hay hasta cinco intentos por código y cinco envíos en 24 horas por acceso, separados por dos minutos. La recuperación confirmada sustituye la contraseña y revoca las sesiones anteriores.
