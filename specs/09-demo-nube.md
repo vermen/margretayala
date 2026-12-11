@@ -1,6 +1,6 @@
 # SPEC 09 — Demo de portafolio en la nube
 
-> **Estado:** Aprobada el 10/12/2026. Web y API en Vercel; verificados los ingresos, la cotización sin sesión y la carga y apertura de comprobantes ficticios por HTTPS.
+> **Estado:** completada el 10/12/2026. Web y API en Vercel con Neon Free; despliegue `efbb45f` verificado por HTTPS (ingresos, cotización sin sesión, comprobantes, cabecera móvil, tipo de prenda y rutas de correo e invitación).
 >
 > **Objetivo:** compartir una URL de Margret Ayala que funcione sin depender del computador local y permita a la clienta revisar el producto y dar feedback. Es una demo no comercial, no la puesta en operación del negocio.
 >
@@ -36,8 +36,8 @@
 - [x] El equipo entra a Operación y Luis a Mis pedidos; la sesión de Luis no permite acceso al panel ni a pedidos de otra ficha.
 - [x] La cotización de ejemplo se puede abrir sin cuenta; la demo permite adjuntar un comprobante pequeño y revisarlo con una cuenta de equipo.
 - [x] La aceptación permite dejar un correo opcional y Operación lo usa para invitar; la prenda inferior no pide contorno de pecho.
-- [ ] El repositorio no contiene credenciales, datos personales reales, una exportación de Oracle ni enlaces privados activos.
-- [ ] Se puede recuperar un esquema limpio con migraciones y datos de ejemplo, sin comprar servicios.
-- [ ] Oracle local conserva su configuración, esquema y datos; las operaciones de la demo no dependen de esa base.
+- [x] El repositorio no contiene credenciales, datos personales reales, una exportación de Oracle ni enlaces privados activos.
+- [x] Se puede recuperar un esquema limpio con migraciones y datos de ejemplo, sin comprar servicios.
+- [x] Oracle local conserva su configuración, esquema y datos; las operaciones de la demo no dependen de esa base. Las migraciones `013`–`014` se aplicaron también en Oracle para mantener el esquema local al día.
 
 **Fuera de alcance:** migración de datos reales, puesta en producción comercial, automatización de invitaciones, cobro en línea y ajustes pedidos por la clienta después de su revisión.

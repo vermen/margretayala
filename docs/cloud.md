@@ -18,8 +18,8 @@ La web conserva las cookies de sesión y llama a la API desde el servidor. La AP
 | Pieza | Plan | Verificación pendiente |
 | --- | --- | --- |
 | GitHub | Remoto enlazado; `main` publicada | La versión actual no incluye artefactos de Playwright. Queda revisar el enlace local presente en el historial y los permisos del material gráfico antes de compartir la demo. |
-| Web | `margretayala-web` en Vercel Hobby, `apps/web` | Ingresos verificados en HTTPS. Operación abre «Por atender» por defecto; el pedido ficticio de Luis está en «Registrados». |
-| API | Proyecto `margretayala-api`, raíz `apps/api` | Corregido `ERR_REQUIRE_ESM`. `/health` y `/health/ready` responden 200 desde Vercel; los dos roles consultan sus pedidos y los accesos cruzados se rechazan. |
+| Web | `margretayala-web` en Vercel Hobby, `apps/web` | Ingresos verificados en HTTPS. Operación abre «Por atender» por defecto; el pedido ficticio de Luis está en «Registrados». En `efbb45f` se verificaron por HTTPS la cabecera móvil centrada, el copy sin «confección femenina» y el tipo de prenda en **Cotizar**. |
+| API | Proyecto `margretayala-api`, raíz `apps/api` | Corregido `ERR_REQUIRE_ESM`. `/health` y `/health/ready` responden 200 desde Vercel; los dos roles consultan sus pedidos y los accesos cruzados se rechazan. En `efbb45f` quedaron desplegadas las rutas de correo de la aceptación y de invitación. |
 | PostgreSQL | Proyecto Neon Free exclusivo de la demo | Migraciones aplicadas por la URL directa. El runtime usa la URL con pooler; ambas deben verificar el certificado mediante `sslmode=verify-full`. |
 | Datos | Luis y registros de ejemplo; cuenta de Operación separada | Datos cargados. Verificados los dos ingresos y los rechazos de acceso cruzado por HTTP. Entregar credenciales por privado. |
 
@@ -43,6 +43,7 @@ La web conserva las cookies de sesión y llama a la API desde el servidor. La AP
 
 - **Vercel Hobby:** solo demostración no comercial. Una solicitud a una función admite 4,5 MB por defecto. El modo demo limita cada foto o PDF a 4 MiB para dejar margen al formulario. El flujo local sigue recibiendo fotos originales de hasta 16 MiB.
 - **Comprobantes en HTTPS:** después de desplegar `e9daeec`, un JPEG y un PDF ficticios devolvieron 200. Al usar la misma clave de envío quedó un solo reporte pendiente, y Operación pudo abrir el JPEG desde la web. La prueba no confirmó dinero recibido.
+- **Correo de la aceptación en HTTPS:** el despliegue `efbb45f` respondió 400 al enviar un cuerpo inválido al endpoint de correo de una aceptación, y 401 a la invitación sin sesión. El guardado completo se cubre en la suite aislada; para probarlo en la nube, el cliente debe guardar su correo una sola vez desde el enlace privado.
 - **Neon:** el cómputo de Free se suspende con inactividad y se reactiva al consultar. La primera visita puede tardar más. No usar el plan gratuito como garantía de disponibilidad permanente.
 - **Recuperación:** las migraciones y los ejemplos están versionados sin contraseñas. Si se pierde el proyecto, crear otro, aplicar migraciones, cargar los ejemplos y actualizar los secretos del despliegue. Verificar después ambos roles y el enlace de cotización.
 - **Correo:** no usar el buzón local en la nube. La aceptación de una cotización puede guardar el correo que escribe el cliente, y la invitación de Operación usa ese dato sin volver a digitarlo. Enviar el código de activación todavía requiere un remitente autorizado; mientras no esté configurado, el panel prepara el enlace pero advierte que no se puede completar la activación.
