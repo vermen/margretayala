@@ -1,6 +1,6 @@
 # SPEC 09 — Demo de portafolio en la nube
 
-> **Estado:** completada el 10/12/2026. Web y API en Vercel con Neon Free; despliegue `efbb45f` verificado por HTTPS (ingresos, cotización sin sesión, comprobantes, cabecera móvil, tipo de prenda y rutas de correo e invitación).
+> **Estado:** completada el 10/12/2026. Web y API en Vercel con Neon Free; despliegue `b588dde` verificado por HTTPS (ingresos, cotización sin sesión, comprobantes, cabecera móvil, tipo de prenda y creación de cuenta desde la cotización aceptada).
 >
 > **Objetivo:** compartir una URL de Margret Ayala que funcione sin depender del computador local y permita a la clienta revisar el producto y dar feedback. Es una demo no comercial, no la puesta en operación del negocio.
 >
