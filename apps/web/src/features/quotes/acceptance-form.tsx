@@ -32,7 +32,7 @@ export function AcceptanceForm({ token }: { token: string }) {
       <div className="mb-2 grid gap-3 rounded border border-brand-wine/25 bg-brand-cream/45 p-4">
         <p className="font-semibold text-brand-wine">Tus pedidos, siempre a mano</p>
         <p id="acceptance-email-help" className="text-sm">
-          Déjanos tu correo y, cuando confirmes tu primer abono, podrás activar «Mis pedidos»:
+          Déjanos tu correo y, justo después de aceptar, podrás crear tu contraseña y entrar a «Mis pedidos»:
         </p>
         <ul className="list-disc pl-5 text-sm">
           <li>Consulta tus prendas y la fecha de entrega acordada.</li>

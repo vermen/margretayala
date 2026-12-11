@@ -11,7 +11,7 @@
 - La portada, **Cotizar** y el enlace privado de una cotización de ejemplo mantienen el recorrido sin cuenta.
 - **Luis** es una ficha ficticia con pedidos y abonos de ejemplo. Entra a **Mis pedidos** con correo y contraseña y solo ve sus propios pedidos.
 - La clienta del proyecto puede entrar a **Operación** con una cuenta de equipo de la demo y revisar el flujo completo. Las credenciales se entregan por privado; ni el README ni el repositorio contienen contraseñas.
-- Al aceptar una cotización, el cliente puede dejar su correo (opcional) y la web lo motiva con los beneficios de **Mis pedidos**. Operación invita con ese correo, sin volver a digitarlo; el envío automático del código sigue pendiente de un remitente autorizado.
+- Al aceptar una cotización, el cliente puede dejar su correo (opcional) y, en el mismo enlace, crear su cuenta con correo y contraseña. Entra a **Mis pedidos** de inmediato; el envío de códigos por correo queda solo para invitación y recuperación cuando haya un remitente autorizado.
 - **Cotizar** pide el tipo de prenda y muestra solo las medidas que corresponden: una prenda inferior no solicita contorno de pecho.
 - Se conservan o recrean los ejemplos verificados como ficticios, inicialmente unos 5–10 registros de negocio. No se importa toda la base local, ni se copian sesiones, hashes de contraseñas, comprobantes reales, contactos reales o secretos de desarrollo.
 - No se configuran datos reales de Nequi ni se envían mensajes o correos a clientes reales. El ingreso habitual no depende del correo; la activación y la recuperación desde la nube quedan pendientes de un remitente de prueba autorizado.
@@ -35,7 +35,7 @@
 - [x] La web responde por HTTPS sin depender de procesos ni archivos del computador local.
 - [x] El equipo entra a Operación y Luis a Mis pedidos; la sesión de Luis no permite acceso al panel ni a pedidos de otra ficha.
 - [x] La cotización de ejemplo se puede abrir sin cuenta; la demo permite adjuntar un comprobante pequeño y revisarlo con una cuenta de equipo.
-- [x] La aceptación permite dejar un correo opcional y Operación lo usa para invitar; la prenda inferior no pide contorno de pecho.
+- [x] La aceptación permite dejar un correo opcional y crear la cuenta con contraseña; Operación sigue usando ese correo para invitar si hace falta. La prenda inferior no pide contorno de pecho.
 - [x] El repositorio no contiene credenciales, datos personales reales, una exportación de Oracle ni enlaces privados activos.
 - [x] Se puede recuperar un esquema limpio con migraciones y datos de ejemplo, sin comprar servicios.
 - [x] Oracle local conserva su configuración, esquema y datos; las operaciones de la demo no dependen de esa base. Las migraciones `013`–`014` se aplicaron también en Oracle para mantener el esquema local al día.

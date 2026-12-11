@@ -79,6 +79,42 @@ export class CustomerAccessService {
     }
   }
 
+  async createAcceptanceAccount(publicationId: string, email: string, password: string) {
+    const passwordHash = await this.passwords.hash(password);
+    return this.database.withTransaction(async (connection) => {
+      const acceptance = await fetchOne<{
+        CUSTOMER_ID: string; ORDER_ID: string; INVITATION_EMAIL: string | null;
+      }>(connection, `SELECT q.customer_id AS "CUSTOMER_ID", a.order_id AS "ORDER_ID",
+                         a.invitation_email AS "INVITATION_EMAIL"
+                    FROM quote_acceptances a JOIN quotes q ON q.id = a.quote_id
+                   WHERE a.publication_id = :publicationId`, { publicationId });
+      if (!acceptance) return { status: "missing" as const };
+
+      const customerId = acceptance.CUSTOMER_ID;
+      await lockCustomer(connection, customerId);
+      const accountExists = await fetchOne(connection,
+        "SELECT 1 FROM customer_accounts WHERE customer_id = :customerId", { customerId });
+      if (accountExists) return { status: "account-exists" as const };
+
+      const savedEmail = acceptance.INVITATION_EMAIL ? normalizeEmail(acceptance.INVITATION_EMAIL) : null;
+      if (savedEmail && savedEmail !== email) return { status: "email-mismatch" as const };
+      if (await emailInUse(connection, email, customerId)) return { status: "email-in-use" as const };
+
+      try {
+        await connection.execute(`INSERT INTO customer_accounts (customer_id, email, invited_order_id, password_hash)
+          VALUES (:customerId, :email, :orderId, :passwordHash)`,
+        { customerId, email, orderId: acceptance.ORDER_ID, passwordHash });
+      } catch (error) {
+        if (isUniqueConflict(error)) return { status: "email-in-use" as const };
+        throw error;
+      }
+      await connection.execute(`UPDATE quote_acceptances SET invitation_email = :email
+        WHERE publication_id = :publicationId AND invitation_email IS NULL`, { publicationId, email });
+      await deleteLink(connection, customerId);
+      return { status: "created" as const, session: await createSession(connection, customerId) };
+    });
+  }
+
   async completeLink(token: string, code: string, password: string) {
     const secret = this.mailer.secret();
 

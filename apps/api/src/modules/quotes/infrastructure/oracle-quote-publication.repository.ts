@@ -29,39 +29,26 @@ export class OracleQuotePublicationRepository {
   async findPublic(id: string) {
     const [publication] = await this.database.query<QuoteTerms & {
       version: number; latestVersion: number; accepted: number; advanceReportingOpen: number | null;
-      emailSaved: number;
+      accountActive: number;
     }>(
       `SELECT p.description AS "description", p.price_cop AS "priceCop", p.valid_until AS "validUntil",
               p.version AS "version",
                CASE WHEN a.publication_id = p.id THEN 1 ELSE 0 END AS "accepted",
                o.advance_reporting_open AS "advanceReportingOpen",
-               CASE WHEN a.invitation_email IS NOT NULL THEN 1 ELSE 0 END AS "emailSaved",
+               CASE WHEN ca.customer_id IS NOT NULL THEN 1 ELSE 0 END AS "accountActive",
               (SELECT MAX(r.version) FROM quote_publications r WHERE r.quote_id = p.quote_id) AS "latestVersion"
          FROM quote_publications p
+         JOIN quotes q ON q.id = p.quote_id
           LEFT JOIN quote_acceptances a ON a.quote_id = p.quote_id
           LEFT JOIN orders o ON o.id = a.order_id AND a.publication_id = p.id
+          LEFT JOIN customer_accounts ca ON ca.customer_id = q.customer_id
         WHERE p.id = :id`,
       { id },
     );
     return publication ? {
       ...publication, accepted: publication.accepted === 1,
-      advanceReportingOpen: publication.advanceReportingOpen === 1, emailSaved: publication.emailSaved === 1,
+      advanceReportingOpen: publication.advanceReportingOpen === 1, accountActive: publication.accountActive === 1,
     } : null;
-  }
-
-  async saveInvitationEmail(publicationId: string, email: string) {
-    return this.database.withConnection(async (connection) => {
-      const update = await connection.execute(
-        `UPDATE quote_acceptances SET invitation_email = :email
-          WHERE publication_id = :publicationId AND invitation_email IS NULL`,
-        { publicationId, email },
-      );
-      if (update.rowsAffected === 1) return "saved";
-      const [existing] = (await connection.execute<[string]>(
-        "SELECT quote_id FROM quote_acceptances WHERE publication_id = :publicationId", { publicationId },
-      )).rows?.[0] ?? [];
-      return existing ? "already-saved" : "missing";
-    });
   }
 
   accept(publicationId: string, invitationEmail: string | null = null) {

@@ -8,8 +8,8 @@ import { ReportAdvanceForm } from "@/features/advance-reports/report-advance-for
 import { getSessionAccount } from "@/features/auth/session";
 import { formatCalendarDate, todayInBogota } from "@/features/orders/calendar-date";
 import { orderCard, orderHeading, orderNotice, primaryButton, secondaryButton } from "@/features/orders/styles";
+import { AcceptanceAccountForm } from "@/features/quotes/acceptance-account-form";
 import { AcceptanceForm } from "@/features/quotes/acceptance-form";
-import { AcceptanceEmailForm } from "@/features/quotes/acceptance-email-form";
 import { readPublicQuote } from "@/features/quotes/public-quote-api";
 import { getQuoteWebOrigin, isLoopback } from "@/features/quotes/share-link";
 import { quoteAcceptedMessage, quotePrice } from "@/features/quotes/types";
@@ -68,7 +68,9 @@ async function PrivateQuote({ params }: Pick<Props, "params">) {
         {quote.status === "accepted"
           ? <>
               <p className={orderNotice} role="status">{quoteAcceptedMessage}</p>
-              {!quote.emailSaved && <AcceptanceEmailForm token={token} />}
+              {quote.accountActive
+                ? <p>Tu cuenta está lista. <Link href="/mis-pedidos" className="underline underline-offset-4">Entra a Mis pedidos</Link>.</p>
+                : <AcceptanceAccountForm token={token} />}
             </>
           : <AcceptanceForm token={token} />}
       </article>

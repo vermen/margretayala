@@ -155,13 +155,58 @@ describe("Demo PostgreSQL aislada", () => {
     expect(await publications.findPublic(publication!.id)).toMatchObject({ accepted: false });
     expect(await publications.accept(publication!.id)).toBe("accepted");
     expect(await publications.accept(publication!.id)).toBe("accepted");
-    expect(await publications.findPublic(publication!.id)).toMatchObject({ emailSaved: false });
-    expect(await publications.saveInvitationEmail(publication!.id, "Cliente@Example.test")).toBe("saved");
-    expect(await publications.saveInvitationEmail(publication!.id, "otro@example.test")).toBe("already-saved");
-    expect(await publications.saveInvitationEmail(randomUUID(), "otro@example.test")).toBe("missing");
-    expect(await publications.findPublic(publication!.id)).toMatchObject({ emailSaved: true });
+    expect(await publications.findPublic(publication!.id)).toMatchObject({ accepted: true, accountActive: false });
+    const account = await access.createAcceptanceAccount(publication!.id, "cliente@example.test", "Clave segura de prueba 2026");
+    expect(account).toMatchObject({ status: "created" });
+    expect(await publications.findPublic(publication!.id)).toMatchObject({ accountActive: true });
+    expect(await access.createAcceptanceAccount(publication!.id, "otro@example.test", "Clave segura de prueba 2026"))
+      .toEqual({ status: "account-exists" });
+    expect(await access.createAcceptanceAccount(randomUUID(), "otro@example.test", "Clave segura de prueba 2026"))
+      .toEqual({ status: "missing" });
+    expect(await access.signIn("cliente@example.test", "Clave segura de prueba 2026")).not.toBeNull();
     expect(await reports.publicAccess(publication!.id)).toBe("open");
     expect(await orders.listRecent(50)).toHaveLength(2);
+  });
+
+  it("rechaza correos ya usados o distintos al compartido al aceptar", async () => {
+    const [seeded] = await database.query<{ id: string }>('SELECT id AS "id" FROM quotes');
+    const seededPublication = await publications.latest(seeded.id);
+    expect(await access.createAcceptanceAccount(seededPublication!.id, "luis@example.test", "Clave segura de prueba 2026"))
+      .toEqual({ status: "account-exists" });
+
+    const acceptances: { customerId: string; name: string; phone: string; email: string; publicationId: string }[] = [
+      { customerId: randomUUID(), name: "Titular A", phone: "+573000000010", email: "titular-a@example.test", publicationId: "" },
+      { customerId: randomUUID(), name: "Titular B", phone: "+573000000011", email: "titular-a@example.test", publicationId: "" },
+    ];
+    for (const person of acceptances) {
+      const orderId = randomUUID();
+      const quoteId = randomUUID();
+      const publicationId = randomUUID();
+      await database.execute("INSERT INTO customers (id, name, whatsapp) VALUES (:customerId, :name, :phone)",
+        { customerId: person.customerId, name: person.name, phone: person.phone });
+      await database.execute(`INSERT INTO orders (id, customer_id, customer_name, customer_phone, source)
+        VALUES (:orderId, :customerId, :name, :phone, 'other')`,
+      { orderId, customerId: person.customerId, name: person.name, phone: person.phone });
+      await database.execute(`INSERT INTO quotes (id, customer_id, order_id, description, price_cop, valid_until, measurement_source)
+        VALUES (:quoteId, :customerId, :orderId, 'Vestido', 300000, '2099-12-31', 'none')`,
+      { quoteId, customerId: person.customerId, orderId });
+      await database.execute(`INSERT INTO quote_publications (id, quote_id, version, draft_version, whatsapp,
+        description, price_cop, valid_until, measurement_source)
+        VALUES (:publicationId, :quoteId, 1, 1, :phone, 'Vestido', 300000, '2099-12-31', 'none')`,
+      { publicationId, quoteId, phone: person.phone });
+      await database.execute(`INSERT INTO quote_acceptances (quote_id, publication_id, order_id, invitation_email)
+        VALUES (:quoteId, :publicationId, :orderId, :email)`,
+      { quoteId, publicationId, orderId, email: person.email });
+      person.publicationId = publicationId;
+    }
+
+    const [first, second] = acceptances;
+    expect(await access.createAcceptanceAccount(first.publicationId, first.email, "Clave segura de prueba 2026"))
+      .toMatchObject({ status: "created" });
+    expect(await access.createAcceptanceAccount(second.publicationId, first.email, "Clave segura de prueba 2026"))
+      .toEqual({ status: "email-in-use" });
+    expect(await access.createAcceptanceAccount(second.publicationId, "otro@example.test", "Clave segura de prueba 2026"))
+      .toEqual({ status: "email-mismatch" });
   });
 
   it("invita con el correo que el cliente dejó al aceptar la cotización", async () => {

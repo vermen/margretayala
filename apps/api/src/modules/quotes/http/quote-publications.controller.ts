@@ -1,7 +1,8 @@
 import { Body, Controller, Get, NotFoundException, Param, Post, Put, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
 import { SessionAuthGuard } from "../../auth/http/session-auth.guard.js";
-import { normalizeEmail } from "../../customer-access/access-credentials.js";
+import { normalizeEmail, isCustomerPassword } from "../../customer-access/access-credentials.js";
+import { CustomerAccessService } from "../../customer-access/customer-access.service.js";
 import { readRecord } from "../../customers/domain/customer.js";
 import { rethrowCustomerError } from "../../customers/http/customer-errors.js";
 import { calendarDateInBogota } from "../../orders/domain/calendar-date.js";
@@ -71,7 +72,11 @@ export class QuotePublicationsController {
 
 @Controller("public/quotes")
 export class PublicQuotesController {
-  constructor(private readonly publications: OracleQuotePublicationRepository, private readonly tokens: QuoteLinkToken) {}
+  constructor(
+    private readonly publications: OracleQuotePublicationRepository,
+    private readonly tokens: QuoteLinkToken,
+    private readonly access: CustomerAccessService,
+  ) {}
 
   @Get(":token")
   async find(@Param("token") token: string, @Res({ passthrough: true }) response: Response) {
@@ -81,31 +86,34 @@ export class PublicQuotesController {
     const status = getPublicationStatus(publication, new Date());
     const { version, validUntil, description, priceCop, advanceReportingOpen } = publication;
     if (status === "accepted") return {
-      status, version, validUntil, description, priceCop, advanceReportingOpen, emailSaved: publication.emailSaved,
+      status, version, validUntil, description, priceCop, advanceReportingOpen,
+      accountActive: publication.accountActive,
     };
     if (status === "available") return { status, version, validUntil, description, priceCop };
     return { status };
   }
 
-  @Post(":token/acceptance-email")
-  async saveAcceptanceEmail(
+  @Post(":token/acceptance-account")
+  async createAcceptanceAccount(
     @Param("token") token: string, @Body() body: unknown, @Res({ passthrough: true }) response: Response,
   ) {
     this.setPrivateHeaders(response);
-    const id = this.requireToken(token);
-    const fields = body !== null && typeof body === "object" ? body as Record<string, unknown> : {};
+    const publicationId = this.requireToken(token);
+    const fields = readRecord(body);
     const email = normalizeEmail(fields.email);
     if (!email) {
       response.status(400);
       return { status: "invalid-email" };
     }
-    const status = await this.publications.saveInvitationEmail(id, email);
-    if (status === "missing") throw new NotFoundException("No encontramos esta cotización.");
-    if (status === "already-saved") {
-      response.status(409);
-      return { status };
+    if (!isCustomerPassword(fields.password)) {
+      response.status(400);
+      return { status: "invalid-password" };
     }
-    return { status };
+    const result = await this.access.createAcceptanceAccount(publicationId, email, fields.password);
+    if (result.status === "missing") throw new NotFoundException("No encontramos esta cotización.");
+    if (result.status === "created") return { status: result.status, ...result.session };
+    response.status(409);
+    return { status: result.status };
   }
 
   @Post(":token/accept")

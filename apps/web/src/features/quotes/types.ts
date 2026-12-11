@@ -39,7 +39,7 @@ type PublishedQuoteTerms = { version: number; description: string; priceCop: num
 
 export type PublicQuote =
   | ({ status: "available" } & PublishedQuoteTerms)
-  | ({ status: "accepted"; advanceReportingOpen: boolean; emailSaved: boolean } & PublishedQuoteTerms)
+  | ({ status: "accepted"; advanceReportingOpen: boolean; accountActive: boolean } & PublishedQuoteTerms)
   | { status: "expired" | "replaced" };
 
 export const quotePrice = new Intl.NumberFormat("es-CO");
